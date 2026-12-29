@@ -39,10 +39,10 @@ func _ready() -> void:
 		var ks := g.marks.keys(); ks.sort()
 		for k: String in ks:
 			var key := "%s/%d/%s" % [id, bi, k]; var t := _local(g, k)
-			if k.begins_with("clamp_"): _clamp(g, key, t)
+			if k.begins_with("clamp_"): _clamp(g, key, t, g.mark_on(k))
 			elif k.begins_with("perch_"): _perch(g, key, t)
-			elif k.begins_with("spark_"): _spark(g, key, t)
-			elif k.begins_with("anchor_"): _hook(g, t)
+			elif k.begins_with("spark_"): _spark(g, key, t, g.mark_on(k))
+			elif k.begins_with("anchor_"): _hook(t, g.mark_on(k))
 			elif k.begins_with("mite_"): mites.append(Mite.new(self, g, t))
 			elif k.begins_with("jet_"): _jet(g, t)
 			elif k == "gate": _gate(g, t)
@@ -64,10 +64,10 @@ func left() -> int:
 	return n
 
 # --- building ---------------------------------------------------------------------
-func _clamp(g: Giant, key: String, t: Transform3D) -> void:
-	var gl := []; var node := Props.make("clamp"); node.transform = t; g.hull.add_child(node)
-	var solid := Props.solid("clamp"); solid.transform = t; g.hull.add_child(solid)
-	var c := {g = g, key = key, t = t, node = node, solid = solid, bolts = [], hits = 0}
+func _clamp(g: Giant, key: String, t: Transform3D, on: MovingPart) -> void:
+	var gl := []; var node := Props.make("clamp"); node.transform = t; on.add_child(node)
+	var solid := Props.solid("clamp"); solid.transform = t; on.add_child(solid)
+	var c := {g = g, on = on, key = key, t = t, node = node, solid = solid, bolts = [], hits = 0}
 	for i in 3:
 		for s in [-1.0, 1.0]:
 			var m := Props.glow(Color(1.0, .30, .08), .55); var b := Props.make("bolt", m); b.position = Vector3((i - 1) * .52, 1.78 if i != 1 else 1.86, s * .70); if s < 0: b.rotation.y = PI
@@ -80,12 +80,12 @@ func _perch(g: Giant, key: String, t: Transform3D) -> void:
 	var pl := OmniLight3D.new(); pl.light_color = Color(1.0, .74, .46); pl.omni_range = 9.0; pl.omni_attenuation = 1.3; pl.light_energy = 1.6; pl.position = Vector3(0, 2.7, 0); pl.distance_fade_enabled = true; pl.distance_fade_begin = 60; pl.distance_fade_length = 25; n.add_child(pl)
 	perches.append({g = g, key = key, t = t, m = m})
 
-func _spark(g: Giant, key: String, t: Transform3D) -> void:
+func _spark(_g: Giant, key: String, t: Transform3D, on: MovingPart) -> void:
 	if key in Game.S.sparks: return
-	sparks.append(main.make_spark(g.hull, t, key))
+	sparks.append(main.make_spark(on, t, key))
 
-func _hook(g: Giant, t: Transform3D) -> void:
-	var m := Props.glow(Color(.4, .85, 1.0), .12); var n := Props.make("hook"); n.transform = t; g.hull.add_child(n); n.add_child(Props.make("hook_glow", m)); n.set_meta("glow", m)
+func _hook(t: Transform3D, on: MovingPart) -> void:
+	var m := Props.glow(Color(.4, .85, 1.0), .12); var n := Props.make("hook"); n.transform = t; on.add_child(n); n.add_child(Props.make("hook_glow", m)); n.set_meta("glow", m)
 	n.add_to_group("anchor"); hooks.append(n)
 
 func _jet(g: Giant, t: Transform3D) -> void:
@@ -115,7 +115,7 @@ func _lamps() -> void:
 	var done := clamps.size() - left(); gate.lamp[0].set_shader_parameter("power", .06 + .8 * done / maxf(clamps.size(), 1))
 
 # --- every step -------------------------------------------------------------------
-func world_at(g: Giant, t: Transform3D) -> Transform3D: return g.hull.now * t
+func world_at(g: Giant, t: Transform3D, on: MovingPart = null) -> Transform3D: return (on if on else g.hull).now * t   # on: a turning piece
 
 func _physics_process(dt: float) -> void:
 	clock += dt; var p: Player = Game.player
@@ -160,7 +160,7 @@ func _touch(q: Dictionary, p: Player) -> void:
 func _try_kick(p: Player) -> void:
 	for c in clamps:
 		if c.hits >= 3: continue
-		var t: Transform3D = world_at(c.g, c.t); var o := t.origin + t.basis.y * 1.1; var d := p.global_position - o
+		var t: Transform3D = world_at(c.g, c.t, c.on); var o := t.origin + t.basis.y * 1.1; var d := p.global_position - o
 		if d.length() > 3.1: continue
 		hit_done = true; var hard := p.vel.length() > 22.0; var n := (3 if p.strong and hard else 2) if hard or p.strong else 1
 		var away := (d - t.basis.y * d.dot(t.basis.y)).normalized()
@@ -177,7 +177,7 @@ func _try_kick(p: Player) -> void:
 
 func _snap(c: Dictionary, o: Vector3) -> void:
 	Game.add("clamps", c.key); c.solid.queue_free(); var n: Node3D = c.node; var t := n.global_transform; n.reparent(main); n.global_transform = t; n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var v: Vector3 = c.g.hull.now.basis * c.t.basis.y * 9.0 + Vector3(randf_range(-4, 4), 5, randf_range(-4, 4)); var ax := Vector3(randf(), randf(), randf()).normalized()
+	var v: Vector3 = c.on.now.basis * c.t.basis.y * 9.0 + Vector3(randf_range(-4, 4), 5, randf_range(-4, 4)); var ax := Vector3(randf(), randf(), randf()).normalized()
 	var tw := main.create_tween(); tw.tween_method(func(s: float): n.global_transform = Transform3D(Basis(ax, s * 4.0) * t.basis, t.origin + v * s + Vector3.DOWN * 11.0 * s * s), 0.0, 4.0, 4.0); tw.tween_callback(n.queue_free)
 	Sound.play("clamp_break", o, 4, 1.0, 26); Fx.burst("boom", o); Fx.burst("dust", o, Vector3.UP, 2.0); main.cam.shake = .6; main.hold(.09); (Game.player as Player).charge = 1.0
 	shiver(1.0); Sound.play("voice/" + id, first.hull.global_position, -5, 1.12, VOICE_SIZE)

@@ -153,7 +153,7 @@ func _teach() -> void:
 		if fall_top - o.y > 13.0 and pl.perch_on: hud.prompt("recall", "Back to the last lamp"); held_t += get_process_delta_time(); if held_t > 9.0: fall_top = -1e9; held_t = 0.0
 		elif fall_top - o.y <= 13.0: fall_top = -1e9
 	for id in levels:
-		if not Game.is_awake(id): for c in levels[id].clamps: if c.hits < 3 and o.distance_to(levels[id].world_at(c.g, c.t).origin) < 9.0: hint("kick", 8.0)
+		if not Game.is_awake(id): for c in levels[id].clamps: if c.hits < 3 and o.distance_to(levels[id].world_at(c.g, c.t, c.on).origin) < 9.0: hint("kick", 8.0)
 	if pl.aim and S.awake.size() == 1: hint("hook", 7.0)
 	if Game.is_awake("marrow") and Game.world.depth(o) > -.5 and pl.ride == null: hint("water", 6.0)
 	if S.stones.size() == 1: hint("map", 6.0)
@@ -233,7 +233,7 @@ func goals() -> Array:
 		var l: Level = levels[id]; var g: Giant = giants[id]; var d := Vector2(g.pos.x - o.x, g.pos.z - o.z).length()
 		if pl.ride and pl.ride.giant in l.bodies or (d < 120.0 and o.y > g.pos.y + 12.0):
 			on_one = id
-			for c in l.clamps: if c.hits < 3: out.append({at = l.world_at(c.g, c.t).origin + Vector3.UP * 3.2, col = Color(1.0, .45, .25)})
+			for c in l.clamps: if c.hits < 3: out.append({at = l.world_at(c.g, c.t, c.on).origin + Vector3.UP * 3.2, col = Color(1.0, .45, .25)})
 			if l.left() == 0 and l.heart.size(): out.append({at = l.world_at(l.heart.g, l.heart.t).origin + Vector3.UP * 2.0, fill = true})
 		elif d < 260.0:
 			var best := 1e9; var at := g.pos

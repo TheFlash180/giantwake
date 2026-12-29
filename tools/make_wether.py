@@ -49,7 +49,7 @@ hull.solid([y for i in range(18) for j in range(40) for q in [[body(a,f)+norm(bo
 # --- shoulders
 for (x,_,z) in HIPS:
     s=np.sign(x)
-    hull.box((s*18.2,1.78,z),(11.6,.8,12.4),layer=4,tint=ST,bevel=.2)
+    hull.box((s*18.2,1.755,z),(11.6,.8,12.4),layer=4,tint=ST,bevel=.2)
     hull.box((s*16.9,-1.0,z),(10.2,4.9,11.2),layer=0,tint=1,bevel=.6)
     turn(hull,(x,-4.4,z),(0,1,0),[(0,-1.0),(1.2,-.8),(2.6,.0),(3.6,1.0),(4.6,1.9),(4.75,2.6),(4.6,3.0),(0,3.0)],seg=28,layer=6,tint=BR,solid=True)
     for q in (-1,1):

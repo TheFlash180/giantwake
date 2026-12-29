@@ -184,16 +184,16 @@ var stepping_free := 0.0
 
 func _pose(dt: float) -> void:
 	# the back rides on the feet
-	var h := 0.0; var fr := 0.0; var bk := 0.0; var lf := 0.0; var rt := 0.0; var nf := 0; var nb := 0
+	var h := 0.0; var fr := 0.0; var bk := 0.0; var lf := 0.0; var rt := 0.0; var nf := 0; var nb := 0; var nl := 0; var nr := 0
 	for l in legs:
 		var y := l.at.y - ankle if not l.up else lerpf(l.from.y, l.to.y, .5) - ankle
 		h += y
 		if l.home_z < -1.0: fr += y; nf += 1
 		elif l.home_z > 1.0: bk += y; nb += 1
-		if l.side < 0.0: lf += y
-		else: rt += y
-	h /= legs.size(); var half := legs.size() * .5
-	var pitch := clampf((fr / maxf(nf, 1) - bk / maxf(nb, 1)) / 60.0 * .6, -.10, .10) if nf and nb else 0.0; var roll := clampf((rt / half - lf / half) / 60.0 * .5, -.08, .08)
+		if l.side < 0.0: lf += y; nl += 1
+		elif l.side > 0.0: rt += y; nr += 1
+	h /= legs.size()
+	var pitch := clampf((fr / maxf(nf, 1) - bk / maxf(nb, 1)) / 60.0 * .6, -.10, .10) if nf and nb else 0.0; var roll := clampf((rt / maxf(nr, 1) - lf / maxf(nl, 1)) / 60.0 * .5, -.08, .08) if nl and nr else 0.0
 	var bob := sin(cycle * TAU * 2.0) * .55 * clampf(speed / top_speed, 0, 1); var breathe := sin(clock * .55) * .10
 	sway = sin(cycle * TAU) * .022 * clampf(speed / top_speed, 0, 1)
 	var tb := Basis(Vector3.RIGHT, pitch + sin(cycle * TAU * 2.0 + .8) * .006 * clampf(speed, 0, 1)) * Basis(Vector3.BACK, roll + sway)
@@ -238,4 +238,5 @@ func _leg(l: Leg, t: Transform3D) -> void:
 	var gl := (l.lay - x * l.lay.dot(x)).normalized()
 	l.tip = gl.angle_to(ry) * signf(ry.cross(gl).dot(x))
 	if ry.cross(gl).dot(x) > 0.0: ry = gl.slerp(ry, smoothstep(.66, .52, gl.angle_to(ry))).normalized()
+	else: ry = gl.slerp(ry, smoothstep(.14, .40, gl.angle_to(ry))).normalized()   # a shin that leans out further than the ramp is bent: lay the ramp flat
 	_move(l.parts[4], Transform3D(Basis(x, ry, x.cross(ry)), c))

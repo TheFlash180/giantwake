@@ -59,7 +59,7 @@ func _ready() -> void:
 func ground(x: float, z: float, up := 0.0) -> Vector3: return Vector3(x, Game.world.height(x, z) + up, z)
 
 func _giants(boot: Boot) -> void:
-	var only := Game.opt("giants").split(",") if Game.has("giants") else PackedStringArray(); var spots := {"marrow": 260.0, "thresher": 700.0, "heron": 300.0, "wether": 900.0, "widow": 500.0}
+	var only := Game.opt("giants").split(",") if Game.has("giants") else PackedStringArray(); var spots := {"marrow": 260.0, "thresher": 700.0, "heron": 300.0, "wether": 700.0, "widow": 400.0}
 	for id in BODIES:
 		if only.size() and not id in only: continue
 		var first: Giant = null; var i := 0

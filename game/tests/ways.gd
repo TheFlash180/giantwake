@@ -36,6 +36,6 @@ func go(g: Giant, way: Array) -> Array:
 			if mode == "t": f["tether"] = 1.0
 			if mode == "t": p.cam.view = Basis.looking_at(d.normalized(), Vector3.UP)
 			p.ctl.fake = f
-			if Game.has("trace") and k % 15 == 0: print("   %d %s at %s mag=%s gnd=%s v=%.1f up=%s on=%s" % [i, mode, (h.affine_inverse() * p.global_position).snapped(Vector3.ONE * .1), p.mag, p.grounded, p.vel.length(), (h.basis.inverse() * p.up).snapped(Vector3.ONE * .1), p.ride.name if p.ride else &"-"])
+			if Game.has("trace") and k % int(Game.opt("every", "15")) == 0: print("   %d %s at %s mag=%s gnd=%s v=%.1f up=%s on=%s" % [i, mode, (h.affine_inverse() * p.global_position).snapped(Vector3.ONE * .1), p.mag, p.grounded, p.vel.length(), (h.basis.inverse() * p.up).snapped(Vector3.ONE * .1), p.ride.name if p.ride else &"-"])
 			await tick(); k += 1; t += 1.0 / 60.0
 	return [true, t, ""]

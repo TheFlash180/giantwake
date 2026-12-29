@@ -75,9 +75,12 @@ def wing(s,whole):
     q=smooth(w,44); d=np.gradient(q,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]
     lean=[(rot(d[i],-s*0)@Y)*1.0+X*s*.34*math.sin(min(1,L[i]/L[-1]*1.02)*math.pi)**1.0 for i in range(len(q))]; nr=[]
     for i in range(len(q)): v=A(lean[i]); v=v-d[i]*(v@d[i]); nr.append(unit(v))
-    nr=A(nr); cut=(0,len(q)) if whole else (0,25)
+    nr=A(nr); cut=(0,27) if whole else (0,25)
+    if whole:        # the take-off kicks up a little and the landing dips, so a ride at speed carries over
+        q=q.copy(); q[21:27]+=A([-.9,.6,0])*(np.linspace(0,1,6)**1.6)[:,None]; q[31:36]-=nr[31:36]*(np.linspace(1,0,5)**1.6*.45)[:,None]
+        tq=np.gradient(q[:27],axis=0); nq=nr[:27]-tq*(np.sum(nr[:27]*tq,1)/np.sum(tq*tq,1))[:,None]; nr[:27]=nq/np.linalg.norm(nq,axis=1,keepdims=True)
     p.road(q[cut[0]:cut[1]],nr[cut[0]:cut[1]],W,thick=.3)
-    if not whole: p.road(q[32:],nr[32:],W,thick=.3)
+    g=31 if whole else 32; p.road(q[g:],nr[g:],W,thick=.3)        # a break to leap on the right, a longer one with a hook over it on the left
     # the spar below the road, in riveted lengths
     sp=q-nr*1.25; rad=lambda i:1.0-.45*i/len(q)
     for i in range(4,len(q)-1,2): j=min(i+2,len(q)-1); beam(p,sp[i],sp[j]+(sp[j]-sp[i])*.04,1.5*rad(i)+.5,1.6*rad(i)+.3,layer=[6,0,0][(i//2)%3],tint=[0,0,1][(i//2)%3],bevel=.18,up=nr[i],solid=not(not whole and 25<=i<32) or True)
@@ -196,7 +199,7 @@ for i in range(11):
     a=(i-5)*5.6; r=math.radians(a); d=A([math.sin(r),-.045-.004*abs(a),math.cos(r)]); o=A([math.sin(r)*3.0,5.05-.16*abs(i-5)-.1*(i%2),17.6]); L=(29.5 if abs(i-5)>1 else 25.4)-abs(a)*.16; slat(p,o,o+d*L,3.0,Y,th=.26,layer=6 if i%5==0 else 0,tint=0 if i in (0,5,10) else [7,0][i%2],tip=1.25,solid=True)
 for s in (-1,1): p.tube(smooth([(0,3.4,31),(s*6,3.3,30.3),(s*11.2,2.9,28.6)],10),.2,layer=2); p.tube(smooth([(0,3.0,41),(s*7,2.9,40),(s*14,2.2,37.6)],10),.2,layer=2); p.piston((s*2.6,2.0,17),(s*8.0,3.4,29.8),.3)
 # its road: off the back, along the fan, over the end and home below
-q=Pen((0,BY+.1,13.6),(0,0,1),Y).to((0,6.15,26),(0,-.05,1),Y,k1=.8,k2=.8); q.to((0,5.35,43.6),(0,-.02,1),Y); q.move(math.pi*2.75,bend=-178.85); e=q.p.copy(); q.to((0,.15,31),(0,-.02,-1),-Y); q.to((0,-3.4,14.5),unit((0,-.32,-1)),(0,-1,.32),k1=.8,k2=.8).to((0,-6.1,1.0),(0,0,-1),-Y,k1=.9,k2=.9).go(3.0).lay(p); tailP,tailN=A(q.P),A(q.N)
+q=Pen((0,BY+.1,13.6),(0,0,1),Y).to((0,6.15,26),(0,-.05,1),Y,k1=.8,k2=.8); q.to((0,5.35,43.6),(0,-.02,1),Y); q.move(math.pi*2.75,bend=-178.85); e=q.p.copy(); q.to((0,.15,31),(0,-.02,-1),-Y); q.to((0,-3.4,14.5),unit((0,-.32,-1)),(0,-1,.32),k1=.8,k2=.8).to((0,-6.1,1.0),(0,0,-1),-Y,k1=.9,k2=.9).go(3.0); tailP,tailN=A(q.P),A(q.N); p.road(tailP,tailN,W,thick=.3)
 for i in range(4,len(tailP)-2,3):
     P,n=tailP[i],tailN[i]
     if n[1]<-.8:
@@ -224,7 +227,7 @@ M('gate',(0,FY,-34.3),(0,0,-1)); M('heart',(0,FY+1.8,HZc),(0,0,1))
 M('anchor_collar',(0,GY+3.0,gz+16.2)); M('anchor_tipr',(12.0,23.1,44.8)); M('anchor_tipl',(-12.0,23.1,44.8)); M('anchor_tail',(0,18.8,21.0)); M('anchor_gap',hk); M('anchor_head',(4.6,FY+1.4,-22.6))
 k=20; M('spark_crest',qr[k]+nrr[k]*.6,dr[k],nrr[k]); M('spark_tipl',(-13.6,15.1,46.8)); M('spark_beak',b[23]+Y*.65,(0,0,-1)); k=len(tailP)-3; M('spark_belly',tailP[k]+tailN[k]*.6,(0,0,-1),tailN[k])
 M('spark_shoulder',(-16.2,2.92,-15.4)); M('spark_lantern',(6.7,FY+.6,HZc+.4)); k=int(np.argmin(abs(neckP[:,1]-(GY-9)))); M('spark_neck',neckP[k]+neckN[k]*.6,neckP[k+1]-neckP[k],neckN[k]); M('spark_gallery',(-4.4,GY+.6,gz-.6))
-for i,(P,N,k) in enumerate(((neckP,neckN,int(len(neckP)*.42)),(qr,nrr,30),(tailP,tailN,int(len(tailP)*.78)),(neckP,neckN,int(len(neckP)*.8)))): M(f'mite_{i}',P[k],P[k+1]-P[k],N[k])
+for i,(P,N,k) in enumerate(((neckP,neckN,int(len(neckP)*.42)),(qr,nrr,36),(tailP,tailN,int(len(tailP)*.78)),(neckP,neckN,int(len(neckP)*.8)))): M(f'mite_{i}',P[k],P[k+1]-P[k],N[k])
 M('jet_a',(-5.4,2.4,-9.6),(0,0,-1),(-.5,1,.1)); M('jet_b',(-5.5,GY-6,gz+1.0),(0,0,1),(-1,.2,.2)); M('drip',(0,-7.5,0)); M('ears',(0,FY+5,HZc)); M('tree0',(3.0,BY,6))
 # ------------------------------------------------ what the wind turns
 def rotor(name,R,n,tint,s=1):
@@ -286,7 +289,7 @@ def hipjoint():
     return d
 legs=[hipjoint(),bone('thigh',TH,5,0,True),bone('shin',SH,6,0,False,True),claw(),tongue('tongue',tint=0)]
 W_=lambda P,a,b,k:[[*map(float,q),'r'] for q in P[a:b:k]]
-WAYS=dict(a=[[0,BY,-9.0],[2.2,BY,-6.9,'w']]+W_(qr,1,44,3)+[[11.4,14.5,44.2,'w']],
+WAYS=dict(a=[[0,BY,-9.0],[2.2,BY,-6.9,'w']]+W_(qr,1,26,3)+W_(qr,33,44,3)+[[11.4,14.5,44.2,'w']],
  b=[[0,BY,-6]]+W_(neckP,1,int(np.argmin(abs(neckP[:,1]-(GY+6.5)))),4)+[[2.6,GY,gz+6.0,'d',2.4]],
  head=[[0,BY,-6]]+W_(neckP,1,len(neckP),4)+[[0,FY,-33,'w'],[0,FY,-36.6,'w']],
  c=[[0,BY,10]]+W_(tailP,1,int(np.argmin(abs(tailP[:,2]-29)+100*(tailN[:,1]>0)))+1,4),

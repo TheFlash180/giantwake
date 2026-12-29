@@ -15,5 +15,5 @@ void fragment() {
 	float near = smoothstep(70.0, 4.0, distance(wp, g_player.xyz));
 	ALBEDO = vec3(.012, .02, .03); ROUGHNESS = .25; METALLIC = .0; SPECULAR = .5;
 	float fil = smoothstep(.45, .95, silk); float seen = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 3.0);
-	EMISSION = col * col * (.012 + fil * fil * .20 * (1.0 - ax * .5) + seen * .10) + col * (edge * .85 + v * (.12 + near * .45));
+	EMISSION = col * col * (.012 + fil * fil * .11 * (1.0 - ax * .5) + seen * .10) + col * (edge * .85 + v * (.12 + near * .45));
 }

@@ -16,7 +16,7 @@ func _flat(x: float, z: float, r: float, high := false) -> Vector3:
 	var w := Game.world; var best := -1e9; var at := Vector3(x, 0, z)
 	for i in 60:
 		var a := i * 2.4; var d := r * sqrt(i / 60.0); var px := x + cos(a) * d; var pz := z + sin(a) * d; var h := w.height(px, pz); var n := w.normal(px, pz).y
-		var s := n * 40.0 - d * .15 + (h * .8 if high else 0.0) - (60.0 if h < w.water_y + 2.0 else 0.0) - (30.0 if n < .9 else 0.0)
+		var s := n * 40.0 - d * .15 - w.control(px, pz).b * 25.0 + (h * .8 if high else 0.0) - (60.0 if h < w.water_y + 2.0 else 0.0) - (30.0 if n < .9 else 0.0)
 		if s > best: best = s; at = Vector3(px, h, pz)
 	return at
 

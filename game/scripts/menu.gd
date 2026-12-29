@@ -110,7 +110,7 @@ func _p_title() -> void:
 	if Game.started(): _b(v, "Continue", main.begin.bind(false), 38); _b(v, "New journey", open.bind("sure"))
 	else: _b(v, "Begin", main.begin.bind(false), 38)
 	_b(v, "Options", open.bind("options")); _b(v, "Credits", open.bind("credits")); _b(v, "Quit", main.quit)
-	var ver := Ui.label("version " + str(ProjectSettings.get_setting("application/config/version")), 20, Color(Ui.PALE, .35)); ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); ver.position += Vector2(-40, -30); ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN; body.add_child(ver)
+	var ver := Ui.label("version " + str(ProjectSettings.get_setting("application/config/version")), 20, Color(Ui.PALE, .6)); ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); ver.position += Vector2(-40, -30); ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN; body.add_child(ver)
 
 func _p_sure() -> void:
 	var v := _col(110, _hh() * .3); _head(v, "A new journey?"); var l := Ui.label("The giants go back to sleep. Your run times and paints stay.", 28, Ui.DIM); v.add_child(l); v.add_child(Ui.gap(24))

@@ -42,6 +42,7 @@ func apply() -> void:
 	_scale()
 	vp.positional_shadow_atlas_size = 2048 if level < 2 else 4096
 	RenderingServer.directional_shadow_atlas_set_size(p.shadow, true); RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][p.soft])
+	w.sun.shadow_normal_bias = [6.0, 4.0, 2.4, 1.8][level]; w.sun.shadow_bias = [.16, .10, .07, .05][level]      # coarse shadow maps need more room, or the ground gets striped
 	w.sun.directional_shadow_max_distance = p.dist; w.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if p.splits > 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	if level < 2: w.sun.light_angular_distance = 0.0
 	else: w.sun.light_angular_distance = .5

@@ -30,7 +30,9 @@ func _shot() -> void:
 		Game.world.set_mood(World.MOODS[q.get("mood", "fair")])
 		for k in ["grow", "wet", "wind", "snow"]: RenderingServer.global_shader_parameter_set("g_" + k, float(q.get(k, {"grow": 1.0, "wind": .4}.get(k, 0.0))))
 		if q.has("on"):
-			var g: Giant = giants[q.on]; g.rise = float(q.get("rise", 1)); g.place(float(q.get("s", 260)))
+			var g: Giant = giants[q.on]
+			for h: Giant in giants.values():
+				if h == g or h.leader == g or (g.leader and h == g.leader) or (g.leader and h.leader == g.leader): h.rise = float(q.get("rise", 1)); h.place(float(q.get("s", 260)) - h.lag)
 		c.current = not q.has("play")
 		if q.has("put"):    # put=giant:mark or x,z
 			var pl := Game.player as Player
@@ -69,10 +71,24 @@ func _bake() -> void:
 	await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png(Game.opt("bake")); get_tree().quit()
 
+const BODIES := {  # one body, or several in a line: [model, metres behind the first]
+	"marrow": [["marrow", 0.0]],
+	"thresher": [["thresher_head", 0.0], ["thresher_mid", 30.0], ["thresher_mid", 60.0], ["thresher_tail", 90.0]],
+	"heron": [["heron", 0.0]], "wether": [["wether", 0.0]], "widow": [["widow", 0.0]],
+}
 func _giants() -> void:
-	var g := Giant.new("marrow"); add_child(g)
-	for i in g.legs.size(): g.legs[i].off = [0.0, .5, .5, 0.0, 0.0, .5][i] + (i / 2) * .04
-	g.set_route(Game.world.routes.marrow)
-	g.rise = float(Game.opt("rise", "0")); g.speed = 5.5 * float(Game.opt("walk", "0")); g.place(float(Game.opt("s", "260")))
-	giants["marrow"] = g; print("marrow at ", g.pos)
+	var only := Game.opt("giants").split(",") if Game.has("giants") else PackedStringArray()
+	for id in BODIES:
+		if only.size() and not id in only: continue
+		var first: Giant = null; var i := 0
+		for b in BODIES[id]:
+			if not ResourceLoader.exists("res://assets/models/%s.glb" % b[0]): continue
+			var g := Giant.new(b[0]); add_child(g); g.set_route(Game.world.routes[id])
+			g.rise = float(Game.opt("rise", "0")); g.speed = g.top_speed * float(Game.opt("walk", "0"))
+			if first: g.leader = first; g.lag = b[1]
+			else: first = g
+			g.place(float(Game.opt("s", "260")) - b[1])
+			var key: String = b[0] if not giants.has(b[0]) else "%s%d" % [b[0], i]
+			giants[key] = g; i += 1
+		if first: giants[id] = first
 var giants := {}

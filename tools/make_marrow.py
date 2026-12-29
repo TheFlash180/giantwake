@@ -114,4 +114,4 @@ M('drip',(0,-7,0));M('horn_l',hp[-1]*A([-1,1,1]),(0,.4,-1));M('horn_r',hp[-1],(0
 for i,(x,y,zc) in enumerate(((-4.6,12.6,-29.5),(4.4,12.6,-17.5),(-4.5,12.6,27.6),(4.6,12.6,33.2),(-3.5,12.6,-15.5))): M(f'tree{i}',(x,y,zc))
 parts=[hull,coxa('coxa',tint=1),limb('thigh',30,tint=0,seed=5),limb('shin',38,tint=1,seed=6,drum=False,tongue=True,taper=.72),foot('foot',tint=0),tongue('tongue',tint=1)]
 if __name__=='__main__':
-    shade(parts); write_glb(OUT,parts,dict(thigh=30,shin=38,ankle=3.2,r=r,curl=5.0,hips=HIPS))
+    shade(parts); write_glb(OUT,parts,dict(thigh=30,shin=38,ankle=3.2,r=r,curl=5.0,hips=HIPS,walk=dict(stand=40,rest=13,reach=20,rest_reach=33,stride=20,swing=.36,lift=8,speed=5.5,splay=1.18,offs=[0,.5,.54,.04,.08,.58])))

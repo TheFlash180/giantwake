@@ -7,6 +7,7 @@ signal stepped(at: Vector3, leg: int)
 class Leg:
 	var hip: Vector3            # on the hull
 	var side: float
+	var out: Vector3            # the way it reaches, on the hull
 	var parts: Array            # coxa, thigh, shin, foot: each [solid, magnet]
 	var at: Vector3             # where the ankle is
 	var from: Vector3
@@ -55,6 +56,11 @@ var ankle := 3.2
 var off_r := 2.4               # the road's distance from the bone
 var curl := 5.0
 var clock := 0.0
+var leader: Giant = null        # a long giant is several bodies, one behind the other
+var lag := 0.0
+var splay := 1.18              # how much wider it lies than it stands
+var spins: Array = []           # turning and swinging pieces: [parts, data, angle]
+var turning := 1.0
 var quiet := true               # no footfalls while it is being set up
 
 func _init(name_: String) -> void:
@@ -67,10 +73,14 @@ func _build() -> void:
 	var base := "res://assets/models/" + id
 	data = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
 	var blob := FileAccess.get_file_as_bytes(base + ".solid").to_float32_array()
+	var x: Dictionary = data.extra; thigh = x.thigh; shin = x.shin; ankle = x.ankle; off_r = x.r; curl = x.curl
+	if x.has("paints"): paints = []; for c in x.paints: paints.append(Color(c))
+	var w: Dictionary = x.get("walk", {})
+	for k in ["stand", "rest", "reach", "rest_reach", "stride", "swing", "lift", "splay"]: if w.has(k): set(k, float(w[k]))
+	if w.has("speed"): top_speed = float(w.speed)
 	var scene: Node = load(base + ".glb").instantiate(); var meshes := {}
 	for m in scene.find_children("*", "MeshInstance3D", true, false): meshes[String(m.name)] = m.mesh
 	scene.queue_free()
-	var x: Dictionary = data.extra; thigh = x.thigh; shin = x.shin; ankle = x.ankle; off_r = x.r; curl = x.curl
 	hull_mat = ShaderMaterial.new(); hull_mat.shader = load("res://shaders/hull.gdshader")
 	hull_mat.set_shader_parameter("tex_a", load("res://assets/tex/hull_a.webp")); hull_mat.set_shader_parameter("tex_n", load("res://assets/tex/hull_n.webp"))
 	set_paints(paints)
@@ -86,9 +96,12 @@ func _build() -> void:
 	hull_parts = _part("hull", meshes, shapes); hull = hull_parts[0]
 	var hips: Array = x.hips
 	for i in hips.size():
-		var l := Leg.new(); l.hip = Vector3(hips[i][0], hips[i][1], hips[i][2]); l.side = signf(l.hip.x); l.home_z = l.hip.z
+		var l := Leg.new(); l.hip = Vector3(hips[i][0], hips[i][1], hips[i][2]); l.home_z = l.hip.z
+		l.out = Vector3(x.outs[i][0], 0, x.outs[i][1]).normalized() if x.has("outs") else Vector3(signf(l.hip.x), 0, 0); l.side = signf(l.out.x) if absf(l.out.x) > .3 else 0.0
+		l.off = float(w.offs[i]) if w.has("offs") else 0.0
 		for k in ["coxa", "thigh", "shin", "foot", "tongue"]: l.parts.append(_part(k, meshes, shapes))
 		legs.append(l)
+	for k in x.get("spin", {}): spins.append([_part(k, meshes, shapes), x.spin[k], 0.0])
 
 func set_paints(p: Array) -> void:
 	paints = p; var a := PackedColorArray(); for c in p: a.append(c)
@@ -140,11 +153,12 @@ func _home(l: Leg, ahead: float) -> Vector3:
 	var d := s + ahead; var c := on_route(d) if ahead != 0.0 else pos
 	var y := yaw
 	if ahead != 0.0: var a := on_route(d + 12.0) - on_route(d - 12.0); y = atan2(-a.x, -a.z)
-	return _ground(c + Basis(Vector3.UP, y) * Vector3(l.hip.x + l.side * lerpf(rest_reach, reach, rise), 0, l.home_z * lerpf(1.18, 1.0, rise)))
+	return _ground(c + Basis(Vector3.UP, y) * Vector3(l.hip.x, 0, l.home_z * lerpf(splay, 1.0, rise)) + Basis(Vector3.UP, y) * l.out * lerpf(rest_reach, reach, rise))
 
 func _physics_process(dt: float) -> void:
-	clock += dt; s += speed * dt
-	var stance_len := stride * (1.0 - swing) / 1.0
+	clock += dt
+	if leader: speed = leader.speed; rise = leader.rise; s = leader.s - lag; stepping_free = leader.stepping_free; shudder = leader.shudder
+	else: s += speed * dt
 	var rate := maxf(speed / stride, .0)
 	if stepping_free > 0.0: rate = maxf(rate, stepping_free)
 	cycle += rate * dt
@@ -174,7 +188,7 @@ func _pose(dt: float) -> void:
 		if l.side < 0.0: lf += y
 		else: rt += y
 	h /= legs.size(); var half := legs.size() * .5
-	var pitch := clampf((fr / maxf(nf, 1) - bk / maxf(nb, 1)) / 60.0 * .6, -.10, .10); var roll := clampf((rt / half - lf / half) / 60.0 * .5, -.08, .08)
+	var pitch := clampf((fr / maxf(nf, 1) - bk / maxf(nb, 1)) / 60.0 * .6, -.10, .10) if nf and nb else 0.0; var roll := clampf((rt / half - lf / half) / 60.0 * .5, -.08, .08)
 	var bob := sin(cycle * TAU * 2.0) * .55 * clampf(speed / top_speed, 0, 1); var breathe := sin(clock * .55) * .10
 	sway = sin(cycle * TAU) * .022 * clampf(speed / top_speed, 0, 1)
 	var tb := Basis(Vector3.RIGHT, pitch + sin(cycle * TAU * 2.0 + .8) * .006 * clampf(speed, 0, 1)) * Basis(Vector3.BACK, roll + sway)
@@ -184,12 +198,17 @@ func _pose(dt: float) -> void:
 	var t := Transform3D(Basis(Vector3.UP, yaw) * tilt, Vector3(pos.x, hy, pos.z)) * shudder
 	_move(hull_parts, t)
 	for l in legs: _leg(l, t)
+	for q in spins:
+		var d: Dictionary = q[1]; q[2] += dt * float(d.get("rate", 0.0)) * turning
+		var a: float = q[2]
+		if d.has("amp"): a = sin(clock * float(d.freq) + float(d.get("off", 0.0))) * float(d.amp) * lerpf(.25, 1.0, clampf(speed / top_speed, 0, 1)) * turning
+		_move(q[0], t * Transform3D(Basis(Vector3(d.axis[0], d.axis[1], d.axis[2]).normalized(), a), Vector3(d.p[0], d.p[1], d.p[2])))
 var hy := 0.0
 var shudder := Transform3D.IDENTITY
 
 func _leg(l: Leg, t: Transform3D) -> void:
 	var hip := t * l.hip; var up := t.basis.y; var d := l.at - hip; var out := d - up * d.dot(up)
-	if out.length() < 1.0: out = t.basis.x * l.side
+	if out.length() < 1.0: out = t.basis * l.out
 	out = out.normalized(); var x := up.cross(-out).normalized()
 	_move(l.parts[0], Transform3D(Basis(x, up, -out), hip))
 	var len := clampf(d.length(), absf(shin - thigh) + 1.0, (shin + thigh) * .995); d = d.normalized()

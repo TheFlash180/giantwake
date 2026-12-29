@@ -3,7 +3,8 @@ extends "res://tests/base.gd"
 func run() -> void:
 	var g: Giant = m.giants[Game.opt("giant", "marrow")]
 	for walking in [false, true]:
-		g.rise = 1.0 if walking else 0.0; g.speed = g.top_speed if walking else 0.0; g.place(float(Game.opt("s", "260")))
+		g.rise = 1.0 if walking else 0.0; g.speed = g.top_speed if walking else 0.0; for h: Giant in m.giants.values(): if h == g or h.leader == g or (g.leader and (h == g.leader or h.leader == g.leader)): h.rise = g.rise; h.speed = g.speed
+		for h: Giant in m.giants.values(): if h == g or h.leader == g or (g.leader and (h == g.leader or h.leader == g.leader)): h.place(float(Game.opt("s", "260")) - h.lag)
 		await secs(1.0 if not walking else 6.0)
 		for i in (range(g.legs.size()) if not Game.has("leg") else [int(Game.opt("leg"))]):
 			var r := await climb(g, i); check(r[0], "%s leg %d (tip %.2f): %s, %.1f s, lost the road %d times" % ["walking" if walking else "asleep", i, g.legs[i].tip, "on the back" if r[0] else "stuck at " + r[2], r[1], r[3]])
@@ -30,7 +31,7 @@ func climb(g: Giant, i: int) -> Array:
 				if absf(q.x) < 9.5 and p.up.y < .8: w = on.now.basis * Vector3(0, 1, (l.hip.z - q.z) * .3)
 				if absf(q.x) < 5.0 and q.y > 12.5: p.ctl.fake = {}; await secs(.5); return [p.ride != null, t, "", lost]
 				best = "the hull " + str(q.round())
-			elif String(on.name).begins_with("coxa") and absf(l.hip.z) < 1.0 and q.z > 3.0: p.ctl.fake = {}; return [true, t, "", lost]
+			elif String(on.name).begins_with("coxa") and (g.id != "marrow" or absf(l.hip.z) < 1.0) and q.z > 3.0: p.ctl.fake = {}; return [true, t, "", lost]
 			else: w = on.now.basis * Vector3(-q.x * .35, 0, 1); best = String(on.name) + " " + str(q.round())
 		p.ctl.fake.wish = w.normalized()
 		if was and not p.mag: lost += 1

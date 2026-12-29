@@ -86,15 +86,16 @@ func _fir(sd: int, h: float, whorls: int, per: int, cards: ShaderMaterial, bark:
 	st.set_material(cards)
 	var mesh := st.commit()
 	st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 7
-	for s in 4:
+	# height, thickness, how far the roots spread: the foot goes down into the ground, so it also meets a slope
+	var n := 12 if whorls > 20 else 6; var rings := [[-1.9, 2.0, .5], [0.0, 1.75, .34], [.45, 1.35, .18], [1.3, 1.08, .06], [h * .3, .74, 0.0], [h * .62, .42, 0.0], [h * .97, .07, 0.0]]
+	for s in rings.size() - 1:
 		for i in n:
 			var q := []
 			for c in [[s, i], [s, i + 1], [s + 1, i + 1], [s + 1, i]]:
-				var kk: float = c[0] / 4.0; var a2: float = TAU * c[1] / n; var rad := h * .0165 * (1.0 - kk * .93) * (1.35 if c[0] == 0 else 1.0)
-				q.append([Vector3(cos(a2) * rad, h * kk * .97 - .3, sin(a2) * rad), Vector3(cos(a2), 0, sin(a2)), Vector2(float(c[1]) / n, kk * h * .2)])
+				var g: Array = rings[c[0]]; var a2: float = TAU * c[1] / n; var rad: float = h * .0165 * g[1] * (1.0 + g[2] * cos(a2 * 4.0 + sd)); var out := Vector3(cos(a2), .25 * g[2], sin(a2)).normalized()
+				q.append([Vector3(cos(a2) * rad, g[0], sin(a2) * rad), out, Vector2(float(c[1]) / n, g[0])])
 			for t in [0, 2, 1, 0, 3, 2]: st.set_normal(q[t][1]); st.set_uv(q[t][2]); st.set_color(Color.WHITE); st.add_vertex(q[t][0])
-	st.set_material(bark); st.commit(mesh)
+	st.generate_tangents(); st.set_material(bark); st.commit(mesh)
 	return mesh
 
 func _cross(h: float, mat: ShaderMaterial, idx: int) -> ArrayMesh:
@@ -115,7 +116,7 @@ func tree_meshes(lod: int) -> Array:
 	var out := []
 	for i in 3:
 		var h: float = tree_h[i]
-		var bark := ShaderMaterial.new(); bark.shader = load("res://shaders/bark.gdshader"); bark.set_shader_parameter("height", h)
+		var bark := ShaderMaterial.new(); bark.shader = load("res://shaders/bark.gdshader"); bark.set_shader_parameter("height", h); bark.set_shader_parameter("bark_a", load("res://assets/tex/bark_a.jpg")); bark.set_shader_parameter("bark_n", load("res://assets/tex/bark_n.jpg"))
 		var cards := _card_mat(h, "res://assets/tex/fir_a.webp", "res://assets/tex/fir_n.webp", false)
 		if lod == 0: out.append(_fir(40 + i, h, [30, 26, 34][i], [8, 9, 7][i], cards, bark))
 		elif lod == 1: out.append(_fir(40 + i, h, [17, 15, 19][i], [6, 6, 5][i], cards, bark))

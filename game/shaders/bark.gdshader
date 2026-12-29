@@ -2,12 +2,18 @@ shader_type spatial;
 render_mode world_vertex_coords;
 #include "res://shaders/common.gdshaderinc"
 uniform float height = 18.0;
+uniform sampler2D bark_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bark_n : filter_linear_mipmap_anisotropic, repeat_enable;
+varying float gr;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz; float k = clamp((VERTEX.y - o.y) / height, 0.0, 1.2);
-	VERTEX += wind_at(o.xz, TIME) * k * k * 1.1;
+	VERTEX += wind_at(o.xz, TIME) * k * k * 1.1; gr = green_at(o.xz);
 }
 void fragment() {
-	float n = noise2(UV * vec2(26.0, 9.0)) * .6 + noise2(UV * vec2(60.0, 40.0)) * .4;
-	ALBEDO = mix(vec3(.022, .017, .013), vec3(.095, .072, .055), n) * mix(1.0, .6, g_wet);
-	ROUGHNESS = .9; NORMAL = normalize(NORMAL + (n - .5) * .5);
+	vec2 u = vec2(UV.x, -UV.y / 2.3);      // once round the tree; UV.y is in metres
+	vec3 c = texture(bark_a, u).rgb; vec3 n = texture(bark_n, u).xyz * 2.0 - 1.0;
+	float moss = smoothstep(.45, .95, noise2(UV * vec2(5.0, 1.1)) + (1.4 - UV.y) * .25) * mix(.3, 1.0, gr);
+	ALBEDO = mix(c * .62, c.g * vec3(.55, .78, .22), moss * .7) * mix(1.0, .6, g_wet);
+	ROUGHNESS = .92; SPECULAR = .25;
+	NORMAL = normalize(NORMAL * max(n.z, .2) + (TANGENT * n.x + BINORMAL * n.y) * 1.2);
 }

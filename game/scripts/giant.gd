@@ -92,7 +92,7 @@ func _build() -> void:
 				var f := blob.slice(int(d[t][0]), int(d[t][0]) + int(d[t][1])); var v := PackedVector3Array(); v.resize(f.size() / 3)
 				for i in v.size(): var j := i - (i % 3) + (3 - i % 3) % 3; v[i] = Vector3(f[j * 3], f[j * 3 + 1], f[j * 3 + 2])   # turned over: Godot counts corners the other way
 				var sh := ConcavePolygonShape3D.new(); sh.set_faces(v); shapes[k][t] = sh
-		for mk in d.marks: marks[mk] = d.marks[mk]
+		for mk in d.marks: marks[mk] = d.marks[mk]; marks[mk].on = k
 	hull_parts = _part("hull", meshes, shapes); hull = hull_parts[0]
 	var hips: Array = x.hips
 	for i in hips.size():
@@ -101,7 +101,9 @@ func _build() -> void:
 		l.off = float(w.offs[i]) if w.has("offs") else 0.0
 		for k in ["coxa", "thigh", "shin", "foot", "tongue"]: l.parts.append(_part(k, meshes, shapes))
 		legs.append(l)
-	for k in x.get("spin", {}): spins.append([_part(k, meshes, shapes), x.spin[k], 0.0])
+	for k in x.get("spin", {}): spins.append([_part(k, meshes, shapes), x.spin[k], 0.0]); turned[k] = spins[-1][0][0]
+	if x.has("lamps"): for q in glows: q.set_shader_parameter("colour", Color(x.lamps))
+var turned := {}                # name -> the solid of a turning piece
 
 func set_paints(p: Array) -> void:
 	paints = p; var a := PackedColorArray(); for c in p: a.append(c)
@@ -128,7 +130,9 @@ func _move(p: Array, t: Transform3D) -> void:
 
 func mark(k: String) -> Transform3D:
 	var m: Dictionary = marks[k]; var f := Vector3(m.f[0], m.f[1], m.f[2]); var u := Vector3(m.u[0], m.u[1], m.u[2])
-	return hull.now * Transform3D(Basis.looking_at(f, u), Vector3(m.p[0], m.p[1], m.p[2]))
+	return mark_on(k).now * Transform3D(Basis.looking_at(f, u), Vector3(m.p[0], m.p[1], m.p[2]))
+
+func mark_on(k: String) -> MovingPart: return turned.get(marks[k].on, hull)   # most marks sit on the hull, some on a turning piece
 
 # --- the road it walks ----------------------------------------------------------------
 func set_route(r: Array) -> void:

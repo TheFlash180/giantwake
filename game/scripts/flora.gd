@@ -13,8 +13,11 @@ func _init(world: World) -> void: w = world
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	rng.seed = 12
-	_grass(); _trees(); _stones()
+
+func grass_all() -> void: rng.seed = 12; _grass()
+func trees_all() -> void: _trees()
+func trunks_all() -> void: _solid_trunks()
+func stones_all() -> void: _stones()
 
 # --- grass ---------------------------------------------------------------------
 func _blades(count: int, segs: int, spread: float, width: float) -> ArrayMesh:
@@ -51,6 +54,14 @@ func _grass() -> void:
 
 func grass_amount(k: float) -> void:
 	for g in grass: g.multimesh.visible_instance_count = int(g.get_meta("full") * k); g.visible = k > 0.0
+
+var tree_nodes := []
+func tree_reach(a: float, b: float) -> void:
+	for t in tree_nodes:
+		var m: MultiMeshInstance3D = t[0]
+		if t[1] == 0: m.visibility_range_end = a
+		elif t[1] == 1: m.visibility_range_begin = a; m.visibility_range_end = b; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if b > 150.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else: m.visibility_range_begin = b
 
 # --- trees ---------------------------------------------------------------------
 func _fir(sd: int, h: float, whorls: int, per: int, cards: ShaderMaterial, bark: ShaderMaterial) -> ArrayMesh:
@@ -136,9 +147,8 @@ func _trees() -> void:
 			var list: Array = cells[key][v]
 			if list.is_empty(): continue
 			for l in lods.size():
-				_multi(lods[l][v], list, ranges[l], l < 2 or false)
-	_solid_trunks()
-	print("trees ", total, " in ", cells.size(), " cells")
+				var mi := _multi(lods[l][v], list, ranges[l], l < 2); tree_nodes.append([mi, l])
+	if Game.testing: print("trees ", total, " in ", cells.size(), " cells")
 
 func _multi(mesh: Mesh, list: Array, rg: Array, shadows: bool, mat: Material = null) -> MultiMeshInstance3D:
 	# keep every cell near the origin of its own node, so its distance is measured from its middle

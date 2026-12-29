@@ -58,6 +58,22 @@ var wind_lift := 0.0
 var jump_held := false
 var steer_lean := 0.0
 var safe_t := 0.0
+var perch_key := ""
+var strong := false            # the Thresher's gift: a harder kick
+var strength := 0.0            # charge speed, from sparks
+var air_hops := 1
+var mag_top := MAG_TOP
+var rope_far := 34.0
+var soft := false              # a long fall turns into speed
+var dry := Vector3.ZERO        # last good place out of the water
+var dry_t := 0.0
+var wet_t := 0.0
+var skimming := false
+var fell_from := -1e9          # how high the giant was that Burr has just left
+var latch := false             # "roll" pressed once instead of held
+signal splashed(big: bool)
+signal knocked
+signal tethered(on: bool)
 
 func _init() -> void:
 	collision_layer = 8; collision_mask = L_SOLID
@@ -99,11 +115,14 @@ func _physics_process(dt: float) -> void:
 	if frozen: _carry(); return
 	var mv := ctl.move(); var wish := _wish(mv)
 	var want_wheel := ctl.strength("roll") > .25
+	if Game.set_.roll_toggle and ctl.fake.is_empty():
+		if ctl.hit("roll"): latch = not latch
+		want_wheel = latch
 	if want_wheel != wheel: _shift(want_wheel)
 	buffer = .15 if ctl.hit("jump") else maxf(0.0, buffer - dt)
 	jump_held = ctl.held("jump")
 	kick_t = maxf(0.0, kick_t - dt)
-	charge = minf(charge_max, charge + dt * (.55 if grounded else .16))
+	charge = minf(charge_max, charge + dt * (.55 if grounded else .16) * (1.0 + strength))
 	if ctl.hit("recall"): go_perch(); return
 	if ctl.hit("kick") and charge >= .98: _kick(wish)
 	_tether(dt)
@@ -112,9 +131,33 @@ func _physics_process(dt: float) -> void:
 	elif wheel: _wheel_move(wish, dt)
 	else: _run_move(wish, dt)
 	_carry()
+	_water(dt)
 	var h := global_position.y
 	if h < Game.world.height(global_position.x, global_position.z) - 6.0: put(Vector3(global_position.x, Game.world.height(global_position.x, global_position.z) + 1.5, global_position.z), face)
 	_basis()
+
+## something has hit Burr
+func knock(v: Vector3) -> void:
+	vel += v; mag = false; lost_mag = 0.0; grounded = false; up = Vector3.UP; global_position += v.normalized() * .1; knocked.emit(); ctl.rumble(.6, .8, .2)
+
+func _water(dt: float) -> void:
+	skimming = false
+	var deep := Game.world.depth(global_position)
+	if ride or deep < .35:
+		wet_t = 0.0; dry_t -= dt
+		if grounded and not ride and deep < -.6 and dry_t < 0.0: dry_t = .4; dry = global_position
+		return
+	var over := global_position.y - R - Game.world.lake_y
+	if over > .06: wet_t = maxf(0.0, wet_t - dt); return
+	var flat := Vector3(vel.x, 0, vel.z)
+	if wheel and flat.length() > 11.0:
+		# a fast wheel runs over water
+		global_position.y = Game.world.lake_y + R; skimming = true; if vel.y < -4.0: splashed.emit(false)
+		vel.y = 0.0; vel -= flat.normalized() * 2.2 * dt; grounded = true; ground_n = Vector3.UP; coyote = .12; hops = air_hops; air_t = 0.0; wet_t = 0.0; return
+	if over < -.5:
+		if wet_t == 0.0: splashed.emit(true)
+		wet_t += dt; vel = vel.move_toward(Vector3(0, -.8, 0), 40.0 * dt)
+		if wet_t > .8: wet_t = 0.0; var t := dry if dry != Vector3.ZERO else Vector3(Game.world.start.x, 0, Game.world.start.y); put(Vector3(t.x, maxf(t.y, Game.world.height(t.x, t.z)) + .8, t.z), face); recalled.emit()
 
 func _carry() -> void:
 	if not ride: return
@@ -145,11 +188,11 @@ func _shift(w: bool) -> void:
 	shifted.emit(w)
 
 func _kick(wish: Vector3) -> void:
-	charge = 0.0; kick_t = .42
+	charge = maxf(0.0, charge - 1.0); kick_t = .42
 	var d := wish if wish.length() > .2 else face
 	d = (d - up * d.dot(up)).normalized()
 	var along := maxf(0.0, vel.dot(d)); var v := vel.dot(up)
-	vel = d * minf(along + KICK, 52.0) + up * maxf(v, 2.5 if not grounded else 0.0)
+	vel = d * minf(along + (KICK * 1.3 if strong else KICK), 52.0) + up * maxf(v, 2.5 if not grounded else 0.0)
 	face = d; kicked.emit()
 	ctl.rumble(.5, .7, .16)
 
@@ -166,7 +209,7 @@ func _run_move(wish: Vector3, dt: float) -> void:
 		if flat.length() > keep: flat = flat.normalized() * keep
 		if wish.length() < .1: flat = flat.move_toward(Vector3.ZERO, 5.0 * dt)
 	var vy := vel.y
-	gliding = can_glide and not grounded and jump_held and air_t > .28 and vy < 1.0
+	gliding = can_glide and not grounded and jump_held and air_t > .28 and vy < 1.0 + wind_lift
 	var g := GRAV * (1.0 if (jump_held and vy > 0.0) or vy < 0.0 else 1.9)
 	if absf(vy) < 1.6 and jump_held: g *= .6
 	if gliding: vy = move_toward(vy, -2.1 + wind_lift, 46.0 * dt); hops = 0 if hops == 0 else hops
@@ -195,11 +238,14 @@ func _slide(dt: float, snap: float) -> void:
 		_stand_on(dt)
 		vel = after if ride == null else vel
 		if ride: vel = Vector3(after.x, after.y, after.z)
-		coyote = .12; hops = 1; air_t = 0.0; gliding = false
-		if not was: landed.emit(fall); if fall > 14.0: ctl.rumble(.3, clampf(fall / 40.0, 0, 1), .15)
+		coyote = .12; hops = air_hops; air_t = 0.0; gliding = false
+		if not was: _soft(fall); landed.emit(fall); if fall > 14.0: ctl.rumble(.3, clampf(fall / 40.0, 0, 1), .15)
 	else:
 		vel = after; coyote = maxf(0.0, coyote - dt); air_t += dt
 		_air_ride(dt)
+
+func _soft(fall: float) -> void:
+	if soft and wheel and fall > 12.0: vel += face * minf((fall - 12.0) * .55, 14.0)
 
 func _stand_on(dt: float) -> void:
 	var on: MovingPart = null
@@ -273,8 +319,8 @@ func _wheel_move(wish: Vector3, dt: float) -> void:
 			global_position = h.position + h.normal * R; ground_n = h.normal; got = true
 			var s2 := vel.length(); vel = (vel - h.normal * vel.dot(h.normal)).normalized() * s2
 	if got:
-		grounded = true; coyote = .12; hops = 1; air_t = 0.0
-		if not was and into.length() > 1.0: landed.emit(fall)
+		grounded = true; coyote = .12; hops = air_hops; air_t = 0.0
+		if not was and into.length() > 1.0: _soft(fall); landed.emit(fall)
 	else: coyote = maxf(0.0, coyote - dt); air_t += dt; _air_ride(dt)
 	spin += vel.length() * dt / R
 
@@ -309,13 +355,13 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 			var ang := dir.signed_angle_to(wd, up); var turn := clampf(ang, -rate * dt, rate * dt)
 			vel = vel.rotated(up, turn); dir = dir.rotated(up, turn)
 			steer_lean = lerpf(steer_lean, clampf(ang * 1.2, -1, 1) * clampf(sp / 16.0, 0, 1), 1.0 - exp(-7.0 * dt))
-			if sp < MAG_TOP: vel += dir * 21.0 * w.length() * (1.0 - .5 * sp / MAG_TOP) * dt
+			if sp < mag_top: vel += dir * 21.0 * w.length() * (1.0 - .5 * sp / mag_top) * dt
 		else: vel = vel.move_toward(Vector3.ZERO, 38.0 * dt)
 	else: vel = vel.move_toward(Vector3.ZERO, 6.0 * dt); steer_lean = lerpf(steer_lean, 0.0, 1.0 - exp(-7.0 * dt))
 	vel += (Vector3.DOWN - up * Vector3.DOWN.dot(up)) * GRAV * .22 * dt
-	if vel.length() > MAG_TOP: vel = vel.move_toward(vel.normalized() * MAG_TOP, (4.0 + (vel.length() - MAG_TOP) * .5) * dt)
+	if vel.length() > mag_top: vel = vel.move_toward(vel.normalized() * mag_top, (4.0 + (vel.length() - mag_top) * .5) * dt)
 	if buffer > 0.0:
-		buffer = 0.0; hopped.emit(false); mag = false; grounded = false; air_t = 0.0; hops = 1
+		buffer = 0.0; hopped.emit(false); mag = false; grounded = false; air_t = 0.0; hops = air_hops
 		vel += up * 9.0; global_position += up * .15; up = Vector3.UP; return
 	# small steps, so a tight drum is followed exactly
 	var steps := clampi(int(ceil(vel.length() * dt / .16)), 1, 8); var held := true
@@ -335,10 +381,10 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 		if h.collider != ride: _swap(h.collider, dt)
 	spin += vel.length() * dt / R
 	if held:
-		grounded = true; ground_n = up; coyote = .1; hops = 1; air_t = 0.0
+		grounded = true; ground_n = up; coyote = .1; hops = air_hops; air_t = 0.0
 	else:
 		# over a gap: the magnet keeps pulling for a moment
-		mag = false; grounded = false; coyote = .12; air_t = 0.0; hops = 1; lost_mag = .45
+		mag = false; grounded = false; coyote = .12; air_t = 0.0; hops = air_hops; lost_mag = .45
 	if vel.length() > .6: face = vel.normalized()
 
 func _mag_float(dt: float) -> void:
@@ -368,14 +414,14 @@ func _tether(dt: float) -> void:
 	if rope == null:
 		if hold and aim and not _was_hold:
 			rope = aim; rope_len = global_position.distance_to(rope.global_position); mag = false; up = Vector3.UP; ctl.rumble(.3, .1, .08)
-			grounded = false
+			grounded = false; tethered.emit(true)
 	_was_hold = hold
 	if rope == null: return
 	var part := _part_of(rope)
 	if part != ride: _swap(part, dt)
 	var a: Vector3 = (part.seen * part.now.affine_inverse() * rope.global_position) if part else rope.global_position
 	if not hold or global_position.distance_to(a) < 1.6:
-		rope = null; vel += Vector3.UP * 4.5; hops = 1; air_t = 0.0; return
+		rope = null; tethered.emit(false); vel += Vector3.UP * 4.5; hops = air_hops; air_t = 0.0; return
 	rope_len = maxf(1.2, rope_len - 15.0 * dt)
 	vel.y -= GRAV * .75 * dt
 	vel += _wish(ctl.move()) * 16.0 * dt
@@ -396,7 +442,7 @@ func _find_anchor() -> Node3D:
 	var best: Node3D = null; var bs := .55; var e := cam.eye(); var f := -cam.view.z
 	for a: Node3D in get_tree().get_nodes_in_group("anchor"):
 		var d := a.global_position - global_position; var l := d.length()
-		if l > 34.0 or l < 3.0: continue
+		if l > rope_far or l < 3.0: continue
 		var s := f.dot((a.global_position - e).normalized()) - l * .004
 		if s > bs:
 			var h := _ray(global_position + Vector3.UP * .4, a.global_position - d.normalized() * .8)

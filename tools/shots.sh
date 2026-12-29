@@ -11,7 +11,7 @@ for a in sys.argv[2:]:
 json.dump(o,open(os.environ['J'],'w'))
 P
 exec 9>/tmp/shots.lock; flock 9   # one picture run at a time on this machine
-timeout ${T:-110} xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --audio-driver Dummy --resolution ${RES:-960x540} --windowed -- --shot=$J ${ARGS} 2>&1 | grep -vE '^(Godot|Vulkan|$)|leaked|at: |godot-cpu-note' | head -${LINES_MAX:-20}
+timeout ${T:-110} xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --audio-driver Dummy --resolution ${RES:-960x540} --windowed -- --shot=$J ${ARGS} 2>&1 | grep --line-buffered -vE '^(Godot|Vulkan|$)|leaked|at: |godot-cpu-note' | head -${LINES_MAX:-20}
 flock -u 9
 python3 - "$@" <<'P'
 import sys,os

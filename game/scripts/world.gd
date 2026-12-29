@@ -5,7 +5,8 @@ extends Node3D
 const DIR := "res://assets/world/"
 var n := 2049
 var step := 2.0
-var water_y := 30.0
+var water_y := 30.0            # the full lake
+var lake_y := 30.0             # and where it stands now
 var routes := {}
 var start := Vector2.ZERO
 var heights: PackedFloat32Array
@@ -21,15 +22,14 @@ var flora: Flora
 var water: MeshInstance3D
 var water_mat: ShaderMaterial
 
-func _ready() -> void:
-	Game.world = self
-	_load_maps()
-	_make_sky()
-	_make_terrain()
-	_make_ground_body()
-	_make_water()
-	if not Game.has("bare"):
-		flora = Flora.new(self); add_child(flora)
+signal progress(k: float)
+
+## built in steps, so the loading picture keeps moving
+func build() -> void:
+	Game.world = self; var k := 0.0; var bare := Game.has("bare")
+	if not bare: flora = Flora.new(self); add_child(flora)
+	for f: Callable in [_load_maps, _make_sky, _make_terrain, _make_ground_body, _make_water] + ([] if bare else [flora.grass_all, flora.trees_all, flora.trunks_all, flora.stones_all]):
+		f.call(); k += .1; progress.emit(k); await get_tree().process_frame
 
 func _load_maps() -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "world.json"))
@@ -136,7 +136,7 @@ func _make_sky() -> void:
 	env.glow_enabled = true; env.glow_intensity = .55; env.glow_bloom = .04; env.glow_hdr_threshold = 1.1
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_aerial_perspective = .55; env.fog_sky_affect = 0.0
+	env.fog_aerial_perspective = .3; env.fog_sky_affect = 0.0
 	env.volumetric_fog_enabled = true; env.volumetric_fog_length = 220.0; env.volumetric_fog_density = .003
 	env.volumetric_fog_anisotropy = .35; env.volumetric_fog_ambient_inject = .4; env.volumetric_fog_sky_affect = 0.0
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.1
@@ -153,8 +153,8 @@ func _make_sky() -> void:
 
 ## A mood is a handful of numbers; the world slides from one to the next.
 const MOODS := {
-	"still": {elev = 24.0, azim = 205.0, energy = 1.15, color = Color(1.0, .90, .78), zenith = Color(.33, .39, .44), horizon = Color(.60, .60, .57), glow = Color(.75, .62, .45), lit = Color(.80, .78, .74), dark = Color(.42, .43, .44), cover = .66, fog = .0009, fogc = Color(.56, .56, .53), vol = .0035, stars = 0.0, aurora = 0.0, amb = 1.0, exp = 1.15, sat = .82, bright = 1.0},
-	"rain": {elev = 30.0, azim = 215.0, energy = .55, color = Color(.82, .90, 1.0), zenith = Color(.20, .26, .33), horizon = Color(.45, .51, .56), glow = Color(.4, .45, .5), lit = Color(.55, .60, .66), dark = Color(.20, .23, .28), cover = .92, fog = .0013, fogc = Color(.42, .48, .53), vol = .005, stars = 0.0, aurora = 0.0, amb = 1.05, exp = 1.2, sat = .92, bright = 1.0},
+	"still": {elev = 24.0, azim = 205.0, energy = 1.15, color = Color(1.0, .90, .78), zenith = Color(.33, .39, .44), horizon = Color(.60, .60, .57), glow = Color(.75, .62, .45), lit = Color(.80, .78, .74), dark = Color(.42, .43, .44), cover = .66, fog = .0009, fogc = Color(.50, .50, .475), vol = .0035, stars = 0.0, aurora = 0.0, amb = 1.0, exp = 1.15, sat = .82, bright = 1.0},
+	"rain": {elev = 30.0, azim = 215.0, energy = .55, color = Color(.82, .90, 1.0), zenith = Color(.20, .26, .33), horizon = Color(.45, .51, .56), glow = Color(.4, .45, .5), lit = Color(.55, .60, .66), dark = Color(.20, .23, .28), cover = .92, fog = .0013, fogc = Color(.22, .27, .32), vol = .005, stars = 0.0, aurora = 0.0, amb = 1.05, exp = 1.2, sat = .92, bright = 1.0},
 	"fair": {elev = 34.0, azim = 222.0, energy = 1.9, color = Color(1.0, .94, .84), zenith = Color(.115, .26, .55), horizon = Color(.56, .69, .80), glow = Color(1.0, .8, .55), lit = Color(1.0, .97, .92), dark = Color(.44, .50, .60), cover = .54, fog = .00055, fogc = Color(.55, .67, .78), vol = .0007, stars = 0.0, aurora = 0.0, amb = 1.0, exp = 1.05, sat = 1.05, bright = 1.0},
 	"gold": {elev = 10.0, azim = 238.0, energy = 2.1, color = Color(1.0, .70, .40), zenith = Color(.17, .26, .46), horizon = Color(.95, .66, .42), glow = Color(1.0, .55, .22), lit = Color(1.0, .78, .55), dark = Color(.42, .36, .44), cover = .52, fog = .0005, fogc = Color(.74, .52, .40), vol = .0022, stars = .1, aurora = 0.0, amb = 1.0, exp = 1.1, sat = 1.06, bright = 1.0},
 	"night": {elev = 38.0, azim = 160.0, energy = .34, color = Color(.62, .76, 1.0), zenith = Color(.012, .022, .055), horizon = Color(.05, .085, .14), glow = Color(.12, .17, .27), lit = Color(.16, .21, .31), dark = Color(.03, .04, .07), cover = .36, fog = .0007, fogc = Color(.05, .085, .13), vol = .0012, stars = 1.0, aurora = 1.0, amb = 1.5, exp = 1.9, sat = 1.0, bright = 1.0},
@@ -180,10 +180,20 @@ static func mix_mood(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 
 func _process(dt: float) -> void:
 	clock += dt
+	if water == null: return
 	var cam := get_viewport().get_camera_3d()
 	if cam: RenderingServer.global_shader_parameter_set("g_cam", cam.get_global_transform_interpolated().origin)
 	sky_mat.set_shader_parameter("t", clock)
 	sky_mat.set_shader_parameter("drift", Vector2(.86, .5) * clock * .012)
+
+func set_lake(y: float) -> void:
+	if absf(y - lake_y) < .0005 and water.position.y == y: return
+	lake_y = y; water.position.y = y
+
+## how deep the water is here; below zero when dry
+func depth(p: Vector3) -> float:
+	if p.x < -1000.0 or p.x > 500.0 or p.z < -900.0 or p.z > 2000.0: return -1.0
+	return lake_y - height(p.x, p.z)
 
 func _make_water() -> void:
 	var p := PlaneMesh.new(); p.size = Vector2(1500, 2900); p.subdivide_width = 24; p.subdivide_depth = 48

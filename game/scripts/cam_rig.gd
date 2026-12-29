@@ -13,6 +13,7 @@ var dist := 5.2
 var shake := 0.0
 var idle := 9.0                 # since the player last turned it
 var sens := 1.0
+var pad_sens := 1.0
 var invert := false
 var auto := 1.0
 var kick := 0.0
@@ -46,7 +47,7 @@ func _process(dt: float) -> void:
 	var m := ctl.take_mouse() * .0022 * sens; var l := ctl.look(); l = l * l.length()
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: m = Vector2.ZERO
 	var iy := -1.0 if invert else 1.0
-	yaw -= m.x + l.x * 3.1 * sens * dt; pitch -= (m.y + l.y * 2.3 * sens * dt) * iy
+	yaw -= m.x + l.x * 3.1 * pad_sens * dt; pitch -= (m.y + l.y * 2.3 * pad_sens * dt) * iy
 	idle = 0.0 if m.length() > .0004 or l.length() > .02 else idle + dt
 	# lean the whole frame towards the surface while on a magnet road
 	var uw := p.up if p.mag else Vector3.UP

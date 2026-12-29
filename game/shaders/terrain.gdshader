@@ -1,0 +1,83 @@
+shader_type spatial;
+render_mode skip_vertex_transform, diffuse_burley;
+#include "res://shaders/common.gdshaderinc"
+uniform sampler2D height_map : filter_linear, repeat_disable;
+uniform sampler2D control_map : filter_linear_mipmap, repeat_disable;
+uniform sampler2DArray tex_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray tex_n : filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec3 wp;
+float ht(vec2 p) { return textureLod(height_map, map_uv(p), 0.0).r; }
+void vertex() {
+	float cell = exp2(VERTEX.y);
+	vec2 g = VERTEX.xz;
+	vec2 c = floor(g_cam.xz / (cell * 2.0) + .5) * cell * 2.0;
+	vec2 p = c + g * cell;
+	vec2 d = abs(p - g_cam.xz) / cell;
+	float m = clamp((max(d.x, d.y) - 42.0) / 17.0, 0.0, 1.0);
+	p -= mod(g, 2.0) * cell * m;
+	wp = vec3(p.x, ht(p), p.y);
+	VERTEX = (VIEW_MATRIX * vec4(wp, 1.0)).xyz;
+	NORMAL = (VIEW_MATRIX * vec4(0, 1, 0, 0)).xyz;
+}
+struct S { vec3 c; float h; vec3 n; float r; float ao; };
+S rd(vec2 uv, float l, vec2 dx, vec2 dy) {
+	vec4 a = textureGrad(tex_a, vec3(uv, l), dx, dy), b = textureGrad(tex_n, vec3(uv, l), dx, dy);
+	vec2 n = b.xy * 2.0 - 1.0;
+	return S(a.rgb, a.a, vec3(n, sqrt(max(0.0, 1.0 - dot(n, n)))), b.z, b.w);
+}
+void over(inout S s, S t, float w) {
+	// the higher stones of the new layer show first
+	float k = smoothstep(0.0, .35, w * 1.35 - (1.0 - t.h) * (1.0 - w) * .9 + (w - 1.0) * .2);
+	s.c = mix(s.c, t.c, k); s.h = mix(s.h, t.h, k); s.n = mix(s.n, t.n, k); s.r = mix(s.r, t.r, k); s.ao = mix(s.ao, t.ao, k);
+}
+void fragment() {
+	vec2 p = wp.xz;
+	float e = 2.0;
+	vec3 N = normalize(vec3(ht(p - vec2(e, 0)) - ht(p + vec2(e, 0)), 2.0 * e, ht(p - vec2(0, e)) - ht(p + vec2(0, e))));
+	vec4 ctl = texture(control_map, map_uv(p));
+	float dist = length(wp - g_cam);
+	float far = smoothstep(60.0, 420.0, dist);
+	float mac = fbm2(p * .035), mac2 = fbm2(p * .006 + 9.0);
+	vec2 dx = dFdx(p), dy = dFdy(p);
+	vec2 q = p + (vec2(noise2(p * .07), noise2(p * .07 + 31.0)) - .5) * 5.0;
+	vec3 turfc = turf(p, ctl.a);
+	// turf: texture gives the detail, the palette gives the colour
+	S s = rd(q / 5.0, 0.0, dx / 5.0, dy / 5.0);
+	S s2 = rd(q.yx / 23.0, 0.0, dx.yx / 23.0, dy.yx / 23.0);
+	s.c = turfc * (dot(mix(s.c, s2.c, .35 + far * .5), vec3(.4, .5, .1)) / .062) * .74;
+	s.r = .95;
+	if (ctl.b > .02) { S t = rd(q / 4.0, 2.0, dx / 4.0, dy / 4.0); t.c *= mix(vec3(1.0, .86, .62), vec3(.75, 1.0, .6), green_at(p)) * .9; over(s, t, ctl.b); }
+	float up = N.y;
+	float edge = (mac - .5) * .16;
+	float mossy = smoothstep(.90, .82, up + edge);
+	if (mossy > .01) { S t = rd(q / 6.5, 7.0, dx / 6.5, dy / 6.5); t.c *= vec3(.62, .64, .6); over(s, t, mossy * .85); }
+	if (ctl.r > .02) { S t = rd(q / 4.0, 4.0, dx / 4.0, dy / 4.0); t.c *= 1.25; over(s, t, ctl.r * (.75 + mac * .5)); }
+	float shore = smoothstep(36.0, 30.5, wp.y + mac * 4.0);
+	if (shore > .01) { S t = rd(q / 3.2, 6.0, dx / 3.2, dy / 3.2); t.c *= vec3(.36, .33, .28); over(s, t, shore); }
+	float cliff = smoothstep(.80, .66, up + edge);
+	if (cliff > .005) {
+		vec3 bw = pow(abs(N), vec3(4.0)); float sx = bw.x / (bw.x + bw.z);
+		vec3 w3 = wp; w3.y *= .8;
+		vec3 ddx = dFdx(w3), ddy = dFdy(w3);
+		float z = 14.0;
+		S a = rd(w3.zy / z, 3.0, ddx.zy / z, ddy.zy / z), b = rd(w3.xy / z, 3.0, ddx.xy / z, ddy.xy / z);
+		S t; t.c = mix(b.c, a.c, sx); t.h = mix(b.h, a.h, sx); t.n = mix(b.n, a.n, sx); t.r = mix(b.r, a.r, sx); t.ao = mix(b.ao, a.ao, sx);
+		S f = rd(w3.zy / 71.0 * step(.5, sx) + w3.xy / 71.0 * step(sx, .5), 3.0, ddx.xy / 71.0, ddy.xy / 71.0);
+		t.c = mix(t.c, f.c, .3 + far * .45);
+		float strata = noise2(vec2(wp.y * .21 + mac2 * 6.0, 3.0));
+		t.c = mix(vec3(dot(t.c, vec3(.33))), t.c, .42) * mix(.72, 1.2, strata) * vec3(.88, .9, .92);
+		over(s, t, cliff);
+	}
+	float sn = snow_line(wp, up);
+	if (sn > .01) { S t = rd(q / 7.0, 5.0, dx / 7.0, dy / 7.0); t.c = vec3(.74, .78, .84) * (.86 + t.h * .16); t.r = .72; over(s, t, sn); }
+	float wet = g_wet * (.55 + .45 * smoothstep(.45, .7, mac)) * (1.0 - sn);
+	wet = max(wet, smoothstep(31.4, 30.2, wp.y) * step(.5, g_wet) );
+	s.c *= mix(1.0, .62, wet);
+	ALBEDO = s.c * mix(.82, 1.12, mac2);
+	ROUGHNESS = clamp(mix(s.r, .34 + s.r * .22, wet), .08, 1.0);
+	SPECULAR = .35;
+	AO = mix(1.0, s.ao, .8); AO_LIGHT_AFFECT = .25;
+	float str = mix(1.0, .35, far);
+	vec3 n = normalize(N * s.n.z + ((vec3(1, 0, 0) - N * N.x) * s.n.x - (vec3(0, 0, 1) - N * N.z) * s.n.y) * str);
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+}

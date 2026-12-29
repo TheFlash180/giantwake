@@ -1,0 +1,193 @@
+class_name World
+extends Node3D
+## The valley: ground, sky, light, water and everything that grows.
+
+const DIR := "res://assets/world/"
+var n := 2049
+var step := 2.0
+var water_y := 30.0
+var routes := {}
+var start := Vector2.ZERO
+var heights: PackedFloat32Array
+var height_tex: ImageTexture
+var control_tex: Texture2D
+var control_img: Image
+var env: Environment
+var sun: DirectionalLight3D
+var sky_mat: ShaderMaterial
+var mats: Array[ShaderMaterial] = []
+var clock := 0.0
+var flora: Flora
+var water: MeshInstance3D
+var water_mat: ShaderMaterial
+
+func _ready() -> void:
+	Game.world = self
+	_load_maps()
+	_make_sky()
+	_make_terrain()
+	_make_ground_body()
+	_make_water()
+	if not Game.has("bare"):
+		flora = Flora.new(self); add_child(flora)
+
+func _load_maps() -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "world.json"))
+	n = int(d.size); step = d.step; water_y = d.water
+	start = Vector2(d.start[0], d.start[1])
+	for k in d.routes: routes[k] = d.routes[k]
+	var img: Image = load(DIR + "height.png")
+	img.convert(Image.FORMAT_RGB8)
+	var raw := img.get_data()
+	var lo: float = d.low
+	var sc: float = (float(d.high) - lo) / 65535.0
+	heights.resize(n * n)
+	for i in n * n:
+		heights[i] = lo + float((raw[i * 3] << 8) | raw[i * 3 + 1]) * sc
+	height_tex = ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, heights.to_byte_array()))
+	control_tex = load(DIR + "control.png")
+	control_img = control_tex.get_image()
+
+func height(x: float, z: float) -> float:
+	var u := clampf((x + (n - 1) * step * .5) / step, 0.0, n - 1.001)
+	var v := clampf((z + (n - 1) * step * .5) / step, 0.0, n - 1.001)
+	var i := int(u); var j := int(v)
+	var fu := u - i; var fv := v - j
+	var a := heights[j * n + i]; var b := heights[j * n + i + 1]
+	var c := heights[(j + 1) * n + i]; var e := heights[(j + 1) * n + i + 1]
+	return lerpf(lerpf(a, b, fu), lerpf(c, e, fu), fv)
+
+func normal(x: float, z: float) -> Vector3:
+	return Vector3(height(x - 2, z) - height(x + 2, z), 4.0, height(x, z - 2) - height(x, z + 2)).normalized()
+
+func control(x: float, z: float) -> Color:
+	var h := (n - 1) * step * .5
+	return control_img.get_pixel(clampi(int((x + h) / step), 0, n - 1), clampi(int((z + h) / step), 0, n - 1))
+
+func ground_mat(path: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(path)
+	m.set_shader_parameter("height_map", height_tex)
+	m.set_shader_parameter("control_map", control_tex)
+	mats.append(m)
+	return m
+
+func _make_terrain() -> void:
+	var m := ground_mat("res://shaders/terrain.gdshader")
+	m.set_shader_parameter("tex_a", load("res://assets/tex/ground_a.webp"))
+	m.set_shader_parameter("tex_n", load("res://assets/tex/ground_n.webp"))
+	for level in 7:
+		var half := 64
+		var vs := PackedVector3Array(); var ids := PackedInt32Array()
+		var w := half * 2 + 1
+		for z in w: for x in w: vs.append(Vector3(x - half, level, z - half))
+		for z in w - 1:
+			for x in w - 1:
+				var gx := x - half; var gz := z - half
+				if level > 0 and gx >= -30 and gx < 30 and gz >= -30 and gz < 30: continue
+				var i := z * w + x
+				if (gx + gz) % 2 == 0: ids.append_array([i, i + 1, i + w + 1, i, i + w + 1, i + w])
+				else: ids.append_array([i, i + 1, i + w, i + 1, i + w + 1, i + w])
+		var arr := []; arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_INDEX] = ids
+		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = m
+		mi.custom_aabb = AABB(Vector3(-5000, -50, -5000), Vector3(10000, 1200, 10000))
+		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		if level > 4: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+
+func _make_ground_body() -> void:
+	# sixteen by sixteen pieces: small ones are quick to search
+	var body := StaticBody3D.new(); body.name = "Ground"; body.collision_layer = 1
+	add_child(body)
+	var c := 128
+	for cz in 16:
+		for cx in 16:
+			var s := HeightMapShape3D.new()
+			s.map_width = c + 1; s.map_depth = c + 1
+			var data := PackedFloat32Array(); data.resize((c + 1) * (c + 1))
+			for z in c + 1:
+				var row := heights.slice((cz * c + z) * n + cx * c, (cz * c + z) * n + cx * c + c + 1)
+				for x in c + 1: data[z * (c + 1) + x] = row[x] / step
+			s.map_data = data
+			var cs := CollisionShape3D.new(); cs.shape = s
+			cs.scale = Vector3.ONE * step
+			cs.position = Vector3((cx * c + c * .5) * step - (n - 1) * step * .5, 0, (cz * c + c * .5) * step - (n - 1) * step * .5)
+			body.add_child(cs)
+
+func _make_sky() -> void:
+	env = Environment.new()
+	var sky := Sky.new()
+	sky_mat = ShaderMaterial.new(); sky_mat.shader = load("res://shaders/sky.gdshader")
+	var nt := NoiseTexture2D.new(); nt.width = 512; nt.height = 512; nt.seamless = true; nt.generate_mipmaps = true
+	var fn := FastNoiseLite.new(); fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; fn.frequency = .012; fn.fractal_octaves = 6; fn.fractal_gain = .55
+	nt.noise = fn; nt.normalize = true
+	sky_mat.set_shader_parameter("noise_tex", nt)
+	sky.sky_material = sky_mat
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	env.background_mode = Environment.BG_SKY; env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 1.0
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.15
+	env.ssao_enabled = true; env.ssao_radius = 2.2; env.ssao_intensity = 2.0
+	env.glow_enabled = true; env.glow_intensity = .55; env.glow_bloom = .04; env.glow_hdr_threshold = 1.1
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_aerial_perspective = .55; env.fog_sky_affect = 0.0
+	env.volumetric_fog_enabled = true; env.volumetric_fog_length = 220.0; env.volumetric_fog_density = .003
+	env.volumetric_fog_anisotropy = .35; env.volumetric_fog_ambient_inject = .4; env.volumetric_fog_sky_affect = 0.0
+	env.adjustment_enabled = true; env.adjustment_contrast = 1.1
+	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = 420.0
+	sun.directional_shadow_split_1 = .05; sun.directional_shadow_split_2 = .15; sun.directional_shadow_split_3 = .42
+	sun.directional_shadow_blend_splits = true
+	sun.shadow_bias = .05; sun.shadow_normal_bias = 1.4; sun.light_angular_distance = .5
+	sun.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(sun)
+
+## A mood is a handful of numbers; the world slides from one to the next.
+const MOODS := {
+	"still": {elev = 24.0, azim = 205.0, energy = 1.15, color = Color(1.0, .90, .78), zenith = Color(.33, .39, .44), horizon = Color(.60, .60, .57), glow = Color(.75, .62, .45), lit = Color(.80, .78, .74), dark = Color(.42, .43, .44), cover = .66, fog = .0009, fogc = Color(.56, .56, .53), vol = .0035, stars = 0.0, aurora = 0.0, amb = 1.0, exp = 1.15, sat = .82, bright = 1.0},
+	"rain": {elev = 30.0, azim = 215.0, energy = .55, color = Color(.82, .90, 1.0), zenith = Color(.20, .26, .33), horizon = Color(.45, .51, .56), glow = Color(.4, .45, .5), lit = Color(.55, .60, .66), dark = Color(.20, .23, .28), cover = .92, fog = .0013, fogc = Color(.42, .48, .53), vol = .005, stars = 0.0, aurora = 0.0, amb = 1.05, exp = 1.2, sat = .92, bright = 1.0},
+	"fair": {elev = 34.0, azim = 222.0, energy = 1.9, color = Color(1.0, .94, .84), zenith = Color(.115, .26, .55), horizon = Color(.56, .69, .80), glow = Color(1.0, .8, .55), lit = Color(1.0, .97, .92), dark = Color(.44, .50, .60), cover = .54, fog = .00055, fogc = Color(.55, .67, .78), vol = .0007, stars = 0.0, aurora = 0.0, amb = 1.0, exp = 1.05, sat = 1.05, bright = 1.0},
+	"gold": {elev = 10.0, azim = 238.0, energy = 2.1, color = Color(1.0, .70, .40), zenith = Color(.17, .26, .46), horizon = Color(.95, .66, .42), glow = Color(1.0, .55, .22), lit = Color(1.0, .78, .55), dark = Color(.42, .36, .44), cover = .52, fog = .0005, fogc = Color(.74, .52, .40), vol = .0022, stars = .1, aurora = 0.0, amb = 1.0, exp = 1.1, sat = 1.06, bright = 1.0},
+	"night": {elev = 38.0, azim = 160.0, energy = .34, color = Color(.62, .76, 1.0), zenith = Color(.012, .022, .055), horizon = Color(.05, .085, .14), glow = Color(.12, .17, .27), lit = Color(.16, .21, .31), dark = Color(.03, .04, .07), cover = .36, fog = .0007, fogc = Color(.05, .085, .13), vol = .0012, stars = 1.0, aurora = 1.0, amb = 1.5, exp = 1.9, sat = 1.0, bright = 1.0},
+}
+var mood := {}
+
+func set_mood(m: Dictionary) -> void:
+	mood = m
+	var e := deg_to_rad(m.elev); var a := deg_to_rad(m.azim)
+	var to_sun := Vector3(sin(a) * cos(e), sin(e), cos(a) * cos(e))
+	sun.look_at_from_position(Vector3.ZERO, -to_sun, Vector3.UP)
+	sun.light_energy = m.energy; sun.light_color = m.color
+	for k in [["zenith", "zenith"], ["horizon", "horizon"], ["sun_glow", "glow"], ["cloud_lit", "lit"], ["cloud_dark", "dark"], ["cover", "cover"], ["stars", "stars"], ["aurora", "aurora"], ["bright", "bright"]]:
+		sky_mat.set_shader_parameter(k[0], m[k[1]])
+	env.fog_density = m.fog; env.fog_light_color = m.fogc; env.fog_sun_scatter = .12
+	env.volumetric_fog_density = m.vol; env.volumetric_fog_albedo = Color(.9, .92, .95)
+	env.ambient_light_energy = m.amb * 1.35; env.tonemap_exposure = m.exp; env.adjustment_saturation = m.sat
+
+static func mix_mood(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
+	var r := {}
+	for k in a: r[k] = lerp(a[k], b[k], t)
+	return r
+
+func _process(dt: float) -> void:
+	clock += dt
+	var cam := get_viewport().get_camera_3d()
+	if cam: RenderingServer.global_shader_parameter_set("g_cam", cam.get_global_transform_interpolated().origin)
+	sky_mat.set_shader_parameter("t", clock)
+	sky_mat.set_shader_parameter("drift", Vector2(.86, .5) * clock * .012)
+
+func _make_water() -> void:
+	var p := PlaneMesh.new(); p.size = Vector2(1500, 2900); p.subdivide_width = 24; p.subdivide_depth = 48
+	water = MeshInstance3D.new(); water.mesh = p; water.position = Vector3(-250, water_y, 550)
+	water_mat = ShaderMaterial.new(); water_mat.shader = load("res://shaders/water.gdshader")
+	water.material_override = water_mat; water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water)

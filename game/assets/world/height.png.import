@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://wxmwfy5jreur"
+path="res://.godot/imported/height.png-e86f6d9f566986381506730877203eb9.image"
+
+[deps]
+
+source_file="res://assets/world/height.png"
+dest_files=["res://.godot/imported/height.png-e86f6d9f566986381506730877203eb9.image"]
+
+[params]
+

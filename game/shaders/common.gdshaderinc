@@ -1,0 +1,36 @@
+// Shared by everything that stands on the ground, so grass and earth always agree.
+global uniform float g_grow;
+global uniform float g_wet;
+global uniform float g_wind;
+global uniform float g_snow;
+global uniform vec3 g_cam;
+global uniform vec4 g_player;
+global uniform vec4 g_foot;
+const float MAP = 4098.0; // 2049 samples, 2 m apart
+const float HALF = 2049.0;
+vec2 map_uv(vec2 p) { return (p + HALF) / MAP; }
+float hash12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float noise2(vec2 p) {
+	vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm2(vec2 p) { return noise2(p) * .53 + noise2(p * 2.03 + 7.1) * .27 + noise2(p * 4.1 + 3.7) * .2; }
+// how green a place has become: the green spreads in patches as g_grow rises
+float green_at(vec2 p) { return smoothstep(-.12, .22, g_grow * 1.35 - fbm2(p * .011) ); }
+vec3 turf(vec2 p, float dryness) {
+	float m = fbm2(p * .021 + 4.0), k = noise2(p * .13);
+	vec3 dead = mix(vec3(.235, .185, .098), vec3(.30, .245, .145), m) * mix(.82, 1.12, k);
+	vec3 live = mix(vec3(.040, .078, .018), vec3(.092, .112, .030), m) * mix(.85, 1.15, k);
+	return mix(dead, live, green_at(p) * (1.0 - dryness * .55));
+}
+float snow_line(vec3 p, float up) {
+	float n = fbm2(p.xz * .03) * 60.0 + noise2(p.xz * .4) * 9.0;
+	float line = mix(285.0, 175.0, g_snow);
+	return smoothstep(line, line + 26.0, p.y + n - 30.0) * smoothstep(.62, .8, up);
+}
+vec3 wind_at(vec2 p, float t) {
+	vec2 d = vec2(.86, .5);
+	float a = noise2(p * .018 - d * t * .55), b = noise2(p * .11 - d * t * 1.7);
+	float s = g_wind * (.25 + a * 1.3) + g_wind * (b - .5) * .7;
+	return vec3(d.x * s, 0.0, d.y * s);
+}

@@ -1,0 +1,217 @@
+class_name Flora
+extends Node3D
+## Grass, trees, ferns and stones. Everything is placed from numbers, so nothing has to be stored.
+
+const CELL := 64.0
+var w: World
+var grass: Array[MultiMeshInstance3D] = []
+var rng := RandomNumberGenerator.new()
+var tree_h := [19.0, 16.0, 23.0]
+var tree_spots: PackedVector3Array = []   # x, z, scale: for the solid trunks
+
+func _init(world: World) -> void: w = world
+
+func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	rng.seed = 12
+	_grass(); _trees(); _stones()
+
+# --- grass ---------------------------------------------------------------------
+func _blades(count: int, segs: int, spread: float, width: float) -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new(); r.seed = 4
+	for b in count:
+		var a := r.randf() * TAU; var dir := Vector3(cos(a), 0, sin(a)); var side := Vector3(-dir.z, 0, dir.x)
+		var o := Vector3(r.randf_range(-spread, spread), 0, r.randf_range(-spread, spread)); var lean := r.randf_range(.05, .34); var hh := r.randf_range(.55, 1.0)
+		var prev: Array = []
+		for s in segs + 1:
+			var k := float(s) / segs; var c := o + dir * lean * k * k; c.y = k * hh
+			var hw := width * (1.0 - pow(k, 1.6)) * .5
+			var cur: Array = [c - side * hw, c + side * hw]
+			if s > 0:
+				var q := [prev[0], prev[1], cur[1], cur[0]]; var u := [0.0, 1.0, 1.0, 0.0]
+				for i in ([0, 1, 2, 0, 2, 3] if s < segs else [0, 1, 2]):
+					st.set_uv(Vector2(u[i], q[i].y)); st.set_normal(Vector3.UP); st.add_vertex(q[i])
+			prev = cur
+	st.index()
+	return st.commit()
+
+func _grass() -> void:
+	#       tile, count, blades, segments, spread, blade width, near, reach, height
+	for g in [[44.0, 17000, 9, 3, .26, .021, 0.0, 21.0, .56], [120.0, 28000, 8, 2, .5, .05, 17.0, 58.0, .60], [330.0, 34000, 6, 1, 1.0, .15, 50.0, 160.0, .66]]:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _blades(g[2], g[3], g[4], g[5]); mm.instance_count = g[1]
+		for i in mm.instance_count: mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(rng.randf() * g[0], 0, rng.randf() * g[0])))
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm
+		var m := w.ground_mat("res://shaders/grass.gdshader")
+		m.set_shader_parameter("tile", g[0]); m.set_shader_parameter("near", g[6]); m.set_shader_parameter("reach", g[7]); m.set_shader_parameter("tall", g[8])
+		mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.custom_aabb = AABB(Vector3(-5000, -50, -5000), Vector3(10000, 1200, 10000))
+		mi.set_meta("full", g[1]); add_child(mi); grass.append(mi)
+
+func grass_amount(k: float) -> void:
+	for g in grass: g.multimesh.visible_instance_count = int(g.get_meta("full") * k); g.visible = k > 0.0
+
+# --- trees ---------------------------------------------------------------------
+func _fir(sd: int, h: float, whorls: int, per: int, cards: ShaderMaterial, bark: ShaderMaterial) -> ArrayMesh:
+	var r := RandomNumberGenerator.new(); r.seed = sd
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in whorls:
+		var k := (i + r.randf() * .5) / whorls; var y := h * lerpf(.12, .97, pow(k, .92))
+		var ln := h * .27 * pow(1.0 - k, .72) + h * .035; var cnt := maxi(3, int(round(per * lerpf(1.0, .55, k))))
+		var off := r.randf() * TAU
+		for j in cnt:
+			var a := off + TAU * j / cnt + r.randf_range(-.25, .25)
+			var l := ln * r.randf_range(.78, 1.12); var dir := Vector3(cos(a), 0, sin(a)); var side := Vector3(-dir.z, 0, dir.x).rotated(dir, r.randf_range(-.45, .45))
+			var droop := lerpf(-.42, .55, k) + r.randf_range(-.1, .1); var o := Vector3(0, y, 0)
+			var mid := o + (dir + Vector3(0, droop * .6, 0)) * l * .5; var end := o + (dir + Vector3(0, droop - .08, 0)) * l
+			var hw := l * .42; var cu := float(r.randi() % 3) / 3.0
+			var pts := [o - side * hw, o + side * hw, mid + side * hw, mid - side * hw, end + side * hw, end - side * hw]
+			var vv := [1.0, 1.0, .5, .5, 0.0, 0.0]; var uu := [0.0, 1.0, 1.0, 0.0, 1.0, 0.0]; var sh := [.12, .12, .62, .62, 1.0, 1.0]
+			for t in [0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5]:
+				var p: Vector3 = pts[t]
+				st.set_uv(Vector2(cu + uu[t] / 3.0, vv[t] * .985)); st.set_color(Color(sh[t] * lerpf(.72, 1.0, k), 1.0 - vv[t], 0))
+				st.set_normal((Vector3(p.x, 0, p.z).normalized() * .75 + Vector3(0, .75, 0) + dir * .1).normalized()); st.add_vertex(p)
+	st.set_material(cards)
+	var mesh := st.commit()
+	st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 7
+	for s in 4:
+		for i in n:
+			var q := []
+			for c in [[s, i], [s, i + 1], [s + 1, i + 1], [s + 1, i]]:
+				var kk: float = c[0] / 4.0; var a2: float = TAU * c[1] / n; var rad := h * .0165 * (1.0 - kk * .93) * (1.35 if c[0] == 0 else 1.0)
+				q.append([Vector3(cos(a2) * rad, h * kk * .97 - .3, sin(a2) * rad), Vector3(cos(a2), 0, sin(a2)), Vector2(float(c[1]) / n, kk * h * .2)])
+			for t in [0, 2, 1, 0, 3, 2]: st.set_normal(q[t][1]); st.set_uv(q[t][2]); st.set_color(Color.WHITE); st.add_vertex(q[t][0])
+	st.set_material(bark); st.commit(mesh)
+	return mesh
+
+func _cross(h: float, mat: ShaderMaterial, idx: int) -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var hw := h * .36
+	for i in 3:
+		var a := PI * i / 3.0; var s := Vector3(cos(a), 0, sin(a))
+		for t in [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]:
+			st.set_uv(Vector2((idx + .5 + t[0] * .5) / 3.0, 1.0 - t[1])); st.set_color(Color(.55 + t[1] * .45, 0, 0))
+			st.set_normal((s * t[0] * .7 + Vector3(0, .7, 0)).normalized()); st.add_vertex(s * t[0] * hw + Vector3(0, t[1] * h * 1.02 - .3, 0))
+	st.set_material(mat); return st.commit()
+
+func _card_mat(h: float, a: String, nrm: String, flat_card: bool) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/tree.gdshader")
+	m.set_shader_parameter("card_a", load(a)); m.set_shader_parameter("card_n", load(nrm)); m.set_shader_parameter("height", h); m.set_shader_parameter("flat_card", 1.0 if flat_card else 0.0)
+	return m
+
+func tree_meshes(lod: int) -> Array:
+	var out := []
+	for i in 3:
+		var h: float = tree_h[i]
+		var bark := ShaderMaterial.new(); bark.shader = load("res://shaders/bark.gdshader"); bark.set_shader_parameter("height", h)
+		var cards := _card_mat(h, "res://assets/tex/fir_a.webp", "res://assets/tex/fir_n.webp", false)
+		if lod == 0: out.append(_fir(40 + i, h, [30, 26, 34][i], [8, 9, 7][i], cards, bark))
+		elif lod == 1: out.append(_fir(40 + i, h, [17, 15, 19][i], [6, 6, 5][i], cards, bark))
+		else: out.append(_cross(h, _card_mat(h, "res://assets/tex/firfar_a.png", "res://assets/tex/firfar_n.png", true), i))
+	return out
+
+func _trees() -> void:
+	var lods := [tree_meshes(0), tree_meshes(1)]
+	if ResourceLoader.exists("res://assets/tex/firfar_a.png"): lods.append(tree_meshes(2))
+	var cells := {}; var sp := 7.6; var cnt := int(3000.0 / sp); var total := 0
+	for j in cnt:
+		for i in cnt:
+			var x := (i - cnt * .5 + rng.randf_range(-.46, .46)) * sp; var z := (j - cnt * .5 + rng.randf_range(-.46, .46)) * sp
+			var k := rng.randf(); var c := w.control(x, z)
+			var lone := .012 if c.r < .05 and c.a < .3 else 0.0
+			if k > c.b * .82 + lone: continue
+			var y := w.height(x, z)
+			if y < w.water_y + 3.0 or y > 330.0 or w.normal(x, z).y < .74: continue
+			var s := rng.randf_range(.55, 1.2) * (1.0 if c.b > .5 else .8)
+			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * rng.randf_range(.9, 1.1), s, s * rng.randf_range(.9, 1.1)))
+			b = Basis(Vector3(1, 0, 0), rng.randf_range(-.04, .04)) * b
+			var key := Vector2i(int(floor(x / CELL)), int(floor(z / CELL)))
+			if not cells.has(key): cells[key] = [[], [], []]
+			cells[key][rng.randi() % 3].append(Transform3D(b, Vector3(x, y, z)))
+			tree_spots.append(Vector3(x, z, s)); total += 1
+	var ranges := [[0.0, 75.0], [75.0, 210.0], [210.0, 0.0]] if lods.size() == 3 else [[0.0, 75.0], [75.0, 0.0]]
+	for key in cells:
+		for v in 3:
+			var list: Array = cells[key][v]
+			if list.is_empty(): continue
+			for l in lods.size():
+				_multi(lods[l][v], list, ranges[l], l < 2 or false)
+	_solid_trunks()
+	print("trees ", total, " in ", cells.size(), " cells")
+
+func _multi(mesh: Mesh, list: Array, rg: Array, shadows: bool, mat: Material = null) -> MultiMeshInstance3D:
+	# keep every cell near the origin of its own node, so its distance is measured from its middle
+	var mid := Vector3.ZERO
+	for t in list: mid += t.origin
+	mid /= list.size()
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = list.size()
+	for i in list.size(): mm.set_instance_transform(i, Transform3D(list[i].basis, list[i].origin - mid))
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.position = mid
+	if mat: mi.material_override = mat
+	mi.visibility_range_begin = rg[0]; mi.visibility_range_end = rg[1]
+	mi.visibility_range_begin_margin = 0.0; mi.visibility_range_end_margin = 0.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("rg", rg); add_child(mi)
+	return mi
+
+func _solid_trunks() -> void:
+	var shape := CylinderShape3D.new(); shape.radius = .34; shape.height = 12.0
+	var bodies := {}
+	for t in tree_spots:
+		var key := Vector2i(int(floor(t.x / 256.0)), int(floor(t.y / 256.0)))
+		if not bodies.has(key):
+			var b := StaticBody3D.new(); b.collision_layer = 1; add_child(b); bodies[key] = b
+		PhysicsServer3D.body_add_shape(bodies[key].get_rid(), shape.get_rid(), Transform3D(Basis.IDENTITY, Vector3(t.x, w.height(t.x, t.y) + 5.0, t.y)))
+	set_meta("trunk", shape)
+
+# --- stones, ferns, dead wood ----------------------------------------------------
+func _meshes_in(path: String) -> Array:
+	var root: Node = load(path).instantiate(); var out := []
+	for c in root.find_children("*", "MeshInstance3D", true, false): out.append(c.mesh)
+	root.queue_free(); return out
+
+func rock_mat(mesh: Mesh, grey: float, moss: float, tint := Color.WHITE) -> ShaderMaterial:
+	var o: StandardMaterial3D = mesh.surface_get_material(0); var m := ShaderMaterial.new(); m.shader = load("res://shaders/rock.gdshader")
+	m.set_shader_parameter("tex_a", o.albedo_texture); m.set_shader_parameter("tex_n", o.normal_texture); m.set_shader_parameter("tex_r", o.roughness_texture)
+	m.set_shader_parameter("grey", grey); m.set_shader_parameter("moss", moss); m.set_shader_parameter("tint", tint); return m
+
+func _stones() -> void:
+	var M := "res://assets/models/"
+	# file, spacing, smallest, largest, seen to, solid, where (0 open ground, 1 slopes, 2 forest floor), chance, grey, moss, sunk
+	for k in [["namaqualand_boulder_02", 46.0, .5, 1.9, 420.0, true, 0, .34, .75, .75, .25], ["boulder_01", 34.0, .4, 1.7, 300.0, true, 0, .3, .5, .7, .2], ["rock_moss_set_01", 15.0, .35, 1.1, 170.0, false, 0, .28, .3, .6, .2],
+			["mountainside", 74.0, .8, 2.3, 900.0, true, 1, .8, .7, .6, .3], ["namaqualand_cliff_01", 58.0, .8, 2.4, 800.0, true, 1, .7, .8, .6, .3], ["dead_tree_trunk_02", 24.0, .8, 1.7, 160.0, false, 2, .35, .2, .55, .12], ["fern_02", 3.4, .8, 1.7, 46.0, false, 2, .5, 0.0, 0.0, .02]]:
+		var ms := _meshes_in(M + k[0] + ".glb"); var cells := {}; var sp: float = k[1]; var cnt := int(2700.0 / sp); var solid := []
+		if k[0] == "fern_02": cnt = int(2500.0 / sp)
+		for j in cnt:
+			for i in cnt:
+				if rng.randf() > k[7]: continue
+				var x := (i - cnt * .5 + rng.randf_range(-.48, .48)) * sp; var z := (j - cnt * .5 + rng.randf_range(-.48, .48)) * sp
+				var c := w.control(x, z)
+				if c.r > .06: continue
+				if k[6] == 2 and c.b < .5: continue
+				var nn := w.normal(x, z)
+				if k[6] == 1 and (nn.y > .84 or nn.y < .45): continue
+				if k[6] == 0 and nn.y < .8: continue
+				var y := w.height(x, z); var s := lerpf(k[2], k[3], pow(rng.randf(), 2.2))
+				var up := Vector3.UP.lerp(nn, .75).normalized(); var side := up.cross(Vector3(cos(rng.randf() * TAU), 0, sin(rng.randf() * TAU))).normalized()
+				var b := Basis(side, up, side.cross(up)).scaled(Vector3.ONE * s)
+				var key := Vector2i(int(floor(x / CELL)), int(floor(z / CELL))); var v := rng.randi() % ms.size()
+				if not cells.has(key): cells[key] = {}
+				if not cells[key].has(v): cells[key][v] = []
+				var tf := Transform3D(b, Vector3(x, y, z) - up * s * k[10] * 1.5)
+				cells[key][v].append(tf); solid.append([v, tf])
+		var mats := []
+		for m in ms: mats.append(null if k[0] == "fern_02" else rock_mat(m, k[8], k[9]))
+		for key in cells:
+			for v in cells[key]: _multi(ms[v], cells[key][v], [0.0, k[4]], k[0] != "fern_02", mats[v])
+		if k[5]: _solid(ms, solid)
+
+func _solid(ms: Array, list: Array) -> void:
+	var shapes := []
+	for m in ms: shapes.append(m.create_convex_shape(true, true))
+	var body := StaticBody3D.new(); body.collision_layer = 1; add_child(body)
+	for it in list:
+		var t: Transform3D = it[1]
+		PhysicsServer3D.body_add_shape(body.get_rid(), shapes[it[0]].get_rid(), t)
+	body.set_meta("shapes", shapes)

@@ -2,7 +2,7 @@
 Paints: 0 bone white 1 copper red 2 pale teal 3 brass yellow 4 sailcloth 5 oxblood 6 dark 7 slate blue"""
 from extras import *
 OUT=__file__.rsplit('/',1)[0]+'/../game/assets/models/heron.glb'
-W=4.4; TH,SH=44.,52.; HX,HZ=13.0,-4.0; BY=7.6; PAINTS=['d9d3c2','b4633a','8eaaa6','c79a3e','e6dcc4','84402a','29323a','587782']
+W=4.4; TH,SH=44.,52.; HX,HZ=13.0,-4.0; BY=7.6; PAINTS=['f0eadb','b4633a','8eaaa6','c79a3e','f4ead2','a04c2e','3a4853','587782']
 def slat(p,a,b,w,n,th=.22,layer=0,tint=0,tip=.55,rib=True,solid=False,curl=0.):
     """one long feather of sheet metal: folded along its spine, bright at the edges"""
     a=A(a,float);b=A(b,float);y=unit(b-a);n=unit(A(n,float)-y*(A(n,float)@y));x=np.cross(y,n);L=np.linalg.norm(b-a);k=max(3,int(L/4.5)); k_=dict(layer=layer,tint=tint)
@@ -294,6 +294,6 @@ WAYS=dict(a=[[0,BY,-9.0],[2.2,BY,-6.9,'w']]+W_(qr,1,26,3)+W_(qr,33,44,3)+[[11.4,
  head=[[0,BY,-6]]+W_(neckP,1,len(neckP),4)+[[0,FY,-33,'w'],[0,FY,-36.6,'w']],
  c=[[0,BY,10]]+W_(tailP,1,int(np.argmin(abs(tailP[:,2]-29)+100*(tailN[:,1]>0)))+1,4),
  over=[[13.6,2.32,-11.8],[9.2,2.4,-11.8,'r'],[5.75,5.3,-11.8,'r'],[2.0,BY,-11.8,'r',2.2]])
-BODIES={'heron':([hull]+spins+legs,dict(thigh=TH,shin=SH,ankle=3.2,r=2.4,curl=5.0,hips=[(s*HX,0,HZ) for s in (-1,1)],outs=[[s*.34,.94] for s in (-1,1)],paints=PAINTS,spin=SPIN,ways=WAYS,look=dict(clean=.42,moss=.22),walk=dict(stand=74,rest=20,reach=20,rest_reach=50,stride=34,swing=.36,lift=14,speed=5.0,splay=1.0,offs=[0,.5])))}
+BODIES={'heron':([hull]+spins+legs,dict(thigh=TH,shin=SH,ankle=3.2,r=2.4,curl=5.0,hips=[(s*HX,0,HZ) for s in (-1,1)],outs=[[s*.34,.94] for s in (-1,1)],paints=PAINTS,spin=SPIN,ways=WAYS,look=dict(clean=.62,moss=.22),walk=dict(stand=74,rest=20,reach=20,rest_reach=50,stride=34,swing=.36,lift=14,speed=5.0,splay=1.0,offs=[0,.5])))}
 if __name__=='__main__':
     ps,ex=BODIES['heron']; shade(ps,rays=28); write_glb(OUT,ps,ex)

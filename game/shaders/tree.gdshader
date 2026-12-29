@@ -32,8 +32,8 @@ void fragment() {
 	if (!IN_SHADOW_PASS && baking < .5) ALPHA *= veil(wp, FRAGCOORD.xy);
 	vec3 n = texture(card_n, UV).xyz * 2.0 - 1.0;
 	NORMAL = normalize(normalize(FRONT_FACING ? NORMAL : -NORMAL) + (vec3(n.x, n.y, 0.0)) * .55);
-	float sn = smoothstep(.2, .75, g_snow) * smoothstep(-.1, .5, up) * smoothstep(.3, .6, fbm2(UV * 23.0) + .25 * shade);
-	ALBEDO = mix(ALBEDO, vec3(.72, .77, .84), sn * .85);
+	float sn = smoothstep(.2, .75, g_snow) * smoothstep(105.0, 165.0, wp.y + hash12(floor(wp.xz * .1)) * 25.0) * smoothstep(-.1, .5, up) * smoothstep(.3, .6, fbm2(UV * 23.0) + .25 * shade);
+	ALBEDO = mix(ALBEDO, vec3(.60, .66, .74), sn * .8);
 	ROUGHNESS = .82; SPECULAR = .2;
 	AO = mix(.55, 1.0, shade); AO_LIGHT_AFFECT = .35;
 	BACKLIGHT = ALBEDO * .55 * shade;

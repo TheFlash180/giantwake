@@ -154,7 +154,7 @@ func _make_sky() -> void:
 ## A mood is a handful of numbers; the world slides from one to the next.
 const MOODS := {
 	"still": {elev = 24.0, azim = 205.0, energy = 1.15, color = Color(1.0, .90, .78), zenith = Color(.33, .39, .44), horizon = Color(.60, .60, .57), glow = Color(.75, .62, .45), lit = Color(.80, .78, .74), dark = Color(.42, .43, .44), cover = .66, fog = .0009, fogc = Color(.50, .50, .475), vol = .0035, stars = 0.0, aurora = 0.0, amb = 1.0, exp = 1.15, sat = .82, bright = 1.0},
-	"rain": {elev = 30.0, azim = 215.0, energy = .55, color = Color(.82, .90, 1.0), zenith = Color(.20, .26, .33), horizon = Color(.45, .51, .56), glow = Color(.4, .45, .5), lit = Color(.55, .60, .66), dark = Color(.20, .23, .28), cover = .92, fog = .0013, fogc = Color(.22, .27, .32), vol = .005, stars = 0.0, aurora = 0.0, amb = 1.05, exp = 1.2, sat = .92, bright = 1.0},
+	"rain": {elev = 30.0, azim = 215.0, energy = .85, color = Color(.82, .90, 1.0), zenith = Color(.30, .37, .45), horizon = Color(.45, .51, .56), glow = Color(.4, .45, .5), lit = Color(.55, .60, .66), dark = Color(.20, .23, .28), cover = .92, fog = .0013, fogc = Color(.22, .27, .32), vol = .005, stars = 0.0, aurora = 0.0, amb = 1.35, exp = 1.45, sat = .92, bright = 1.0},
 	"fair": {elev = 34.0, azim = 222.0, energy = 1.9, color = Color(1.0, .94, .84), zenith = Color(.115, .26, .55), horizon = Color(.56, .69, .80), glow = Color(1.0, .8, .55), lit = Color(1.0, .97, .92), dark = Color(.44, .50, .60), cover = .54, fog = .00055, fogc = Color(.55, .67, .78), vol = .0007, stars = 0.0, aurora = 0.0, amb = 1.0, exp = 1.05, sat = 1.05, bright = 1.0},
 	"gold": {elev = 10.0, azim = 238.0, energy = 2.1, color = Color(1.0, .70, .40), zenith = Color(.17, .26, .46), horizon = Color(.95, .66, .42), glow = Color(1.0, .55, .22), lit = Color(1.0, .78, .55), dark = Color(.42, .36, .44), cover = .52, fog = .0005, fogc = Color(.74, .52, .40), vol = .0022, stars = .1, aurora = 0.0, amb = 1.0, exp = 1.1, sat = 1.06, bright = 1.0},
 	"night": {elev = 38.0, azim = 160.0, energy = .34, color = Color(.62, .76, 1.0), zenith = Color(.012, .022, .055), horizon = Color(.05, .085, .14), glow = Color(.12, .17, .27), lit = Color(.16, .21, .31), dark = Color(.03, .04, .07), cover = .36, fog = .0007, fogc = Color(.05, .085, .13), vol = .0012, stars = 1.0, aurora = 1.0, amb = 1.5, exp = 1.9, sat = 1.0, bright = 1.0},
@@ -174,7 +174,9 @@ func set_mood(m: Dictionary) -> void:
 		sky_mat.set_shader_parameter(k[0], m[k[1]])
 	env.fog_density = m.fog; env.fog_light_color = m.fogc; env.fog_sun_scatter = .12
 	env.volumetric_fog_density = m.vol; env.volumetric_fog_albedo = Color(.9, .92, .95)
-	env.ambient_light_energy = m.amb * 1.75; env.tonemap_exposure = m.exp * (1.0 + shade * .75); env.adjustment_saturation = m.sat
+	# shade is lit by the open sky and a little by the ground, straight from the mood, so it never lags behind or differs between computers
+	var hz: Color = m.horizon; var zn: Color = m.zenith; var am := hz.lerp(zn, .4); var gy := am.get_luminance(); am = am.lerp(Color(gy, gy, gy), .45).lerp(Color(m.color) * gy, .25)
+	env.ambient_light_color = am; env.ambient_light_sky_contribution = .3; env.ambient_light_energy = m.amb * 1.75; env.tonemap_exposure = m.exp * (1.0 + shade * .75); env.adjustment_saturation = m.sat
 
 static func mix_mood(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	var r := {}

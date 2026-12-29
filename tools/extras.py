@@ -41,7 +41,20 @@ class Pen:
         a=a0+math.radians(deg); g=math.copysign(1,deg); s.p=s.P[-1].copy(); s.n=s.N[-1].copy(); s.t=unit(A([-math.sin(a)*g*r*abs(math.radians(deg)),rise,math.cos(a)*g*r*abs(math.radians(deg))])); return s
     def lay(s,part,w=4.4,thick=.3,**k): part.road(s.P,A(s.N),w,thick=thick,**k); return s
 def beam(p,a,b,w=.7,h=None,layer=2,tint=0,bevel=.1,solid=True,up=(0,1,0),**k):
-    a=A(a,float);b=A(b,float); return p.box((a+b)/2,(w,h or w,np.linalg.norm(b-a)),R=look(b-a,up),layer=layer,tint=tint,bevel=bevel,solid=solid,**k)
+    a=A(a,float);b=A(b,float);h=h or w;R=look(b-a,up)
+    if solid or max(w,h)>.62: return p.box((a+b)/2,(w,h,np.linalg.norm(b-a)),R=R,layer=layer,tint=tint,bevel=bevel,solid=solid,**k)
+    # thin ones are plain bars
+    x,y=R[:,0]*w/2,R[:,1]*h/2; c=[-x-y,x-y,x+y,-x+y]
+    for i in range(4):
+        u,v=c[i],c[(i+1)%4]; n=unit(u+v); q=[a+u,a+v,b+v,b+u]; q=q if np.cross(q[1]-q[0],q[2]-q[0])@n>0 else q[::-1]; p.quad(*q,n=n,layer=layer,tint=tint,cell=5.)
+    for e,n in ((a,-R[:,2]),(b,R[:,2])): q=[e+z for z in c]; q=q if np.cross(q[1]-q[0],q[2]-q[0])@n>0 else q[::-1]; p.quad(*q,n=n,layer=layer,tint=tint)
+    return p
+def _chain(s,a,b,sag,link=.9,layer=2):
+    a=A(a,float);b=A(b,float);n=max(3,int(np.linalg.norm(b-a)/link)); t=np.linspace(0,1,n+1)[:,None]; p=a*(1-t)+b*t; p[:,1]-=sag*4*(t*(1-t))[:,0]
+    for i in range(n):
+        c=(p[i]+p[i+1])/2; d=p[i+1]-p[i]; R=look(d); q=R[:,0] if i%2 else R[:,1]; w=np.linspace(0,2*np.pi,7)[:,None]; s.tube(c+np.cos(w)*unit(d)*link*.64+np.sin(w)*q*link*.34,link*.13,seg=3,layer=layer)
+    return s
+Part.chain=_chain
 def pole(p,a,b,r=.16,layer=2,seg=7,solid=False,tint=0): return p.tube([a,(A(a,float)+A(b,float))/2,b],r,seg=seg,layer=layer,solid=solid,tint=tint)
 def cone(p,a,b,r,r2=.03,seg=6,layer=3,tint=0,solid=False,**k):
     a=A(a,float);b=A(b,float); return p.lathe(a,b-a,[(r,0),(r2,np.linalg.norm(b-a))],seg=seg,layer=layer,tint=tint,solid=solid,**k)

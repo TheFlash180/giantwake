@@ -87,15 +87,15 @@ def mid():
         v=math.radians(a); t=A([cx+math.cos(v)*(r0+.1),13.1,math.sin(v)*(r0+.1)]); f=A([cx+(1.2 if math.cos(v)>0 else -1.1)*1.0,2.1,math.copysign(3.15,math.sin(v))]); beam(p,f,t,.5,layer=2); p.box(f+Y*.3,(1.2,.6,1.0),layer=0,tint=2,bevel=.1,solid=False)
     p.ring((cx,13.05,0),Y,r0+.62,.7,.7,layer=0,tint=5,seg=30)
     # the gallery beside the top of the drum
-    planks(p,5.0,9.4,5.2,11.2,13.4,seed=9)
-    for x,z in ((8.9,10.8),(5.5,10.8)): beam(p,(min(x,7.9),2.1,z if x>8 else 11.0),(x,13.0,z),.5,layer=2)
-    beam(p,(9.2,13.0,5.6),(cx+.6,12.9,3.4),.45,layer=2); truss(p,(8.9,12.3,5.4),(8.9,12.3,11.0),1.0,1.0,4,.13); beam(p,(5.5,12.6,10.8),(8.9,12.6,10.8),.35,.5,layer=2,solid=False)
-    pole(p,(8.9,2.6,10.8),(5.5,12.6,10.9),.1); pole(p,(5.5,3.2,11),(8.9,12.6,10.8),.1); rail(p,[(9.35,13.4,5.4),(9.35,13.4,8.3),(9.35,13.4,11.1),(7.2,13.4,11.1)])
-    pen=Pen((cx-rr,13.58,10.6),(0,0,-1),Y).to((cx-rr,16.0,0),(0,.235,-1),(-1,0,0)).helix((cx,0),0,rr,360,6.0).to((cx-rr-.3,23.9,-9.6),(0,0,-1),Y); pen.go(1.2).lay(p)
-    top=24.1; planks(p,3.2,9.2,-16.4,-10.7,23.72,along='z',seed=12)
+    planks(p,4.9,10.9,5.4,14.4,13.4,seed=9); beam(p,(4.9,12.75,5.4),(4.9,12.75,14.4),.35,.55,layer=0,tint=2,solid=False)
+    for x,b_ in ((5.4,5.4),(10.2,7.9)): beam(p,(b_,2.1,13.9),(x,13.0,13.7),.55,layer=2); beam(p,(b_,8.4,13.8),(x-.1,12.8,8.2),.32,layer=2,solid=False)
+    beam(p,(9.2,13.0,5.6),(cx+.6,12.9,3.4),.45,layer=2); truss(p,(10.2,12.3,5.6),(10.2,12.3,14.0),1.0,1.0,5,.13); beam(p,(5.2,12.6,13.7),(10.4,12.6,13.7),.35,.5,layer=2,solid=False)
+    pole(p,(7.9,3.0,13.9),(5.4,12.4,13.8),.1); pole(p,(5.4,3.0,13.9),(10.1,12.4,13.8),.1); rail(p,[(10.85,13.4,5.6),(10.85,13.4,8.5),(10.85,13.4,11.4),(10.85,13.4,14.3),(8,13.4,14.3),(5.0,13.4,14.3)])
+    pen=Pen((cx-rr,13.47,10.9),(0,0,-1),Y).to((cx-rr,16.0,0),(0,.235,-1),(-1,0,0)).helix((cx,0),0,rr,360,6.0).to((cx-rr-.3,23.9,-9.6),(0,0,-1),Y); pen.go(1.2).lay(p)
+    top=24.1; planks(p,2.6,9.6,-17.2,-10.5,23.72,along='z',seed=12)
     for s,x in ((0,8.2),(1,4.4)): beam(p,(7.9,2.0,-12.6-s*1.4),(x,23.2,-11.6-s*3.2),.62,layer=0,tint=2)
     for k in range(5): u,v=(k+.5)/5.5,(k+1.2)/5.5; f=lambda u,s:A([7.9+((4.4 if s else 8.2)-7.9)*u,2+21.2*u,-12.6-s*1.4+((-14.8 if s else -11.6)+12.6+s*1.4)*u]); pole(p,f(u,0),f(v,1),.11); pole(p,f(u,1),f(v,0),.09)
-    beam(p,(8.6,23.1,-11.4),(cx+.6,21.6,-3.0),.5,layer=2); beam(p,(4.2,23.2,-11.2),(8.8,21.0,-3.1),.45,layer=2); rail(p,[(3.3,23.7,-10.9),(3.3,23.7,-13.6),(3.3,23.7,-16.3),(6.2,23.7,-16.3),(9.1,23.7,-16.3),(9.1,23.7,-13.6),(9.1,23.7,-10.9)],h=1.0)
+    beam(p,(8.6,23.1,-11.4),(cx+.6,21.6,-3.0),.5,layer=2); beam(p,(4.2,23.2,-11.2),(8.8,21.0,-3.1),.45,layer=2); rail(p,[(2.7,23.7,-10.7),(2.7,23.7,-13.8),(2.7,23.7,-17.1),(6.1,23.7,-17.1),(9.5,23.7,-17.1),(9.5,23.7,-13.8),(9.5,23.7,-10.7)],h=1.0)
     # the chute that feeds the cyclone from over the drum
     duct=smooth([(cx+1.0,17.6,2.9),(cx+2.8,18.6,4.8),(cx+2.9,20.0,8.0),(cx-.4,20.6,11.2),(4.6,20.3,12.4),(-2.6,18.6,12.2),(-6.8,14.4,11.4)],26); p.tube(duct,.95,seg=14,layer=6,solid=False)
     for k in range(2,25,4): p.ring(duct[k],duct[k+1]-duct[k],1.12,.25,.3,layer=2,seg=14,solid=False)
@@ -115,14 +115,14 @@ def mid():
     # growth: beds along the end blocks, vines off the sides, sheaves waiting on the deck
     for (x,z,s) in ((-3.6,13.3,1),(3.7,-13.2,2)):
         p.box((x,2.75,z),(2.6,.9,1.7),layer=5,bevel=.1); p.box((x,3.2,z),(2.2,.1,1.3),layer=7,bevel=.02,solid=False); tuft(p,(x,3.2,z),1.0,1.7,18,seed=s,tint=7); tuft(p,(x+.4,3.2,z+.2),.8,2.3,9,seed=s+7,tint=2,layer=0)
-    for i,(x,y,z,L) in enumerate(((8.7,1.8,-3.3,3.6),(-8.7,1.8,1.0,4.2),(-8.7,11.4,5.4,4.0),(-8.8,11.4,-1.6,5.4),(9.3,12.9,9.6,5.0),(9.2,23.4,-14.6,6.0),(-5.4,1.9,-ZE-.2,3.0),(6.6,1.9,ZE+.2,3.4),(5.0,13.2,8.2,2.6))): vine(p,(x,y,z),L,seed=30+i,tint=7 if i%3 else 1,out=(.3*np.sign(x),0,0))
-    sheaf(p,(-6.9,2.32,12.9),3.0,.8,1); sheaf(p,(-5.6,2.32,13.6),2.7,.7,2,lean=(-.18,0,0)); sheaf(p,(8.4,13.4,10.2),2.4,.6,3,lean=(-.12,0,-.1))
+    for i,(x,y,z,L) in enumerate(((8.7,1.8,-3.3,3.6),(-8.7,1.8,1.0,4.2),(-8.7,11.4,5.4,4.0),(-8.8,11.4,-1.6,5.4),(10.9,12.9,9.6,5.0),(9.2,23.4,-14.6,6.0),(-5.4,1.9,-ZE-.2,3.0),(6.6,1.9,ZE+.2,3.4),(5.0,13.2,8.2,2.6))): vine(p,(x,y,z),L,seed=30+i,tint=7 if i%3 else 1,out=(.3*np.sign(x),0,0))
+    sheaf(p,(-6.9,2.32,12.9),3.0,.8,1); sheaf(p,(-5.6,2.32,13.6),2.7,.7,2,lean=(-.18,0,0)); sheaf(p,(10.2,13.4,6.4),2.4,.6,3,lean=(-.12,0,.1))
     slot_rear(p); bar_front(p)
     # -- marks
     M=p.mark
     for i,(s,z) in enumerate(LEGS4): M(f'hip{i}',(s*HX,0,z),(s,0,0))
-    M('perch_l',(-6.6,2.32,0),(0,0,1)); M('perch_r',(6.4,2.32,0),(0,0,1)); M('perch_rear',(3.4,2.32,13.4),(-.4,0,-1)); M('perch_front',(-3.6,2.32,-13.4),(.3,0,-1)); M('perch_gallery',(7.9,13.4,7.4),(-.3,0,-1))
-    M('clamp_a',(6.1,23.72,-13.8),(0,0,-1)); M('anchor_drum',(1.4,21.6,7.4),(0,0,-1)); M('spark_under',(7.6,2.95,-.2),(1,0,0)); M('spark_top',(cx-rr+3.95,0,0),(1,0,0)) if False else None
+    M('perch_l',(-6.6,2.32,0),(0,0,1)); M('perch_r',(6.4,2.32,0),(0,0,1)); M('perch_rear',(3.4,2.32,13.4),(-.4,0,-1)); M('perch_front',(-3.6,2.32,-13.4),(.3,0,-1)); M('perch_gallery',(8.0,13.4,12.8),(-.3,0,-1))
+    M('clamp_a',(6.1,23.72,-14.2),(0,0,-1)); M('anchor_drum',(1.4,21.6,7.4),(0,0,-1)); M('spark_under',(7.6,2.95,-.2),(1,0,0)); M('spark_top',(cx-rr+3.95,0,0),(1,0,0)) if False else None
     M('spark_organ',(-7.0,14.15,9.35),(0,0,1)); M('mite_ramp',(0,2.42,12.4),(0,0,-1)); k=len(pen.P)*46//100; M('mite_helix',pen.P[k],pen.P[k+1]-pen.P[k],pen.N[k]); M('jet_a',(7.9,2.4,4.2),(0,0,-1),(-.25,1,0)); M('drip',(0,-4,0))
     for i,(x,z) in enumerate(((-3.6,13.3),(3.7,-13.2))): M(f'tree{i}',(x,3.2,z))
     # -- the drum itself
@@ -138,7 +138,8 @@ def mid():
             d.box(c,(1.7,.34,.5),R=np.stack([X,v,t],1),layer=2,bevel=.06,solid=False)
             for u in (-.5,.5): cone(d,c+X*u,c+X*u+v*1.05-t*.35,.17,.03,5,layer=3)
     d.lathe((-3.9,0,0),X,[(0,0),(RD-.9,0)],seg=30,layer=2,tint=6,solid=False); d.lathe((3.9,0,0),-X,[(0,0),(RD-.9,0)],seg=30,layer=2,tint=6,solid=False)
-    return p,[d],dict(drum=dict(p=[0,CY,0],axis=[1,0,0],rate=-.42))
+    w=[[3.4,2.32,13.4],[0,2.5,14.0,'r'],[0,5.4,8.3,'r'],[0,11.5,5.6,'r'],[0,13.9,.8,'r'],[3.0,12.9,3.8,'w'],[5.7,13.5,8.4,'j'],[6.2,13.5,11.6,'w']]+[[*map(float,q),'r'] for q in pen.P[1::3]]+[[6.1,23.72,-12.4,'w']]
+    return p,[d],dict(drum=dict(p=[0,CY,0],axis=[1,0,0],rate=-.42)),dict(a=w)
 LEGS4=[(-1,-HZ),(1,-HZ),(-1,HZ),(1,HZ)]
 # ==================================================================================== the head
 def head():
@@ -203,9 +204,9 @@ def head():
     p.box((0,-5.6,-21.6),(HW*2,.5,5.4),layer=2,bevel=.12); 
     for i in range(26): cone(p,(-12.5+i*1.0,-5.6,-24.1),(-12.5+i*1.0,-5.5,-25.6),.3,.05,5,layer=3)
     for x in (-13.4,-6.7,0,6.7,13.4):          # five long dividers, like teeth
-        big=abs(x)>13; L=11.5 if big else 9.0; secs=[]; 
+        big=abs(x)>13; mid_=x==0; L=11.5 if big else 13.0 if mid_ else 9.0; k_=1.5 if mid_ else 1.; tp=.85 if mid_ else .5; secs=[]; 
         for u,w,h in ((0,1.25,2.6 if big else 1.6),(.3,1.2,2.4 if big else 1.6),(.6,.85,1.5 if big else 1.15),(.85,.42,.75),(1,.12,.2)):
-            z=-19.5-u*L; y=-5.4+(1-u)**1.4*.8; secs.append([(x-w*.5,y+h,z),(x-w,y+h*.3,z),(x-w*.6,y-.5*(1-u*.7),z),(x+w*.6,y-.5*(1-u*.7),z),(x+w,y+h*.3,z),(x+w*.5,y+h,z)])
+            z=-19.5-u*L; y=-5.4+(1-u)**1.4*.8; w*=k_; secs.append([(x-w*tp,y+h,z),(x-w,y+h*.3,z),(x-w*.6,y-.5*(1-u*.7),z),(x+w*.6,y-.5*(1-u*.7),z),(x+w,y+h*.3,z),(x+w*tp,y+h,z)])
         p.loft(secs,tint=2 if big else 1,tints=(2,2,3) if big else (0,1,2),lift=.14,gap=.05,skip=0,split=.1,var=(0,)); cone(p,secs[-1][0]*A([1,1,1])*0+A([x,secs[-1][0][1]-.1,-19.4-L]),(x,secs[-1][0][1]-.15,-20.6-L),.24,.04,8,layer=6)
     for s in (-1,1):
         ck=[(13.0,4.3,-12.6),(13.0,5.4,-15.5),(13.0,4.2,-20.0),(13.0,-1.2,-22.4),(13.0,-5.2,-22.6),(13.0,-5.6,-17.0),(13.0,-2.0,-12.6)]
@@ -233,7 +234,7 @@ def head():
     for i,s in enumerate((-1,1)): M(f'hip{i}',(s*HX,0,HZ),(s,0,0))
     M('perch_rear',(5.0,2.32,11.6),(-.4,0,-1)); M('perch_brow',(6.6,BY,-11.6),(-1,0,-.2)); M('perch_porch',(2.9,FY,4.2),(-.2,0,-1)); M('perch_side',(-7.2,2.32,3.2),(0,0,-1))
     M('gate',(0,FY,2.0),(0,0,-1)); M('heart',(0,FY+1.8,CZ),(0,0,1)); M('anchor_porch',(0,20.6,7.6),(0,0,-1)); M('anchor_brow',(10.6,10.2,-14.6),(0,0,-1))
-    M('spark_brow',(-11.2,BY+.6,-12.2),(1,0,0)); M('spark_tooth',(0,0,0)); y=-5.4+.8*(1-.22)**1.4+1.6; M('spark_tooth',(0,y+.75,-21.4),(0,0,-1)); M('mite_wall',(0,8.4,6.4),(0,1,0),(0,0,1))
+    M('spark_brow',(-11.2,BY+.6,-12.2),(1,0,0)); y=-5.4+.8*(1-.6)**1.4+1.15; M('spark_tooth',(0,y+.75,-27.3),(0,0,-1)); M('mite_wall',(0,8.4,6.4),(0,1,0),(0,0,1))
     M('drip',(0,-5,0)); M('ears',(0,9,-6)); M('jet_brow',(-9.6,2.2,-9.2),(0,0,-1),(-.5,.8,0)); M('tree0',(-10.6,BY+.75,-10.5)); M('tree1',(10.6,BY+.75,-10.5))
     # -- the reel
     d=Part('reel',seed=9); RR=5.0; d.cyl((-12.4,0,0),(12.4,0,0),.75,layer=3,seg=16)
@@ -248,7 +249,9 @@ def head():
             for x in np.arange(3.1,12.2,.82): tine(d,[v*RR+X*s*x,v*(RR+.8)-t*.25+X*s*x,v*(RR+1.5)-t*.95+X*s*x],r=.12,n=4,seg=4)
     d.ring((0,0,0),X,RR-.3,.5,5.0,layer=3,seg=30); q,n=arc((0,0,0),RR,0,360,(0,0,1),(0,1,0),7.5); q[-1]=q[0];n[-1]=n[0]; d.road(q,n,W,thick=.3)
     for s in (-1,1): d.lathe((s*2.45,0,0),X*s,[(0,0),(RR-.5,0),(RR-.5,.15),(RR-1.4,.15),(RR-1.6,.02),(0,.02)],seg=30,layer=0,tint=5,solid=False)
-    return p,[d],dict(reel=dict(p=list(map(float,RC)),axis=[1,0,0],rate=-.5))
+    w=dict(heart=[[5,2.32,11.6],[0,2.5,12.6,'r'],[0,6,6.7,'r'],[0,10.5,6.7,'r'],[0,13.4,3.4,'r'],[0,13.4,.6,'w']],
+      tooth=[[-7.2,2.32,3.2],[-7.2,2.32,-5.8,'w'],[-7.3,4.6,-10.6,'j'],[0,4.6,-12.0,'w'],[0,5.4,-20.6,'j',1.6],[0,4.4,-23.6,'w'],[0,float(y)+.3,-27.0,'d',1.3]])
+    return p,[d],dict(reel=dict(p=list(map(float,RC)),axis=[1,0,0],rate=-.5)),w
 # ==================================================================================== the tail
 def tail():
     p=Part('hull',seed=41); HC=A([0,11.3,4.6]); RH=9.0
@@ -294,21 +297,25 @@ def tail():
         p.box((x,2.75,z),(2.6,.9,1.7),layer=5,bevel=.1); tuft(p,(x,3.2,z),1.0,1.8,24,seed=s,tint=7); tuft(p,(x+.3,3.2,z),.8,2.6,10,seed=s+7,tint=2,layer=0)
     for i,(x,z) in enumerate(((-6.8,-13.0),(-5.4,-13.6),(-6.2,-11.7))): sheaf(p,(x,2.32,z),3.0-i*.2,.8,40+i,lean=(.1*(i-1),0,.05))
     # masts with hooks
-    beam(p,(7.6,2.2,13.0),(8.4,17.5,14.6),.6,layer=0,tint=2); beam(p,(8.4,17.5,14.6),(3.4,23.4,12.8),.5,layer=0,tint=2); hook(p,(1.4,19.0,16.4),(3.4,23.4,12.8)) if False else None
+    beam(p,(7.6,2.2,13.0),(8.4,17.5,14.6),.6,layer=0,tint=2); beam(p,(8.4,17.5,14.6),(3.4,23.4,12.8),.5,layer=0,tint=2); pole(p,(5.4,2.4,16.0),(8.3,17.0,14.5),.12); hook(p,(-.4,17.2,17.0),(3.4,23.4,12.8))
     bar_front(p); M=p.mark
     for i,s in enumerate((-1,1)): M(f'hip{i}',(s*HX,0,-HZ),(s,0,0))
     M('perch_front',(2.4,2.32,-12.4),(0,0,1)); M('perch_wheel',(-6.0,2.32,HC[2]),(1,0,0)); M('perch_stern',(0,2.32,15.4),(0,0,-1)); M('perch_right',(5.6,2.32,-2.4),(-.3,0,1))
-    M('clamp_c',(.2,FY,HC[2]),(0,0,1)); M('spark_tail',(0,0,0)); k=13; M('spark_tail',sp[12]+unit(np.cross(sp[13]-sp[11],X))*A([1,1,1])*0+Y*1.0,(0,0,1)); M('spark_hub',(6.0,2.92,9.6),(0,0,1)); M('jet_t',(-7.6,2.4,11.4),(0,0,1),(-.2,1,.1)); M('drip',(0,-4,-8))
-    M('tree0',(6.6,3.2,-12.8)); M('tree1',(4.5,3.2,15.9))
+    M('clamp_c',(.2,FY,HC[2]),(0,0,1)); M('spark_tail',sp[7]+Y*1.75,(0,0,1)); M('spark_hub',(6.0,2.92,9.6),(0,0,1)); M('jet_t',(-7.6,2.4,11.4),(0,0,1),(-.2,1,.1)); M('drip',(0,-4,-8))
+    M('anchor_stern',(-.4,17.2,17.0),(0,0,-1)); M('tree0',(6.6,3.2,-12.8)); M('tree1',(4.5,3.2,15.9))
     # -- the great wheel
     d=Part('wheel',seed=6); q,n=arc((0,0,0),RH,0,360,(0,0,1),(0,1,0),6); q[-1]=q[0]; n[-1]=n[0]; d.road(q,-n,W,thick=.3)
     d.ring((0,0,0),X,RH+.9,.52,5.0,layer=3,seg=48,bevel=.1)
     for s in (-1,1): d.ring((s*2.72,0,0),X,RH+.95,1.0,.55,layer=0,tint=5,seg=48); d.ring((s*2.72,0,0),X,RH+.2,.3,.7,layer=6,seg=48,solid=False)
+    for x in (-1.75,1.75): d.ring((x,0,0),X,RH+1.12,.3,.35,layer=6,seg=48,solid=False)
     for k in range(28):
+        a=(k+.5)*2*math.pi/28; v=A([0,math.sin(a),math.cos(a)]); t=np.cross(X,v); R=np.stack([X,v,t],1)
+        for x in (-2.15,0,2.15): d.box(v*(RH+.93)+X*x,(.62 if x else 2.9,.16,1.5),R=R,layer=[0,1,0,3][k%4],tint=[0,2,5,0][k%4],bevel=.05,solid=False)
         a=k*2*math.pi/28; v=A([0,math.sin(a),math.cos(a)]); t=np.cross(X,v); R=np.stack([X,v,t],1); d.box(v*(RH+1.0),(5.6,.4,.7),R=R,layer=0 if k%2 else 2,tint=2,bevel=.08,solid=False)
         for x in (-1.2,0,1.2): tine(d,[v*(RH+1.0)+X*x,v*(RH+2.2)+t*.3+X*x*1.1,v*(RH+3.2)+t*1.3+X*x*1.15],r=.17,n=5,seg=5)
         for s in (-1,1): d.lathe(v*(RH+.45)+X*s*3.0,(s,0,0),[(.2,0),(.16,.14),(0,.14)],seg=6,layer=2,solid=False,smooth=False)
-    return p,[d],dict(wheel=dict(p=[float(x) for x in HC],axis=[1,0,0],rate=.30))
+    w=dict(c=[[2.4,2.32,-12.4],[-5.6,2.32,-3.0,'w'],[-5.8,2.32,3.6,'w'],[0,2.6,5.2,'r'],[0,5,11,'r'],[0,11,13.4,'r'],[0,17,11.2,'r'],[0,20,6.2,'r'],[.2,FY,HC[2]+1.6,'d']])
+    return p,[d],dict(wheel=dict(p=[float(x) for x in HC],axis=[1,0,0],rate=.30)),w
 # ==================================================================================== legs, one set for all
 def legset():
     th=limb('thigh',TH,tint=1,seed=5,style=1,taper=.86); sh=limb('shin',SH,tint=0,seed=6,drum=False,tongue=True,taper=.74,style=1)
@@ -322,8 +329,8 @@ OFFS={'thresher_head':[0,.5],'thresher_mid':[.18,.68,.36,.86],'thresher_tail':[.
 def build():
     L=legset(); out={}
     for n,f,hz in (('thresher_head',head,[HZ]),('thresher_mid',mid,[-HZ,HZ]),('thresher_tail',tail,[-HZ])):
-        p,sp,sd=f(); hips=[(s*HX,0,z) for z in hz for s in (-1,1)]
-        out[n]=([p]+sp+L,dict(thigh=TH,shin=SH,ankle=3.2,r=2.4,curl=5.0,hips=hips,paints=PAINTS,spin=sd,walk=dict(stand=24,rest=9.5,reach=17,rest_reach=26.5,stride=13,swing=.36,lift=5.5,speed=5.0,splay=1.12,offs=OFFS[n])))
+        p,sp,sd,wy=f(); hips=[(s*HX,0,z) for z in hz for s in (-1,1)]
+        out[n]=([p]+sp+L,dict(thigh=TH,shin=SH,ankle=3.2,r=2.4,curl=5.0,hips=hips,paints=PAINTS,spin=sd,ways=wy,walk=dict(stand=24,rest=11.5,reach=17,rest_reach=23.5,stride=13,swing=.36,lift=5.5,speed=5.0,splay=1.12,offs=OFFS[n])))
     return out
 BODIES=build()
 if __name__=='__main__':

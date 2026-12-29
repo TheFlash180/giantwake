@@ -56,8 +56,8 @@ func _do(k: String, v: String) -> void:
 		"look": var y := v.split_floats(","); m.cam.yaw = y[0]; m.cam.pitch = y[1]; m.cam.idle = 0.0; m.cam._view()
 		"round":
 			if not m.finale.on: Game.S.ended = false; m.finale.begin(); await _t(8.0)
-			var f: Finale = m.finale; f.lamp = float(v); f._to_lamp(); f.main.weather.force.mood = f._sky(f.lamp / (f.rows * f.STEP)); m.weather.fast = true
-			for i in 50: var a: Transform3D = f.frame(f.pd + 7.0, f.lead); p.ctl.fake = {"roll": 1.0, "wish": (a.origin - p.global_position).normalized()}; await get_tree().physics_frame
+			var f: Finale = m.finale; get_viewport().disable_3d = true
+			while f.pd < float(v): var a: Transform3D = f.frame(f.pd + 7.0, f.lead); p.ctl.fake = {"roll": 1.0, "wish": (a.origin + a.basis.y * .5 - p.global_position).normalized()}; await get_tree().physics_frame
 		"day": m.weather.day = float(v); m.weather.fast = true
 		"probe":
 			for q in ["none", "hud", "cam", "burr", "weather", "fx", "runs", "valley", "levels", "pl", "main"]:

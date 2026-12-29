@@ -33,11 +33,11 @@ func _rope() -> void:
 func _process(dt: float) -> void:
 	var v := p.vel.length(); var roll := p.wheel and p.grounded and v > .8; var k := clampf(v / 26.0, 0, 1.3); var metal := p.ride != null
 	Sound.loop("roll_mag", (.12 + k * .5) if p.mag else 0.0, .55 + k * .75); Sound.loop("roll_metal", (.1 + k * .45) if roll and metal and not p.mag else 0.0, .6 + k * .7); Sound.loop("roll_dirt", (.1 + k * .5) if roll and not metal and not p.skimming else 0.0, .6 + k * .6)
-	Sound.loop("river", k * .8 if p.skimming else 0.0, 1.4); Sound.loop("glide", .5 if p.gliding else 0.0); Sound.loop("tether_reel", .5 if p.rope else 0.0, 1.0); Sound.loop("wind_high", 0.0) if false else null
+	Sound.loop("river", k * .8 if p.skimming else 0.0, 1.4); Sound.loop("glide", .5 if p.gliding else 0.0); Sound.loop("tether_reel", .5 if p.rope else 0.0, 1.0);
 	if p.skimming and fmod(m.clock, .12) < dt: Fx.burst("splash", p.global_position - Vector3.UP * .5, Vector3.UP - p.vel.normalized(), .6)
 	if p.mag != mag_was: mag_was = p.mag; Sound.play("mag_on" if p.mag else "mag_off", Vector3.INF, -4)
 	var r := p.charge >= .98; if r and not was_ready: Sound.play("ready", Vector3.INF, -9)
 	was_ready = r; chirp -= dt; if chirp < 0.0: chirp = randf_range(16, 45); if m.phase == "play" and v < 9.0 and not p.frozen: Sound.play("bark", p.global_position, -9)
 	var near: Level = null; for l: Level in m.levels.values(): if l.near: near = l
-	if near: var d := p.global_position.distance_to(near.first.hull.global_position); Sound.loop("engine", clampf(1.0 - d / 150.0, 0, 1) * (.30 if near.first.speed > .1 else .14), .8 + near.first.speed * .03); var h: float = p.global_position.distance_to(near.world_at(near.heart.g, near.heart.t).origin) if near.heart.size() else 99.0; Sound.loop("fire_heart", clampf(1.0 - h / 30.0, 0, 1) * .6)
-	else: Sound.loop("engine", 0.0); Sound.loop("fire_heart", 0.0)
+	if near: var d := p.global_position.distance_to(near.first.hull.global_position); Sound.loop("engine", clampf(1.0 - d / 150.0, 0, 1) * (.30 if near.first.speed > .1 else .14), .8 + near.first.speed * .03); var h: float = p.global_position.distance_to(near.world_at(near.heart.g, near.heart.t).origin) if near.heart.size() else 99.0; Sound.loop("fire_heart", clampf(1.0 - h / 30.0, 0, 1) * .6); var jet := 99.0; for j in near.jets: jet = minf(jet, p.global_position.distance_to(j.p.global_position)); Sound.loop("steam", clampf(1.0 - jet / 24.0, 0, 1) * .5)
+	else: Sound.loop("steam", 0.0); Sound.loop("engine", 0.0); Sound.loop("fire_heart", 0.0)

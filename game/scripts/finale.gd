@@ -178,7 +178,7 @@ func _sky(k: float) -> Dictionary:
 	return World.mix_mood(World.MOODS.gold, World.MOODS.fair, smoothstep(.8, 1.0, k))
 
 func _pass(q: Dictionary) -> void:
-	q.done = true; gate += 1; q.glow.set_shader_parameter("power", 3.0); Sound.play("gate_pass"); Game.player.ctl.rumble(.4, .7, .25)
+	q.done = true; gate += 1; q.glow.set_shader_parameter("power", 3.0); Sound.play("spark_all"); Game.player.ctl.rumble(.4, .7, .25)
 	if q.id != "":
 		var g: Giant = main.giants[q.id]; lamp = q.d + 6.0; Sound.play("voice/" + q.id, g.hull.global_position, 2, 1.0, 300.0); Fx.burst("shine", q.node.global_position, Vector3.UP, 3.0); main.hud.note(q.id.capitalize(), Story.TITLES[q.id])
 	else: _end()

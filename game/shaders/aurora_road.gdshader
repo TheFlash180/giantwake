@@ -14,5 +14,6 @@ void fragment() {
 	float ch = fract(d / 7.0 + ax * .26 - TIME * .6); float v = smoothstep(.0, .04, ch) * smoothstep(.16, .11, ch) * step(ax, .34);
 	float near = smoothstep(70.0, 4.0, distance(wp, g_player.xyz));
 	ALBEDO = vec3(.012, .02, .03); ROUGHNESS = .25; METALLIC = .0; SPECULAR = .5;
-	EMISSION = col * (.10 + silk * silk * .45 * (1.0 - ax * .4) + edge * 2.2 + v * (.35 + near));
+	float fil = smoothstep(.45, .95, silk); float seen = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 3.0);
+	EMISSION = col * col * (.012 + fil * fil * .20 * (1.0 - ax * .5) + seen * .10) + col * (edge * .85 + v * (.12 + near * .45));
 }

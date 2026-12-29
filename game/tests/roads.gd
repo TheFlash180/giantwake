@@ -5,6 +5,7 @@ extends "res://tests/base.gd"
 var g: Giant
 func run() -> void:
 	g = m.giants[Game.opt("giant", "wether")]; p.can_tether = true
+	for l in m.levels.values(): l.set_physics_process(false)   # no rust-eaters or steam in the way
 	for walking in ([int(Game.opt("state"))] if Game.has("state") else [0, 1]):
 		g.rise = float(walking); g.speed = g.top_speed * walking; g.place(float(Game.opt("s", "260"))); await secs(1.0 + 4.0 * walking)
 		var w: String = "walking" if walking else "asleep"

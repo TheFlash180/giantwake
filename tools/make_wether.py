@@ -313,7 +313,7 @@ for nm,p_ in (('jet_a',(-16.0,F0,11.6)),('jet_b',(4.0,RC,33.0)),('jet_c',(18.2,2
     p_=A(p_,float); turn(hull,p_-A([0,.8,0]),(0,1,0),[(0,-.6),(.5,-.4),(.9,.2),(.75,.8),(.45,1.1),(.55,1.35),(.3,1.4),(.28,1.0),(0,1.0)],seg=14,layer=6,tint=BR,solid=True); M(nm,p_+A([0,.6,0]),(0,0,-1),(0,1,0))
 # --- marks ------------------------------------------------------------------------------------------
 for i,h in enumerate(HIPS): M(f'hip{i}',h,(np.sign(h[0]),0,0))
-lx=HE[-1]; M('clamp_a',(lx[0]-.4,lx[1]-.08,lx[2]+5.6),(0,0,1)); M('clamp_b',(0,F2+.1,TZ-1.5),(0,0,-1)); M('clamp_c',P3+A([-1.4,.02,0]),(-1,0,0))
+lx=HE[-1]; M('clamp_a',(lx[0]-.4,lx[1]-.08,lx[2]+5.6),(0,0,1)); M('clamp_b',(0,F2+.1,TZ-1.5),(0,0,-1)); M('clamp_c',P3+A([-2.2,.02,.6]),(-1,0,0))
 M('gate',(0,F0+.0,-3.2),(0,0,1)); M('heart',(0,F0+1.85,TZ),(0,0,-1)); M('drip',(0,-6.4,-3)); M('ears',(0,12,-48)); M('sun',SUN,(0,0,-1))
 M('perch_left',(-18.1,2.2,-3.4),(0,0,-1)); M('perch_right',(18.1,2.2,-3.4),(1,0,0)); M('perch_brow',(0,HT+.02,-42.0),(0,0,-1)); M('perch_nave',(0,F0+.02,-7.2),(0,0,1)); M('perch_west',(-13.6,F0+.02,.2),(0,0,1)); M('perch_bells',(-6.6,F1+.02,TZ-4.4),(0,0,1)); M('perch_nest',(3.6,MT-.28,MZ+3.2),(0,0,-1)); M('perch_rump',(0,RC+.02,28.6),(0,0,-1)); M('perch_belly',P1+A([.4,.02,0]),(-.3,0,-1)); M('perch_front',(0,FC+.1,-14.6),(0,0,1))
 rx=HE[1]
@@ -357,8 +357,8 @@ ROUTES=dict(
   a=[[0,FC+.3,-19],['walk',[0,FC,-23]],['hop',[0,FC,-26]],['walk',[0,FC,-29]],['hop',[0,FC,-32]],['walk',[0,FC,-33.8]],['hop',[0,FC,-36.6]],['walk',[0,HT,-41]],['walk',[-1.6,HT,-51]],['walk',[-5.0,HT,-54.0]],['road','horn_left'],['walk',[lx[0],lx[1],lx[2]+4]]],
   a_right=[[5.0,HT+.3,-54.0],['road','horn_right'],['walk',[rx[0],rx[1],rx[2]+4]]],
   b=[[0,F0+.3,-7.2],['walk',[-9.0,F0,-4.8]],['walk',[-11.6,F0,-1.4]],['walk',[-15.4,F0,3.2]],['road','tower_west'],['walk',[-6.2,F1,TZ+4.6]],['walk',[-1.6,F1,TZ+6.2]],['road','mast'],['walk',[3.6,MT-.3,MZ+4.0]],['walk',[3.6,MT-.3,MZ+1.8]],['hop',[2.4,F2,TZ+4]],['walk',[0,F2,TZ+1.5]]],
-  c=[[18.1,2.4,-3.4],['hop',[18.1,2.2,1.6]],['road','under'],['walk',P1.tolist()],['walk',(P1+A([-1.2,0,-2.6])).tolist()],['line','anchor_belly1'],['hop',P2.tolist()],['walk',(P2+A([-1.6,0,.8])).tolist()],['line','anchor_belly2'],['hop',P3.tolist()]],
-  c_out=[P3.tolist(),['walk',(P3+A([-3.2,0,2.8])).tolist()],['line','anchor_left'],['hop',[-18.1,2.2,5.8]]],
+  c=[[18.1,2.4,-3.4],['hop',[18.1,2.2,1.6]],['road','under'],['walk',P1.tolist()],['walk',(P1+A([-1.2,0,-2.6])).tolist()],['line','anchor_belly1'],['hop',P2.tolist()],['walk',(P2+A([-1.6,0,.8])).tolist()],['line','anchor_belly2'],['hop',(P3+A([1.8,0,-.6])).tolist()]],
+  c_out=[(P3+A([1.8,.2,-.6])).tolist(),['walk',(P3+A([1.2,0,2.6])).tolist()],['walk',(P3+A([-1.4,0,3.9])).tolist()],['line','anchor_left'],['hop',[-18.1,2.2,5.8]]],
   back=[[0,RC+.3,28.6],['walk',[-4.4,RC-.6,25]],['walk',[-8.4,15.2,23.0]],['hop',[-10.4,15.9,20.4]],['hop',[-10.4,16.8,18.1]],['hop',[-10.4,17.8,15.5]],['hop',[-10.4,18.7,12.9]],['hop',[-10.6,F0,9.4]]])
 if __name__=='__main__':
     finish(OUT,parts,dict(thigh=32,shin=38,ankle=3.2,r=2.4,curl=5.0,hips=HIPS,spin=SP,routes=ROUTES,

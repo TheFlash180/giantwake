@@ -75,7 +75,7 @@ func _lay() -> void:
 			for z in pr: back = maxf(back, z * 4.0 + g.lag); front = maxf(front, -(z * 4.0 + g.lag))
 		var mid := cur + back
 		for i in bodies.size(): for z in prof[i]: tops.append(Vector2(mid - bodies[i].lag - z * 4.0, bodies[i].stand + prof[i][z] + 7.5))
-		bodies[0].set_meta("round", mid); walkers.append(bodies[0]); mids.append([mid + front * .35, id]); cur = mid + front + 90.0
+		bodies[0].set_meta("round", mid); walkers.append(bodies[0]); mids.append([mid + front * .35, id]); cur = mid + front + 125.0
 	var total := cur + 10.0; rows = int(total / STEP); cx.resize(rows); cy.resize(rows); cr.resize(rows)
 	var y0: PackedFloat32Array = []; y0.resize(rows)
 	for i in rows:

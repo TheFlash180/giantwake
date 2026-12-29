@@ -12,7 +12,7 @@ def slat(p,a,b,w,n,th=.22,layer=0,tint=0,tip=.55,rib=True,solid=False,curl=0.):
         for g in (0,1):
             u,v,c,d=q0[g],q0[g+1],q1[g+1],q1[g]; m=unit(np.cross(v-u,d-u)); m=m if m@n>0 else -m
             for sg in (1,-1):
-                q=[z+m*th/2*sg for z in (u,v,c,d)]; q=q if np.cross(q[1]-q[0],q[2]-q[0])@(m*sg)>0 else q[::-1]; p.tris([q[0],q[1],q[2],q[0],q[2],q[3]],[m*sg]*6,**k_)
+                q=[z+n*th/2*sg for z in (u,v,c,d)]; q=q if np.cross(q[1]-q[0],q[2]-q[0])@(m*sg)>0 else q[::-1]; p.tris([q[0],q[1],q[2],q[0],q[2],q[3]],[m*sg]*6,**k_)
         for g,sx in ((0,-1),(2,1)):
             m=x*sx; q=[q0[g]-n*th/2,q1[g]-n*th/2,q1[g]+n*th/2,q0[g]+n*th/2]; q=q if np.cross(q[1]-q[0],q[2]-q[0])@m>0 else q[::-1]; p.tris([q[0],q[1],q[2],q[0],q[2],q[3]],[m]*6,wear=1.,**k_)
     for q,m in ((E[0],-y),(E[-1],y)):
@@ -41,7 +41,7 @@ def oval(z,cy,hw,up,dn,flat=.62):
     a=[(-flat,1),(-.92,.62),(-1,.05),(-.86,-.5),(-.45,-.92),(.45,-.92),(.86,-.5),(1,.05),(.92,.62),(flat,1)]; return [(x*hw,cy+(y*up if y>0 else y*dn),z) for x,y in a]
 hull=p=Part('hull',seed=51)
 # ------------------------------------------------ the body: a slim keel boat
-B=[(-19.5,3.4,3.0,3.2,3.0),(-16,3.2,4.6,4.0,5.0),(-11.5,3.0,5.5,4.35,7.2),(-5,2.8,5.8,4.55,8.4),(2,2.8,5.6,4.55,8.6),(9,3.2,5.0,4.15,7.6),(15,3.9,4.2,3.45,5.4),(21,4.3,3.2,2.0,2.8)]
+B=[(-19.5,3.2,3.0,3.1,3.0),(-16,3.0,4.6,3.8,5.0),(-11.5,2.8,5.4,4.1,7.0),(-5,2.6,5.7,4.3,8.2),(2,2.6,5.6,4.3,8.4),(9,3.0,5.0,3.9,7.4),(15,3.7,4.2,3.2,5.2),(21,4.3,3.2,2.0,2.8)]
 p.loft([oval(*b) for b in B],tint=0,tints=(0,0,0,7),lift=.28,gap=.11,skip=.04,var=(0,0,0,0,6),split=.5)
 planks(p,-3.5,3.5,-13.6,14.6,BY,seed=2,w=1.25)
 for s in (-1,1):
@@ -75,9 +75,12 @@ def wing(s,whole):
     q=smooth(w,44); d=np.gradient(q,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]
     lean=[(rot(d[i],-s*0)@Y)*1.0+X*s*.34*math.sin(min(1,L[i]/L[-1]*1.02)*math.pi)**1.0 for i in range(len(q))]; nr=[]
     for i in range(len(q)): v=A(lean[i]); v=v-d[i]*(v@d[i]); nr.append(unit(v))
-    nr=A(nr); cut=(0,len(q)) if whole else (0,25)
+    nr=A(nr); cut=(0,27) if whole else (0,25)
+    if whole:        # the take-off kicks up a little and the landing dips, so a ride at speed carries over
+        q=q.copy(); q[21:27]+=A([-.9,.6,0])*(np.linspace(0,1,6)**1.6)[:,None]; q[31:36]-=nr[31:36]*(np.linspace(1,0,5)**1.6*.45)[:,None]
+        tq=np.gradient(q[:27],axis=0); nq=nr[:27]-tq*(np.sum(nr[:27]*tq,1)/np.sum(tq*tq,1))[:,None]; nr[:27]=nq/np.linalg.norm(nq,axis=1,keepdims=True)
     p.road(q[cut[0]:cut[1]],nr[cut[0]:cut[1]],W,thick=.3)
-    if not whole: p.road(q[32:],nr[32:],W,thick=.3)
+    g=31 if whole else 32; p.road(q[g:],nr[g:],W,thick=.3)        # a break to leap on the right, a longer one with a hook over it on the left
     # the spar below the road, in riveted lengths
     sp=q-nr*1.25; rad=lambda i:1.0-.45*i/len(q)
     for i in range(4,len(q)-1,2): j=min(i+2,len(q)-1); beam(p,sp[i],sp[j]+(sp[j]-sp[i])*.04,1.5*rad(i)+.5,1.6*rad(i)+.3,layer=[6,0,0][(i//2)%3],tint=[0,0,1][(i//2)%3],bevel=.18,up=nr[i],solid=not(not whole and 25<=i<32) or True)
@@ -124,8 +127,8 @@ for i,s in enumerate(SS):
 for a in (28,-28,152,208): p.tube([on(s,a,.32)[0] for s in np.linspace(4,LN-3,40)],.13,seg=5,layer=6) if a in(152,208) else None
 # the road: up the back, once round over the drop, home at the top
 S0,S1=10.0,LN-6.5; EZ=.25; _e=lambda u:(u*u/(2*EZ) if u<EZ else u-EZ/2 if u<1-EZ else 1-EZ-(1-u)**2/(2*EZ))/(1-EZ); ph=lambda s:360*_e(min(1,max(0,(s-S0)/(S1-S0))))
-ss=np.arange(7.2,LN-1.8,.8); R0=[on(s,ph(s),.62) for s in ss]; P_=[r[0] for r in R0]; N_=[r[1] for r in R0]
-i0=0; pen=Pen((0,BY+.10,-11.6),(0,0,-1),Y); a=P_[i0]; ta=unit(P_[i0+1]-P_[i0]); pen.to(a,ta,N_[i0],k1=.9,k2=.9); pen.P+=P_[1:]; pen.N+=N_[1:]
+ss=np.arange(9.4,LN-1.8,.8); R0=[on(s,ph(s),.62) for s in ss]; P_=[r[0] for r in R0]; N_=[r[1] for r in R0]
+i0=0; pen=Pen((0,BY+.10,-11.6),(0,0,-1),Y); a=P_[i0]; ta=unit(P_[i0+1]-P_[i0]); pen.to(a,ta,N_[i0],k1=.8,k2=.8); pen.P+=P_[1:]; pen.N+=N_[1:]
 FY=57.4; pen.p,pen.t,pen.n=A(P_[-1]),unit(P_[-1]-P_[-2]),N_[-1]; ztop=pen.p[2]; need=FY+.1-pen.p[1]-2.3
 pen.to(pen.p+Y*max(need,1.0),Y,Z).bend(-90,2.3).go(1.0).lay(p); neckP,neckN=A(pen.P),A(pen.N)
 for i in range(10,len(P_)-2,3):      # brackets between the neck and its road
@@ -178,7 +181,8 @@ def jaw(top,z0,z1,w0,secs=8):
 z0,z1=HZc-6.6,HZc-34; jaw(True,z0,z1,3.6); jaw(False,z0,z1+1.5,3.2)
 b=[]
 for i in range(16): u=i/16*.86; z=(HZc-7.2)+(z1-HZc+7.2)*u; uu=(z-z0)/(z1-z0); uu=max(uu,0); b.append((0,FY-2.65-4.6*uu**1.5+(2.0*(1-uu)**.8+.35)*.9+.55,z))
-b=A(b); b[:3,1]=np.maximum(b[:3,1],FY+.1); beakN=np.cross(X,np.gradient(b,axis=0)); beakN*=np.sign(beakN[:,1:2]); b=smooth(b,26); g=np.gradient(b,axis=0); beakN=np.cross(X,g); beakN*=np.sign(beakN[:,1:2]); p.road(b,beakN,W*.82,thick=.26)
+b=A(b); b1=smooth(b[5:],20); g=np.gradient(b1,axis=0); bn=np.cross(X,g); bn=bn/np.linalg.norm(bn,axis=1,keepdims=True); bn*=np.sign(bn[:,1:2])
+q=Pen((0,FY+.1,HZc-7.0),(0,0,-1),Y).to(b1[0],g[0],bn[0],k1=.9,k2=.9); q.P+=list(b1[1:]); q.N+=list(bn[1:]); q.lay(p,W*.82,thick=.26); b=smooth(q.P,26)
 for i in range(3,24,3):
     for s in (-1,1): beam(p,b[i]+A([s*1.7,-.35,0]),b[i]+A([s*.7*(1-i/30),-1.1,0]),.22,.3,layer=2,solid=False)
 bowl(p,(0,FY-8.2,z1+9),(0,-1,0),.95,seg=18); p.chain((0,FY-4.6,z1+9),(0,FY-7.2,z1+9),0,link=.45)
@@ -195,7 +199,7 @@ for i in range(11):
     a=(i-5)*5.6; r=math.radians(a); d=A([math.sin(r),-.045-.004*abs(a),math.cos(r)]); o=A([math.sin(r)*3.0,5.05-.16*abs(i-5)-.1*(i%2),17.6]); L=(29.5 if abs(i-5)>1 else 25.4)-abs(a)*.16; slat(p,o,o+d*L,3.0,Y,th=.26,layer=6 if i%5==0 else 0,tint=0 if i in (0,5,10) else [7,0][i%2],tip=1.25,solid=True)
 for s in (-1,1): p.tube(smooth([(0,3.4,31),(s*6,3.3,30.3),(s*11.2,2.9,28.6)],10),.2,layer=2); p.tube(smooth([(0,3.0,41),(s*7,2.9,40),(s*14,2.2,37.6)],10),.2,layer=2); p.piston((s*2.6,2.0,17),(s*8.0,3.4,29.8),.3)
 # its road: off the back, along the fan, over the end and home below
-q=Pen((0,BY+.1,13.6),(0,0,1),Y).to((0,6.15,26),(0,-.05,1),Y,k1=.8,k2=.8); q.to((0,5.35,43.6),(0,-.02,1),Y); q.move(math.pi*2.75,bend=-178.85); e=q.p.copy(); q.to((0,.15,31),(0,-.02,-1),-Y); q.to((0,-3.4,14.5),unit((0,-.32,-1)),(0,-1,.32),k1=.8,k2=.8).to((0,-6.1,1.0),(0,0,-1),-Y,k1=.9,k2=.9).go(3.0).lay(p); tailP,tailN=A(q.P),A(q.N)
+q=Pen((0,BY+.1,13.6),(0,0,1),Y).to((0,6.15,26),(0,-.05,1),Y,k1=.8,k2=.8); q.to((0,5.35,43.6),(0,-.02,1),Y); q.move(math.pi*2.75,bend=-178.85); e=q.p.copy(); q.to((0,.15,31),(0,-.02,-1),-Y); q.to((0,-3.4,14.5),unit((0,-.32,-1)),(0,-1,.32),k1=.8,k2=.8).to((0,-6.1,1.0),(0,0,-1),-Y,k1=.9,k2=.9).go(3.0); tailP,tailN=A(q.P),A(q.N); p.road(tailP,tailN,W,thick=.3)
 for i in range(4,len(tailP)-2,3):
     P,n=tailP[i],tailN[i]
     if n[1]<-.8:
@@ -206,7 +210,7 @@ qm=smooth([(-3.4,6.6,16.4),(-4.4,15,17.6),(-2.4,20.6,19.4),(0,21.8,20.6)],10)
 for a,b_ in zip(qm[:-1],qm[1:]): beam(p,a,b_+(b_-a)*.05,.5,.6,layer=0,tint=1,bevel=.1,solid=False)
 hook(p,(0,18.8,21.0),qm[-1]); pole(p,(3.4,7,13.6),qm[4],.09)
 # a hook over the break in the left wing, on a jib from the wrist
-k=28; gp=ql[k]; jb=ql[22]-nrl[22]*.8; hk=gp+A([-1.0,9.4,-.5]); mid_=jb+A([-3.4,8.6,1.0]); beam(p,jb+A([-1.6,0,0]),mid_,.5,layer=0,tint=1,solid=False); beam(p,mid_,hk+A([0,2.2,.0]),.42,layer=0,tint=1,solid=False); hook(p,hk,hk+A([0,2.2,0])); pole(p,ql[17]-nrl[17]*.8+A([-1.4,0,0]),mid_,.08)
+k=28; gp=ql[k]; jb=ql[22]-nrl[22]*.8; hk=gp+A([-1.0,9.4,-.5]); mid_=jb+A([-3.8,8.6,1.0]); beam(p,jb+A([-3.0,-.6,0]),mid_,.5,layer=0,tint=1,solid=False); beam(p,jb+A([-.4,-.6,0]),jb+A([-3.2,-.5,0]),.6,layer=6); beam(p,mid_,hk+A([0,2.2,.0]),.42,layer=0,tint=1,solid=False); hook(p,hk,hk+A([0,2.2,0])); pole(p,ql[17]-nrl[17]*.8+A([-2.9,0,0]),mid_,.08); beam(p,ql[17]-nrl[17]*.9+A([-.4,0,0]),ql[17]-nrl[17]*.8+A([-3.0,0,0]),.3,layer=6,solid=False)
 # a hook between the gallery and the head
 beam(p,(3.4,FY-.8,-28.0),(4.6,FY+2.6,-24.6),.4,layer=2); hook(p,(4.6,FY+1.4,-22.6),(4.6,FY+2.6,-24.6))
 # little things on the back: a chart box, coils, lamps
@@ -223,7 +227,7 @@ M('gate',(0,FY,-34.3),(0,0,-1)); M('heart',(0,FY+1.8,HZc),(0,0,1))
 M('anchor_collar',(0,GY+3.0,gz+16.2)); M('anchor_tipr',(12.0,23.1,44.8)); M('anchor_tipl',(-12.0,23.1,44.8)); M('anchor_tail',(0,18.8,21.0)); M('anchor_gap',hk); M('anchor_head',(4.6,FY+1.4,-22.6))
 k=20; M('spark_crest',qr[k]+nrr[k]*.6,dr[k],nrr[k]); M('spark_tipl',(-13.6,15.1,46.8)); M('spark_beak',b[23]+Y*.65,(0,0,-1)); k=len(tailP)-3; M('spark_belly',tailP[k]+tailN[k]*.6,(0,0,-1),tailN[k])
 M('spark_shoulder',(-16.2,2.92,-15.4)); M('spark_lantern',(6.7,FY+.6,HZc+.4)); k=int(np.argmin(abs(neckP[:,1]-(GY-9)))); M('spark_neck',neckP[k]+neckN[k]*.6,neckP[k+1]-neckP[k],neckN[k]); M('spark_gallery',(-4.4,GY+.6,gz-.6))
-for i,(P,N,k) in enumerate(((neckP,neckN,int(len(neckP)*.42)),(qr,nrr,30),(tailP,tailN,int(len(tailP)*.78)),(neckP,neckN,int(len(neckP)*.8)))): M(f'mite_{i}',P[k],P[k+1]-P[k],N[k])
+for i,(P,N,k) in enumerate(((neckP,neckN,int(len(neckP)*.42)),(qr,nrr,36),(tailP,tailN,int(len(tailP)*.78)),(neckP,neckN,int(len(neckP)*.8)))): M(f'mite_{i}',P[k],P[k+1]-P[k],N[k])
 M('jet_a',(-5.4,2.4,-9.6),(0,0,-1),(-.5,1,.1)); M('jet_b',(-5.5,GY-6,gz+1.0),(0,0,1),(-1,.2,.2)); M('drip',(0,-7.5,0)); M('ears',(0,FY+5,HZc)); M('tree0',(3.0,BY,6))
 # ------------------------------------------------ what the wind turns
 def rotor(name,R,n,tint,s=1):
@@ -260,7 +264,7 @@ def bone(name,L,seed,tint,drum,tongue_=False):
             for a in range(8): v=math.radians(a*45); beam(d,(s*(W/2+1.15),math.cos(v)*.9,-L+math.sin(v)*.9),(s*(W/2+1.1),math.cos(v)*2.4,-L+math.sin(v)*2.4),.3,.24,layer=6,solid=False,up=X)
             beam(d,(s*(W/2+.55),-.2,-L+5.6),(s*(W/2+.6),0,-L+1.2),.7,2.0,layer=0,tint=1,up=Y)
     # tendons: a long ram and cables over a small wheel, feathered cuffs at the thick end
-    d.piston((0,-2.5,-3.6),(0,-2.5,-L*.52),.42); d.cyl((-.5,-2.2,-L*.56),(.5,-2.2,-L*.56),.85,layer=6,seg=16,solid=False)
+    d.piston((0,-2.5,-3.6),(0,-2.5,-L*.52),.42); beam(d,(0,-.8,-L*.56+1.4),(0,-2.3,-L*.56),.55,layer=0,tint=1,solid=False); beam(d,(0,-1.0,-L*.56-1.4),(0,-2.3,-L*.56),.4,layer=2,solid=False); beam(d,(0,-1.0,-3.2),(0,-2.7,-3.7),.8,1.0,layer=6); beam(d,(0,-1.0,-L*.95+.6),(0,-1.9,-L*.95),.5,layer=6,solid=False); d.cyl((-.5,-2.2,-L*.56),(.5,-2.2,-L*.56),.85,layer=6,seg=16,solid=False)
     for s in (-.35,.35): d.tube([(s,-2.9,-L*.56),(s,-2.35,-L*.75),(s,-1.6,-L*.95)],.08,seg=5,layer=2)
     for i in range(7):
         for s in (-1,1): c=A([s*1.95,.7,-3.2-i*1.9]); slat(d,c,c+A([s*.75,-1.6,-3.4]),1.5,(s,.35,.1),layer=0,tint=[0,4,1][i%3],tip=.35,rib=False,th=.14)
@@ -285,7 +289,7 @@ def hipjoint():
     return d
 legs=[hipjoint(),bone('thigh',TH,5,0,True),bone('shin',SH,6,0,False,True),claw(),tongue('tongue',tint=0)]
 W_=lambda P,a,b,k:[[*map(float,q),'r'] for q in P[a:b:k]]
-WAYS=dict(a=[[0,BY,-9.0],[2.2,BY,-6.9,'w']]+W_(qr,1,44,3)+[[11.4,14.5,44.2,'w']],
+WAYS=dict(a=[[0,BY,-9.0],[2.2,BY,-6.9,'w']]+W_(qr,1,26,3)+W_(qr,33,44,3)+[[11.4,14.5,44.2,'w']],
  b=[[0,BY,-6]]+W_(neckP,1,int(np.argmin(abs(neckP[:,1]-(GY+6.5)))),4)+[[2.6,GY,gz+6.0,'d',2.4]],
  head=[[0,BY,-6]]+W_(neckP,1,len(neckP),4)+[[0,FY,-33,'w'],[0,FY,-36.6,'w']],
  c=[[0,BY,10]]+W_(tailP,1,int(np.argmin(abs(tailP[:,2]-29)+100*(tailN[:,1]>0)))+1,4),

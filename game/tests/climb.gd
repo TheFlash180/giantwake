@@ -17,11 +17,18 @@ func climb(g: Giant, i: int) -> Array:
 		await tick()
 	out = -(l.parts[0][0] as MovingPart).now.basis.z; out.y = 0; out = out.normalized()
 	var a := l.at + out * 26.0; a.y = Game.world.height(a.x, a.z) + 1.0; p.put(a, -out)
-	var tip := l.tip; p.ctl.fake = {"roll": 1.0}; var t := 0.0; var lost := 0; var was := false; var best := "the ground"
+	var tip := l.tip; p.ctl.fake = {"roll": 1.0}; var t := 0.0; var lost := 0; var was := false; var missed := false; var best := "the ground"
 	while t < 24.0:
 		var w := Vector3.ZERO; var on := p.ride
+		if p.mag: p.ctl.fake.roll = 1.0; missed = false
 		if on == null or not p.mag:
 			var to: Vector3 = (l.parts[4][0] as MovingPart).now.origin - p.global_position
+			# line up with the mouth of the ramp, which moves with the leg; past it, go back on foot
+			var tg := (l.parts[4][0] as MovingPart).now; var tq := tg.affine_inverse() * p.global_position
+			if (tq.z > 3.0 or absf(tq.x) > 3.0 and tq.z > -5.0) and p.global_position.y < Game.world.height(p.global_position.x, p.global_position.z) + 1.6: missed = true
+			elif tq.z < -9.0: missed = false
+			to = tg * (Vector3(6.0 * signf(tq.x) if tq.z > -5.0 and absf(tq.x) < 5.0 else 0.0, -5.0, -14.0) if missed else Vector3(0, -5.0, tq.z + clampf(-tq.z * .5, 3.0, 9.0))) - p.global_position
+			p.ctl.fake.roll = 0.0 if missed else 1.0
 			if p.global_position.y > l.at.y + 14.0: to = g.hull.now * Vector3(0, 13, l.hip.z) - p.global_position
 			to.y = 0; w = to.normalized()
 		else:

@@ -330,7 +330,7 @@ def build():
     L=legset(); out={}
     for n,f,hz in (('thresher_head',head,[HZ]),('thresher_mid',mid,[-HZ,HZ]),('thresher_tail',tail,[-HZ])):
         p,sp,sd,wy=f(); hips=[(s*HX,0,z) for z in hz for s in (-1,1)]
-        out[n]=([p]+sp+L,dict(thigh=TH,shin=SH,ankle=3.2,r=2.4,curl=5.0,hips=hips,paints=PAINTS,spin=sd,ways=wy,walk=dict(stand=24,rest=11.5,reach=17,rest_reach=23.5,stride=13,swing=.36,lift=5.5,speed=5.0,splay=1.12,offs=OFFS[n])))
+        out[n]=([p]+sp+L,dict(thigh=TH,shin=SH,ankle=3.2,r=2.4,curl=5.0,hips=hips,paints=PAINTS,spin=sd,ways=wy,walk=dict(stand=24,rest=11.5,reach=17,rest_reach=23.5,stride=17,swing=.36,lift=6,speed=4.2,splay=1.12,offs=OFFS[n])))
     return out
 BODIES=build()
 if __name__=='__main__':

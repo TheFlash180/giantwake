@@ -23,7 +23,7 @@ void vertex() {
 }
 void fragment() {
 	vec4 a = texture(card_a, UV);
-	ALBEDO = a.rgb * tint * mix(.35, 1.0, shade);
+	ALBEDO = a.rgb * tint * mix(.5, 1.0, shade);
 	if (baking > .5) ALBEDO = a.rgb * mix(.35, 1.0, shade);
 	// needles are thin: without this they fade away with distance
 	float lod = textureQueryLod(card_a, UV).x;
@@ -33,6 +33,6 @@ void fragment() {
 	float sn = smoothstep(.2, .75, g_snow) * smoothstep(-.1, .5, up) * smoothstep(.3, .6, fbm2(UV * 23.0) + .25 * shade);
 	ALBEDO = mix(ALBEDO, vec3(.72, .77, .84), sn * .85);
 	ROUGHNESS = .82; SPECULAR = .2;
-	AO = mix(.3, 1.0, shade); AO_LIGHT_AFFECT = .35;
+	AO = mix(.55, 1.0, shade); AO_LIGHT_AFFECT = .35;
 	BACKLIGHT = ALBEDO * .55 * shade;
 }

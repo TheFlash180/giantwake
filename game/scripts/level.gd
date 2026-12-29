@@ -77,6 +77,7 @@ func _clamp(g: Giant, key: String, t: Transform3D) -> void:
 
 func _perch(g: Giant, key: String, t: Transform3D) -> void:
 	var m := Props.glow(glow_c, .05); var n := Props.make("perch"); n.transform = t; g.hull.add_child(n); n.add_child(Props.make("perch_lamp", m))
+	var pl := OmniLight3D.new(); pl.light_color = Color(1.0, .74, .46); pl.omni_range = 9.0; pl.omni_attenuation = 1.3; pl.light_energy = 1.6; pl.position = Vector3(0, 2.7, 0); pl.distance_fade_enabled = true; pl.distance_fade_begin = 60; pl.distance_fade_length = 25; n.add_child(pl)
 	perches.append({g = g, key = key, t = t, m = m})
 
 func _spark(g: Giant, key: String, t: Transform3D) -> void:
@@ -98,7 +99,7 @@ func _gate(g: Giant, t: Transform3D) -> void:
 
 func _heart(g: Giant, t: Transform3D) -> void:
 	var m := Props.glow(glow_c, .12); var n := Props.make("heart_cage"); n.transform = t; g.hull.add_child(n); var c := Props.make("heart_core", m); n.add_child(c)
-	var li := OmniLight3D.new(); li.light_color = glow_c; li.omni_range = 16.0; li.light_energy = .6; li.shadow_enabled = false; li.distance_fade_enabled = true; li.distance_fade_begin = 120; li.distance_fade_length = 40; n.add_child(li)
+	var li := OmniLight3D.new(); li.light_color = glow_c; li.omni_range = 16.0; li.light_energy = 2.2; li.shadow_enabled = false; li.distance_fade_enabled = true; li.distance_fade_begin = 120; li.distance_fade_length = 40; n.add_child(li)
 	heart = {g = g, t = t, node = n, core = c, m = m, light = li}
 
 func _open(slow := true) -> void:

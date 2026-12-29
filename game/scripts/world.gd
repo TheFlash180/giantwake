@@ -77,14 +77,14 @@ func _make_terrain() -> void:
 	m.set_shader_parameter("tex_a", load("res://assets/tex/ground_a.webp"))
 	m.set_shader_parameter("tex_n", load("res://assets/tex/ground_n.webp"))
 	for level in 7:
-		var half := 64
+		var half := 96
 		var vs := PackedVector3Array(); var ids := PackedInt32Array()
 		var w := half * 2 + 1
 		for z in w: for x in w: vs.append(Vector3(x - half, level, z - half))
 		for z in w - 1:
 			for x in w - 1:
 				var gx := x - half; var gz := z - half
-				if level > 0 and gx >= -30 and gx < 30 and gz >= -30 and gz < 30: continue
+				if level > 0 and gx >= -46 and gx < 46 and gz >= -46 and gz < 46: continue
 				var i := z * w + x
 				if (gx + gz) % 2 == 0: ids.append_array([i, i + 1, i + w + 1, i, i + w + 1, i + w])
 				else: ids.append_array([i, i + 1, i + w, i + 1, i + w + 1, i + w])
@@ -94,7 +94,7 @@ func _make_terrain() -> void:
 		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = m
 		mi.custom_aabb = AABB(Vector3(-5000, -50, -5000), Vector3(10000, 1200, 10000))
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		if level > 4: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if level > 3: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 
 func _make_ground_body() -> void:
@@ -132,7 +132,7 @@ func _make_sky() -> void:
 	env.ambient_light_energy = 1.0
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.15
-	env.ssao_enabled = true; env.ssao_radius = 2.2; env.ssao_intensity = 2.0
+	env.ssao_enabled = true; env.ssao_radius = 2.2; env.ssao_intensity = 1.5
 	env.glow_enabled = true; env.glow_intensity = .55; env.glow_bloom = .04; env.glow_hdr_threshold = 1.1
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
@@ -171,7 +171,7 @@ func set_mood(m: Dictionary) -> void:
 		sky_mat.set_shader_parameter(k[0], m[k[1]])
 	env.fog_density = m.fog; env.fog_light_color = m.fogc; env.fog_sun_scatter = .12
 	env.volumetric_fog_density = m.vol; env.volumetric_fog_albedo = Color(.9, .92, .95)
-	env.ambient_light_energy = m.amb * 1.35; env.tonemap_exposure = m.exp; env.adjustment_saturation = m.sat
+	env.ambient_light_energy = m.amb * 1.75; env.tonemap_exposure = m.exp; env.adjustment_saturation = m.sat
 
 static func mix_mood(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	var r := {}

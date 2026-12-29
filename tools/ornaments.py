@@ -7,11 +7,11 @@ _q=Part.quad
 def _quad(s,*a,**k): k.setdefault('cell',5.2); return _q(s,*a,**k)
 Part.quad=_quad; Part.box.__defaults__=tuple(5.2 if d==2.6 else d for d in Part.box.__defaults__)
 FAST='--fast' in sys.argv
-def lay(p,name,pts,n,width=4.4,thick=.3,kerb=True,legs=0.,every=3.4,layer=2):
+def lay(p,name,pts,n,width=4.4,thick=.3,kerb=True,legs=0.,every=3.4,layer=2,ang=6.5):
     """a magnet road that is remembered by name, so a robot can drive it. legs: props this long below it"""
     pts=np.asarray(pts,float); n=np.asarray(n,float); n=np.repeat(n[None],len(pts),0) if n.ndim==1 else n
     t=np.gradient(pts,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); n=n-t*(n*t).sum(1,keepdims=True); n=n/np.linalg.norm(n,axis=1,keepdims=True)
-    q_,m_=thin(pts,n); p.road(q_,m_,width,thick=thick,kerb=kerb); ROADS[name]=dict(on=p.name,p=q_.round(3).tolist(),n=m_.round(4).tolist())
+    q_,m_=thin(pts,n,ang); p.road(q_,m_,width,thick=thick,kerb=kerb); ROADS[name]=dict(on=p.name,p=q_.round(3).tolist(),n=m_.round(4).tolist())
     if legs:
         L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]
         for d in np.arange(every*.6,L[-1]-every*.3,every):

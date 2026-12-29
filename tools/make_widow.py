@@ -88,7 +88,7 @@ for q in (60,180,300):                                                          
         b=pol(r,TY,a); turn(hull,b,(0,1,0),[(.9,0),(.95,.2),(.42,.5),(.34,(y-TY)*.6),(.7,y-TY-.55),(1.5,y-TY-.28),(1.62,y-TY-.1),(1.55,y-TY),(0,y-TY)],seg=20,layer=3,tint=BL,solid=True); turn(hull,b+A([0,y-TY-.12,0]),(0,1,0),[(1.5,-.1),(1.7,-.04),(1.7,.05),(1.5,.09)],seg=20,layer=6,tint=PS); ST.append(b+A([0,y-TY,0]))
 # --- the heart's platform: a small observatory, one eye
 PY=27.0; DZ=1.8; RW=6.2; N_=14; dv=lambda r,y,a: pol(r,y,a)+A([0,0,DZ])
-deck(hull,0.02,9.6,PY,0,360,board=1.3,solid=False); hull.cyl((0,PY-.3,0),(0,PY,0),9.6,seg=40,layer=2,bevel=.01)
+deck(hull,0.02,9.6,PY,0,360,board=1.3,solid=False); hull.cyl((0,PY-.4,0),(0,PY-.07,0),9.6,seg=40,layer=2,bevel=.01); _solid_lathe(hull,A([0,PY-.3,0]),look((0,1,0)),A([(9.6,0),(9.6,.29),(0,.29)],float),36)
 W=360/N_
 for k in range(N_):
     a=(k+.5)*W
@@ -129,8 +129,16 @@ for a in range(0,360,15):
     if near(a,60)<20: continue
     hull.tube([pol(BR_+.1,-2.4,a),pol(BR_+.12,-10.6,a),pol(BR_-.45,-12.3,a),pol(BR_-1.9,BY-.1,a)],.16,seg=5,layer=3,tint=SV)
 for a in range(0,360,30):
-    if near(a+7.5,60)<24: continue
+    if near(a+7.5,60)<24 or min(near(a+7.5,q) for q in (0,180,300))<20: continue
     lancet(hull,pol(BR_+.02,-6.9,a+7.5),rad(a+7.5)*A([1,1,-1])@np.diag([-1.,1,1]),1.25,6.0,frame=BL,mull=1)
+for q in (0,180,300):                                                           # the mark on a widow's belly
+    f=lambda x,y,z=0.: pol(BR_*1.0+z,y,q+math.degrees(x/BR_))
+    for sg in (-1,1):
+        T=[f(0,-6.9,.12),f(sg*0-1.9,-6.9+sg*3.0,.12),f(0,-6.9+sg*3.0,.12),f(1.9,-6.9+sg*3.0,.12)]; n=way(q)
+        for t in ((T[0],T[1],T[2]),(T[0],T[2],T[3])): t=t if np.cross(t[1]-t[0],t[2]-t[0])@n>0 else (t[0],t[2],t[1]); hull.tris(list(t),[n]*3,mat='glow')
+        for u,v in (((0,-6.9),(-2.0,-6.9+sg*3.15)),((0,-6.9),(2.0,-6.9+sg*3.15)),((-2.05,-6.9+sg*3.15),(0,-6.9+sg*3.35)),((2.05,-6.9+sg*3.15),(0,-6.9+sg*3.35))): bar(hull,f(*u,.2),f(*v,.2),.3,.4,layer=6,tint=PS,up=n)
+        for w_ in (-.65,.65): bar(hull,f(w_*.35,-6.9+sg*1.0,.2),f(w_*1.6,-6.9+sg*3.1,.2),.09,.14,layer=2,up=n)
+    turn(hull,f(0,-6.9,.1),way(q),[(0,0),(.55,0),(.55,.25),(.3,.4),(0,.6)],seg=10,layer=6,tint=SV)
 for y in (-3.0,-11.1): turn(hull,(0,y,0),(0,1,0),[(BR_-.2,-.25),(BR_+.32,-.12),(BR_+.32,.12),(BR_-.2,.25)],seg=60,layer=6,tint=SV)
 P,N=rev([(10.0,2.30),(12.2,2.55),(15.42,2.55),(15.42,-2.35),(BR_+.42,-2.35),(BR_+.42,BY-.35),(3.7,BY-.35)],[6,2.2,2.2,2.7,2.4],60,last=0); lay(hull,'under',P,N)
 for s in (-1,1): wedge(hull,pol(10.5,2.6,60)+side(60)*s*2.3,pol(13.0,2.54,60)+side(60)*s*2.3,side(60)*s*1.4,.4)
@@ -173,7 +181,7 @@ for k,a in enumerate(SP_A):
     spike(crown,pol(23.5,Y0-.4,a+36),(0,-1,0),.45,5.0,seg=6)
 GA=(30,174)
 for a in GA:                                                                    # two gangways to the heart
-    b0,b1=pol(21.9,Y1+.12,a),pol(9.75,PY+.16,a); planks(crown,b0,b1,2.5,th=.24,board=1.2,tint=WD,beams=False); Rm=look(b1-b0)
+    b0,b1=pol(21.9,Y1+.12,a),pol(9.75,PY+.05,a); planks(crown,b0,b1,2.5,th=.24,board=1.2,tint=WD,beams=False); Rm=look(b1-b0)
     for s in (-1,1):
         bar(crown,b0+Rm@A([s*1.3,-.25,0]),b1+Rm@A([s*1.3,-.25,0]),.18,.46,layer=6,tint=SV); q=smooth([b0+Rm@A([s*1.35,.1,0]),b0*.75+b1*.25+Rm@A([s*1.35,1.5,0]),b0*.35+b1*.65+Rm@A([s*1.35,1.2,0]),b1+Rm@A([s*1.35,.2,0])],14); crown.tube(q,.08,seg=4,layer=6,tint=PS)
         for i in (3,6,9): rod(crown,q[i],A([q[i][0],27.0,q[i][2]]),.045,3)
@@ -217,9 +225,9 @@ for _ in range(40):
     m=(lo+hi)/2; lo,hi=(m,hi) if wind(m)[-1][0]>2*np.pi else (lo,m)
 Q=wind(lo); PH=A([(SR*math.sin(f),y,SZ-SR*math.cos(f)) for f,y in Q]); NH=A([(math.sin(f),0,-math.cos(f)) for f,y in Q]); print('   spire slope %.0f deg'%math.degrees(lo))
 P2,N2=bend([(PH[-1][0],y1,SZ-SR),(0,YT+.2,SZ-SR),(0,YT+.2,SZ+.6)],2.1,(0,0,-1)); P2[-1,1]-=.14
-P,N=join((P0,N0),(PH,NH),(P2,N2)); lay(hull,'spire',P,N)
+P,N=join((P0,N0),(PH,NH),(P2,N2)); lay(hull,'spire',P,N,ang=4.2)
 TZ=SZ+4.6                                                                       # the last floor of all
-hoop(hull,[(0,YT-6.5),(.5,YT-5.0),(1.6,YT-2.6),(4.6,YT-.9),(5.3,YT-.5),(5.35,YT-.22),(0,YT-.22)],seg=36,at=(0,0,TZ+.5),layer=0,tint=0,sharp=25); deck(hull,.02,5.4,YT,-150,150,board=1.2,off=(0,TZ+.5),solid=False); hull.box((0,YT-.2,SZ+.1),(6.0,.4,1.8),layer=5,tint=WD,bevel=.05); hull.cyl((0,YT-.3,TZ+.5),(0,YT,TZ+.5),5.4,seg=30,layer=2,bevel=.01)
+hoop(hull,[(0,YT-6.5),(.5,YT-5.0),(1.6,YT-2.6),(4.6,YT-.9),(5.3,YT-.5),(5.35,YT-.22),(0,YT-.22)],seg=36,at=(0,0,TZ+.5),layer=0,tint=0,sharp=25); deck(hull,.02,5.4,YT,-150,150,board=1.2,off=(0,TZ+.5),solid=False); hull.box((0,YT-.2,SZ+.1),(6.0,.4,1.8),layer=5,tint=WD,bevel=.05); hull.cyl((0,YT-.3,TZ+.5),(0,YT-.07,TZ+.5),5.4,seg=30,layer=2,bevel=.01); _solid_lathe(hull,A([0,YT-.3,TZ+.5]),look((0,1,0)),A([(5.4,0),(5.4,.29),(0,.29)],float),30)
 turn(hull,(0,YT-.3,TZ+.5),(0,1,0),[(5.2,-.2),(5.62,-.1),(5.62,.16),(5.2,.3)],seg=36,layer=6,tint=PS)
 for a in range(60,301,24): b=pol(5.2,YT,a)+A([0,0,TZ+.5]); h=4.0+ (6.0 if a==180 else 0)+ (2.2 if a%48==36 else 0); spike(hull,b,unit(way(a)*.16+A([0,1,0])),.26+.02*h,h,seg=6)
 rail(hull,[pol(5.15,YT,a)+A([0,0,TZ+.5]) for a in range(60,301,12)],layer=6,tint=SV,every=2.6)
@@ -283,7 +291,9 @@ foot_=Part('foot',seed=7)
 turn(foot_,(0,-3.2,0),(0,1,0),[(0,0),(1.3,0),(1.7,.3),(1.5,1.0),(1.0,2.0),(1.05,2.7),(1.7,3.1),(1.9,3.5),(1.3,4.0),(0,4.2)],seg=20,layer=3,tint=BL,solid=True); foot_.solid([y for a in range(0,360,30) for y in (pol(3.0,-3.0,a),pol(3.0,-3.0,a+30),A([0,-1.6,0]))]); turn(foot_,(0,-1.0,0),(0,1,0),[(1.0,-.2),(1.45,-.1),(1.45,.12),(1.0,.24)],seg=20,layer=6,tint=PS)
 for k in range(6):                                                              # six claws, set down like fingertips
     a=k*60+30; w=way(a); q=smooth([w*.9+A([0,-.6,0]),w*2.6+A([0,.5,0]),w*4.1+A([0,-.7,0]),w*4.75+A([0,-3.2,0])],12); sweep(foot_,q,np.repeat(side(a)[None],12,0),np.stack([np.linspace(.36,.10,12),np.linspace(.62,.12,12)],1),seg=7,layer=0,tint=0); foot_.tube(q+A([0,.0,0])+A([unit(np.cross(side(a),t_))*-.0 for t_ in np.gradient(q,axis=0)])+A([0,.42,0])*np.linspace(1,.2,12)[:,None],.09,seg=4,layer=6,tint=PS)
-parts=[hull,crown,*veils,coxa('coxa',seed=3,tint=0,disc=2.7),thigh,shin,foot_,tongue('tongue',seed=9,tint=1)]
+cx=coxa('coxa',seed=3,tint=0,disc=2.7)
+for s in (-1,1): turn(cx,(s*3.9,0,0),(s,0,0),[(0,0),(2.75,0),(2.8,.12),(2.5,.24),(1.9,.2),(1.4,.45),(1.35,.7),(.7,.85),(.55,1.1),(0,1.2)],seg=24,layer=6,tint=SV); turn(cx,(s*4.95,0,0),(s,0,0),[(0,0),(.42,.1),(.36,.32),(0,.42)],seg=10,mat='glow')
+parts=[hull,crown,*veils,cx,thigh,shin,foot_,tongue('tongue',seed=9,tint=1)]
 RATE=.11
 SP=dict(crown=dict(p=[0,0,0],axis=[0,1,0],rate=RATE),veil_l=dict(p=[0,46.,38.],axis=[1,0,0],amp=.030,freq=.55),veil_r=dict(p=[0,46.,38.],axis=[1,0,0],amp=.030,freq=.55,off=.8))
 sk=lambda r,a: pol(r,19.0+(r-3.7)/14.6*2.5,a).tolist()
@@ -299,5 +309,5 @@ for k,v in ROUTES.items():
     if v[0]=='catch': ROUTES[k]=ROUTES['catch']+v[1:]
 if __name__=='__main__':
     finish(OUT,parts,dict(thigh=42,shin=50,ankle=3.2,r=2.4,curl=5.0,hips=HIPS,outs=[[math.sin(math.radians(a)),-math.cos(math.radians(a))] for a in LEGS],spin=SP,routes=ROUTES,
-        paints=['18233f','26375f','9fb0c8','101728','4d6394','7387a6','0d121e','dbe6f4'],lamps='9fdcff',moss=.0,clean=.8,
+        paints=['20305a','2f4573','a6b6cd','1b2745','4d6394','7387a6','0d121e','dbe6f4'],lamps='9fdcff',moss=.0,clean=.8,
         walk=dict(stand=66,rest=23,reach=30,rest_reach=41,stride=21,swing=.30,lift=10,speed=5.0,splay=1.0,offs=[0,.333,.667])))

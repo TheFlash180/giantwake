@@ -1,0 +1,200 @@
+class_name Giant
+extends Node3D
+## A walking giant: finds its feet, bends its legs, and carries whatever stands on it.
+
+signal stepped(at: Vector3, leg: int)
+
+class Leg:
+	var hip: Vector3            # on the hull
+	var side: float
+	var parts: Array            # coxa, thigh, shin, foot: each [solid, magnet]
+	var at: Vector3             # where the ankle is
+	var from: Vector3
+	var to: Vector3
+	var phase := 0.0
+	var off := 0.0
+	var up := false
+	var n := Vector3.UP
+	var lean := Vector3.UP
+	var home_z := 0.0
+
+var id := ""
+var data := {}
+var marks := {}
+var hull: MovingPart
+var hull_parts: Array = []
+var legs: Array[Leg] = []
+var glows: Array[ShaderMaterial] = []
+var mags: Array[ShaderMaterial] = []
+var hull_mat: ShaderMaterial
+var paints := [Color("3f5560"), Color("a4512b"), Color("6b5a3f"), Color("8a6a35"), Color("77756c"), Color("c8a04a"), Color("2f3a3a"), Color("d8d2c0")]
+# the way it walks
+var route: PackedVector3Array = []
+var route_len := 0.0
+var s := 0.0                    # metres along its road
+var speed := 0.0
+var top_speed := 5.5
+var stride := 20.0              # metres one leg covers in a step
+var swing := .36
+var lift := 8.0
+var stand := 40.0               # hip height, awake
+var rest := 13.0                # and asleep
+var reach := 20.0
+var rest_reach := 33.0
+var rise := 0.0                 # 0 asleep, 1 standing
+var cycle := 0.0
+var pos := Vector3.ZERO
+var yaw := 0.0
+var tilt := Basis.IDENTITY
+var sway := 0.0
+var thigh := 30.0
+var shin := 38.0
+var ankle := 3.2
+var clock := 0.0
+var quiet := true               # no footfalls while it is being set up
+
+func _init(name_: String) -> void:
+	id = name_; name = name_.capitalize(); process_physics_priority = 0
+
+func _ready() -> void:
+	add_to_group("giant"); _build()
+
+func _build() -> void:
+	var base := "res://assets/models/" + id
+	data = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
+	var blob := FileAccess.get_file_as_bytes(base + ".solid").to_float32_array()
+	var scene: Node = load(base + ".glb").instantiate(); var meshes := {}
+	for m in scene.find_children("*", "MeshInstance3D", true, false): meshes[String(m.name)] = m.mesh
+	scene.queue_free()
+	var x: Dictionary = data.extra; thigh = x.thigh; shin = x.shin; ankle = x.ankle
+	hull_mat = ShaderMaterial.new(); hull_mat.shader = load("res://shaders/hull.gdshader")
+	hull_mat.set_shader_parameter("tex_a", load("res://assets/tex/hull_a.webp")); hull_mat.set_shader_parameter("tex_n", load("res://assets/tex/hull_n.webp"))
+	set_paints(paints)
+	var shapes := {}
+	for k in data.parts:
+		var d: Dictionary = data.parts[k]; shapes[k] = {}
+		for t in ["col", "mag"]:
+			if d.has(t):
+				var f := blob.slice(int(d[t][0]), int(d[t][0]) + int(d[t][1])); var v := PackedVector3Array(); v.resize(f.size() / 3)
+				for i in v.size(): v[i] = Vector3(f[i * 3], f[i * 3 + 1], f[i * 3 + 2])
+				var sh := ConcavePolygonShape3D.new(); sh.set_faces(v); shapes[k][t] = sh
+		for mk in d.marks: marks[mk] = d.marks[mk]
+	hull_parts = _part("hull", meshes, shapes); hull = hull_parts[0]
+	var hips: Array = x.hips
+	for i in hips.size():
+		var l := Leg.new(); l.hip = Vector3(hips[i][0], hips[i][1], hips[i][2]); l.side = signf(l.hip.x); l.home_z = l.hip.z
+		for k in ["coxa", "thigh", "shin", "foot"]: l.parts.append(_part(k, meshes, shapes))
+		legs.append(l)
+
+func set_paints(p: Array) -> void:
+	paints = p; var a := PackedColorArray(); for c in p: a.append(c)
+	hull_mat.set_shader_parameter("paints", a)
+
+func _part(k: String, meshes: Dictionary, shapes: Dictionary) -> Array:
+	var out := []
+	for t in ["col", "mag"]:
+		var b := MovingPart.new(); b.giant = self; b.name = k + "_" + t
+		if t == "mag": b.collision_layer = 1 | 4
+		if shapes[k].has(t): var c := CollisionShape3D.new(); c.shape = shapes[k][t]; b.add_child(c)
+		add_child(b, true); out.append(b)
+	var mi := MeshInstance3D.new(); mi.mesh = meshes[k]; mi.lod_bias = 2.0
+	for i in mi.mesh.get_surface_count():
+		var nm: String = mi.mesh.surface_get_material(i).resource_name if mi.mesh.surface_get_material(i) else "hull"
+		if nm == "hull": mi.set_surface_override_material(i, hull_mat)
+		else:
+			var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % nm); mi.set_surface_override_material(i, m); (mags if nm == "mag" else glows).append(m)
+	out[0].add_child(mi); out[0].set_meta("mesh", mi)
+	return out
+
+func _move(p: Array, t: Transform3D) -> void:
+	p[0].move_to(t); p[1].move_to(t)
+
+func mark(k: String) -> Transform3D:
+	var m: Dictionary = marks[k]; var f := Vector3(m.f[0], m.f[1], m.f[2]); var u := Vector3(m.u[0], m.u[1], m.u[2])
+	return hull.now * Transform3D(Basis.looking_at(f, u), Vector3(m.p[0], m.p[1], m.p[2]))
+
+# --- the road it walks ----------------------------------------------------------------
+func set_route(r: Array) -> void:
+	for p in r: route.append(Vector3(p[0], p[1], p[2]))
+	route_len = 0.0
+	for i in route.size(): route_len += route[i].distance_to(route[(i + 1) % route.size()])
+	step_len = route_len / route.size()
+var step_len := 8.0
+
+func on_route(d: float) -> Vector3:
+	var f := fposmod(d, route_len) / step_len; var i := int(f) % route.size(); return route[i].lerp(route[(i + 1) % route.size()], f - int(f))
+
+func place(d: float) -> void:
+	s = d; quiet = true; pos = on_route(s); var a := on_route(s + 12.0) - on_route(s - 12.0); yaw = atan2(-a.x, -a.z)
+	for i in legs.size():
+		var l := legs[i]; l.at = _home(l, 0.0); l.from = l.at; l.to = l.at; l.up = false
+	_pose(1.0 / 60.0); _pose(1.0 / 60.0); quiet = false
+
+func _ground(p: Vector3) -> Vector3: p.y = Game.world.height(p.x, p.z) + ankle - .25; return p
+
+func _home(l: Leg, ahead: float) -> Vector3:
+	var d := s + ahead; var c := on_route(d) if ahead != 0.0 else pos
+	var y := yaw
+	if ahead != 0.0: var a := on_route(d + 12.0) - on_route(d - 12.0); y = atan2(-a.x, -a.z)
+	return _ground(c + Basis(Vector3.UP, y) * Vector3(l.hip.x + l.side * lerpf(rest_reach, reach, rise), 0, l.home_z * lerpf(1.18, 1.0, rise)))
+
+func _physics_process(dt: float) -> void:
+	clock += dt; s += speed * dt
+	var stance_len := stride * (1.0 - swing) / 1.0
+	var rate := maxf(speed / stride, .0)
+	if stepping_free > 0.0: rate = maxf(rate, stepping_free)
+	cycle += rate * dt
+	pos = on_route(s); var a := on_route(s + 12.0) - on_route(s - 12.0); yaw = lerp_angle(yaw, atan2(-a.x, -a.z), 1.0 - exp(-1.5 * dt))
+	for i in legs.size():
+		var l := legs[i]; var ph := fposmod(cycle + l.off, 1.0)
+		if ph < swing and rate > 0.0:
+			if not l.up: l.up = true; l.from = l.at
+			var k := ph / swing; var left := (swing - ph) / maxf(rate, .001)
+			l.to = _home(l, speed * (left + (1.0 - swing) / maxf(rate, .001) * .5) if speed > .1 else 0.0)
+			var e := k * k * (3.0 - 2.0 * k); var p := l.from.lerp(l.to, e)
+			p.y += sin(pow(k, .85) * PI) * lift * clampf(l.from.distance_to(l.to) / 8.0, .35, 1.0); l.at = p
+		elif l.up:
+			l.up = false; l.at = _ground(l.at); l.n = Game.world.normal(l.at.x, l.at.z)
+			if not quiet: stepped.emit(l.at - Vector3.UP * ankle, i)
+	_pose(dt)
+var stepping_free := 0.0
+
+func _pose(dt: float) -> void:
+	# the back rides on the feet
+	var h := 0.0; var fr := 0.0; var bk := 0.0; var lf := 0.0; var rt := 0.0; var nf := 0; var nb := 0
+	for l in legs:
+		var y := l.at.y - ankle if not l.up else lerpf(l.from.y, l.to.y, .5) - ankle
+		h += y
+		if l.home_z < -1.0: fr += y; nf += 1
+		elif l.home_z > 1.0: bk += y; nb += 1
+		if l.side < 0.0: lf += y
+		else: rt += y
+	h /= legs.size(); var half := legs.size() * .5
+	var pitch := clampf((fr / maxf(nf, 1) - bk / maxf(nb, 1)) / 60.0 * .6, -.10, .10); var roll := clampf((rt / half - lf / half) / 60.0 * .5, -.08, .08)
+	var bob := sin(cycle * TAU * 2.0) * .55 * clampf(speed / top_speed, 0, 1); var breathe := sin(clock * .55) * .10
+	sway = sin(cycle * TAU) * .022 * clampf(speed / top_speed, 0, 1)
+	var tb := Basis(Vector3.RIGHT, pitch + sin(cycle * TAU * 2.0 + .8) * .006 * clampf(speed, 0, 1)) * Basis(Vector3.BACK, roll + sway)
+	tilt = tilt.slerp(tb, 1.0 - exp(-1.6 * dt)) if not quiet else tb
+	var want := h + lerpf(rest, stand, rise) + bob + breathe
+	hy = lerpf(hy, want, 1.0 - exp(-2.2 * dt)) if not quiet else want
+	var t := Transform3D(Basis(Vector3.UP, yaw) * tilt, Vector3(pos.x, hy, pos.z)) * shudder
+	_move(hull_parts, t)
+	for l in legs: _leg(l, t)
+var hy := 0.0
+var shudder := Transform3D.IDENTITY
+
+func _leg(l: Leg, t: Transform3D) -> void:
+	var hip := t * l.hip; var up := t.basis.y; var d := l.at - hip; var out := d - up * d.dot(up)
+	if out.length() < 1.0: out = t.basis.x * l.side
+	out = out.normalized(); var x := up.cross(-out).normalized()
+	_move(l.parts[0], Transform3D(Basis(x, up, -out), hip))
+	var len := clampf(d.length(), absf(shin - thigh) + 1.0, (shin + thigh) * .995); d = d.normalized()
+	var ca := clampf((thigh * thigh + len * len - shin * shin) / (2.0 * thigh * len), -1.0, 1.0)
+	var y := (-d).cross(x).normalized()                      # the road side, square to the straight line
+	var b := (d * ca + y * sqrt(1.0 - ca * ca)).normalized(); var knee := hip + b * thigh
+	_move(l.parts[1], Transform3D(Basis(x, (-b).cross(x).normalized(), -b), hip))
+	var b2 := (hip + d * len - knee).normalized()
+	_move(l.parts[2], Transform3D(Basis(x, (-b2).cross(x).normalized(), -b2), knee))
+	var n := l.n if not l.up else Vector3.UP; l.lean = l.lean.lerp(n, .12).normalized()
+	var fz := out - l.lean * out.dot(l.lean)
+	_move(l.parts[3], Transform3D(Basis.looking_at(fz.normalized(), l.lean), l.at))

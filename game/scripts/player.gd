@@ -1,0 +1,397 @@
+class_name Player
+extends CharacterBody3D
+## Burr. Two legs or a wheel. All speeds are measured against whatever Burr stands on (`ride`),
+## so a walking giant feels as steady as the ground.
+
+signal landed(speed: float)
+signal kicked
+signal hopped(air: bool)
+signal recalled
+signal shifted(wheel: bool)
+
+const R := .55                 # the wheel
+const RUN := 9.5
+const RUN_ACC := 62.0
+const JUMP := 10.6
+const HOP := 9.6
+const GRAV := 25.0
+const FALL_MAX := 42.0
+const WHEEL_TOP := 27.0
+const WHEEL_ACC := 17.0
+const MAG_TOP := 25.0
+const KICK := 13.0
+const L_SOLID := 1
+const L_MAG := 4
+
+var ctl: Controls
+var cam: CamRig
+var up := Vector3.UP
+var wheel := false
+var mag := false
+var grounded := false
+var ride: MovingPart = null
+var vel := Vector3.ZERO        # against `ride`
+var face := Vector3.FORWARD    # where Burr looks
+var coyote := 0.0
+var buffer := 0.0
+var hops := 1
+var charge := 1.0              # what a kick costs
+var charge_max := 1.0
+var kick_t := 0.0
+var gliding := false
+var can_glide := false
+var can_tether := false
+var rope: Node3D = null
+var rope_len := 0.0
+var aim: Node3D = null         # the anchor a tether would take now
+var perch := Transform3D.IDENTITY  # where a fall brings you back, in the space of perch_on
+var perch_on: MovingPart = null
+var frozen := false
+var air_t := 0.0
+var spin := 0.0                # how far the wheel has turned
+var lost_mag := 0.0
+var ground_n := Vector3.UP
+var last_normal := Vector3.UP
+var run_shape: CollisionShape3D
+var wheel_shape: CollisionShape3D
+var wind_lift := 0.0
+var jump_held := false
+var steer_lean := 0.0
+var safe_t := 0.0
+
+func _init() -> void:
+	collision_layer = 8; collision_mask = L_SOLID
+	platform_floor_layers = 0; platform_wall_layers = 0
+	floor_snap_length = 0.0; floor_max_angle = deg_to_rad(52); safe_margin = .02; max_slides = 5
+	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+	process_physics_priority = 10   # after the giants have moved
+	run_shape = CollisionShape3D.new(); var c := CapsuleShape3D.new(); c.radius = .42; c.height = 1.36; run_shape.shape = c; run_shape.position.y = .13; add_child(run_shape)
+	wheel_shape = CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = R - .03; wheel_shape.shape = s; wheel_shape.disabled = true; add_child(wheel_shape)
+
+func _ready() -> void: Game.player = self
+
+func put(p: Vector3, look := Vector3.ZERO, on: MovingPart = null) -> void:
+	global_position = p; vel = Vector3.ZERO; ride = on; up = Vector3.UP; mag = false; grounded = false; rope = null; air_t = 0.0; safe_t = 0.0
+	if look.length() > .1: face = look.normalized()
+	_basis(); reset_physics_interpolation()
+	if cam: cam.snap()
+
+func set_perch(t: Transform3D, on: MovingPart) -> void:
+	perch_on = on; perch = (on.now.affine_inverse() * t) if on else t
+
+func go_perch() -> void:
+	var t := (perch_on.now * perch) if perch_on else perch
+	put(t.origin + Vector3.UP * 1.0, -t.basis.z, perch_on); recalled.emit()
+
+func world_vel() -> Vector3: return vel + (ride.speed_at(global_position, get_physics_process_delta_time()) if ride else Vector3.ZERO)
+
+func _swap(to: MovingPart, dt: float) -> void:
+	if to == ride: return
+	if ride and to and ride.giant == to.giant and not grounded: pass
+	vel = world_vel(); ride = to
+	if to: vel -= to.speed_at(global_position, dt)
+
+func _ray(a: Vector3, b: Vector3, mask := L_SOLID) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(a, b, mask, [get_rid()]); q.hit_back_faces = false
+	return get_world_3d().direct_space_state.intersect_ray(q)
+
+func _physics_process(dt: float) -> void:
+	if frozen: _carry(); return
+	var mv := ctl.move(); var wish := _wish(mv)
+	var want_wheel := ctl.strength("roll") > .25
+	if want_wheel != wheel: _shift(want_wheel)
+	buffer = .15 if ctl.hit("jump") else maxf(0.0, buffer - dt)
+	jump_held = ctl.held("jump")
+	kick_t = maxf(0.0, kick_t - dt)
+	charge = minf(charge_max, charge + dt * (.55 if grounded else .16))
+	if ctl.hit("recall"): go_perch(); return
+	if ctl.hit("kick") and charge >= .98: _kick(wish)
+	_tether(dt)
+	if rope: pass
+	elif wheel and (mag or lost_mag > 0.0 or _near_mag()): _mag_move(wish, dt)
+	elif wheel: _wheel_move(wish, dt)
+	else: _run_move(wish, dt)
+	_carry()
+	var h := global_position.y
+	if h < Game.world.height(global_position.x, global_position.z) - 6.0: put(Vector3(global_position.x, Game.world.height(global_position.x, global_position.z) + 1.5, global_position.z), face)
+	_basis()
+
+func _carry() -> void:
+	if not ride: return
+	if not is_instance_valid(ride): ride = null; return
+	var b := ride.carry.basis.orthonormalized()
+	global_position = ride.carry * global_position
+	vel = b * vel; face = b * face; up = (b * up).normalized()
+	if not mag: up = Vector3.UP
+	if cam: cam.carried(b)
+
+func _wish(mv: Vector2) -> Vector3:
+	if mv.length() < .01: return Vector3.ZERO
+	var f := -cam.view.z; var r := cam.view.x
+	f = (f - up * f.dot(up)); r = (r - up * r.dot(up))
+	if f.length() < .05: f = cam.view.y - up * cam.view.y.dot(up)
+	return (f.normalized() * -mv.y + r.normalized() * mv.x).limit_length(1.0)
+
+func _shift(w: bool) -> void:
+	wheel = w
+	run_shape.disabled = w; wheel_shape.disabled = not w
+	if w and grounded: pass
+	elif not w:
+		mag = false; up = Vector3.UP
+		# room for the legs
+		var hit := _ray(global_position, global_position - Vector3.UP * .75)
+		if hit: global_position = hit.position + Vector3.UP * .58
+	shifted.emit(w)
+
+func _kick(wish: Vector3) -> void:
+	charge = 0.0; kick_t = .42
+	var d := wish if wish.length() > .2 else face
+	d = (d - up * d.dot(up)).normalized()
+	var along := maxf(0.0, vel.dot(d)); var v := vel.dot(up)
+	vel = d * minf(along + KICK, 52.0) + up * maxf(v, 2.5 if not grounded else 0.0)
+	face = d; kicked.emit()
+	ctl.rumble(.5, .7, .16)
+
+# --- on two legs --------------------------------------------------------------
+func _run_move(wish: Vector3, dt: float) -> void:
+	up = Vector3.UP
+	var flat := Vector3(vel.x, 0, vel.z); var top := RUN
+	if grounded:
+		if flat.length() > top + .5: flat = flat.move_toward(wish * top, 26.0 * dt)
+		else: flat = flat.move_toward(wish * top, RUN_ACC * dt)
+	else:
+		var keep := maxf(flat.length(), top)
+		flat += wish * (30.0 if gliding else 34.0) * dt
+		if flat.length() > keep: flat = flat.normalized() * keep
+		if wish.length() < .1: flat = flat.move_toward(Vector3.ZERO, 5.0 * dt)
+	var vy := vel.y
+	gliding = can_glide and not grounded and jump_held and air_t > .28 and vy < 1.0
+	var g := GRAV * (1.0 if (jump_held and vy > 0.0) or vy < 0.0 else 1.9)
+	if absf(vy) < 1.6 and jump_held: g *= .6
+	if gliding: vy = move_toward(vy, -2.1 + wind_lift, 46.0 * dt); hops = 0 if hops == 0 else hops
+	else: vy = maxf(vy - g * dt, -FALL_MAX)
+	if grounded and vy < 0.0: vy = -2.0
+	vel = Vector3(flat.x, vy, flat.z)
+	_jumps(dt)
+	if wish.length() > .1 and flat.length() > .6: face = face.slerp(flat.normalized(), 1.0 - exp(-14.0 * dt)).normalized() if face.dot(flat.normalized()) > -.98 else flat.normalized()
+	_slide(dt, .5)
+
+func _jumps(_dt: float) -> void:
+	if buffer <= 0.0: return
+	if grounded or coyote > 0.0:
+		vel += up * (JUMP - minf(0.0, vel.dot(up)) - maxf(0.0, vel.dot(up)) * .6); buffer = 0.0; coyote = 0.0; grounded = false; mag = false; lost_mag = 0.0; hopped.emit(false); air_t = 0.0
+	elif hops > 0:
+		hops -= 1; vel.y = maxf(vel.y, 0.0) * .3 + HOP; buffer = 0.0; hopped.emit(true); air_t = 0.0
+
+func _slide(dt: float, snap: float) -> void:
+	var was := grounded; var fall := -vel.dot(Vector3.UP)
+	up_direction = Vector3.UP
+	floor_snap_length = snap if was and vel.y <= .5 else 0.0
+	velocity = vel; move_and_slide(); var after := velocity
+	grounded = is_on_floor()
+	if grounded:
+		ground_n = get_floor_normal(); last_normal = ground_n
+		_stand_on(dt)
+		vel = after if ride == null else vel
+		if ride: vel = Vector3(after.x, after.y, after.z)
+		coyote = .12; hops = 1; air_t = 0.0; gliding = false
+		if not was: landed.emit(fall); if fall > 14.0: ctl.rumble(.3, clampf(fall / 40.0, 0, 1), .15)
+	else:
+		vel = after; coyote = maxf(0.0, coyote - dt); air_t += dt
+		_air_ride(dt)
+
+func _stand_on(dt: float) -> void:
+	var on: MovingPart = null
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i).get_collider()
+		if c is MovingPart: on = c
+	if on == null:
+		var hit := _ray(global_position, global_position - Vector3.UP * 1.4)
+		if hit and hit.collider is MovingPart: on = hit.collider
+	if on != ride: velocity = velocity; _swap(on, dt); velocity = vel
+
+func _air_ride(dt: float) -> void:
+	# in the air close to a giant you keep moving with it; far away you do not
+	if ride and global_position.distance_to(ride.now.origin) > 55.0: _swap(null, dt)
+
+# --- as a wheel, on ordinary ground ---------------------------------------------
+func _wheel_move(wish: Vector3, dt: float) -> void:
+	up = Vector3.UP; gliding = false
+	var n := ground_n if grounded else Vector3.UP
+	if grounded:
+		var v := vel - n * vel.dot(n); var sp := v.length()
+		var dir := v / sp if sp > .5 else face
+		var w := wish - n * wish.dot(n)
+		v += (Vector3.DOWN - n * Vector3.DOWN.dot(n)) * GRAV * .8 * dt    # hills pull
+		if w.length() > .1:
+			var wd := w.normalized(); var dot := dir.dot(wd)
+			if sp < 3.0 or dot > -.55:
+				# steer: turn the speed, sharper when slow
+				var rate := lerpf(4.6, 1.75, clampf(sp / 32.0, 0, 1))
+				var ang := dir.signed_angle_to(wd, n); var turn := clampf(ang, -rate * dt, rate * dt)
+				v = v.rotated(n, turn); dir = dir.rotated(n, turn)
+				steer_lean = lerpf(steer_lean, clampf(ang * 1.4, -1, 1) * clampf(sp / 16.0, 0, 1), 1.0 - exp(-7.0 * dt))
+				if sp < WHEEL_TOP: v += dir * WHEEL_ACC * w.length() * (1.0 - .55 * sp / WHEEL_TOP) * dt
+			else: v = v.move_toward(Vector3.ZERO, 34.0 * dt)
+		else: steer_lean = lerpf(steer_lean, 0.0, 1.0 - exp(-7.0 * dt))
+		sp = v.length()
+		var drag := .25 + (sp - WHEEL_TOP) * .16 if sp > WHEEL_TOP else (.35 if w.length() > .1 else 2.2)
+		v = v.move_toward(Vector3.ZERO, drag * dt)
+		vel = v
+		if v.length() > .6: face = v.normalized()
+	else:
+		var flat := Vector3(vel.x, 0, vel.z); var sp2 := flat.length()
+		flat += wish * 15.0 * dt
+		if flat.length() > maxf(sp2, 14.0): flat = flat.normalized() * maxf(sp2, 14.0)
+		vel = Vector3(flat.x, maxf(vel.y - GRAV * dt, -FALL_MAX * 1.2), flat.z)
+		if flat.length() > .6: face = flat.normalized()
+		steer_lean = lerpf(steer_lean, 0.0, 1.0 - exp(-5.0 * dt))
+	_jumps(dt)
+	# move, keeping the speed over crests and through dips
+	var was := grounded; var into := vel; var fall := -vel.y
+	var left := vel * dt; grounded = false; var got := false
+	for i in 4:
+		var c := move_and_collide(left, false, .02, true)
+		if not c: break
+		var cn := c.get_normal(); left = c.get_remainder()
+		if cn.dot(Vector3.UP) > .55:
+			got = true; ground_n = cn
+			var s := vel.length(); var flatv := vel - cn * vel.dot(cn)
+			if was: flatv = flatv.normalized() * lerpf(flatv.length(), s, .9) if flatv.length() > .1 else flatv
+			vel = flatv
+			var cc := c.get_collider(); _swap(cc if cc is MovingPart else null, dt)
+		else:
+			var hit := -vel.dot(cn); vel -= cn * vel.dot(cn) * 1.25
+			if hit > 9.0: ctl.rumble(.4, .8, .18); landed.emit(hit)
+		left = left - cn * left.dot(cn)
+	if not got and was and vel.dot(ground_n) < 2.0:
+		# stay down over small bumps, let real jumps fly
+		var reach := R + .12 + clampf(vel.length() * dt * .55, 0, .35)
+		var h := _ray(global_position, global_position - ground_n * reach)
+		if h and h.normal.dot(Vector3.UP) > .55 and h.normal.dot(ground_n) > .9:
+			global_position = h.position + h.normal * R; ground_n = h.normal; got = true
+			var s2 := vel.length(); vel = (vel - h.normal * vel.dot(h.normal)).normalized() * s2
+	if got:
+		grounded = true; coyote = .12; hops = 1; air_t = 0.0
+		if not was and into.length() > 1.0: landed.emit(fall)
+	else: coyote = maxf(0.0, coyote - dt); air_t += dt; _air_ride(dt)
+	spin += vel.length() * dt / R
+
+# --- as a wheel, on a magnet road ------------------------------------------------
+func _near_mag() -> Dictionary:
+	if vel.dot(up) > 6.0 and air_t < .2 and not grounded: return {}
+	var reach := R + (.35 if grounded else .85)
+	var f := vel.normalized() if vel.length() > 1.0 else face
+	for d in [-up, f, (f - up).normalized(), up, f.cross(up), up.cross(f)]:
+		var h := _ray(global_position, global_position + d * reach, L_MAG)
+		if h and vel.dot(h.normal) < 3.0: return h
+	return {}
+
+func _mag_move(wish: Vector3, dt: float) -> void:
+	gliding = false
+	if not mag:
+		var h := _near_mag()
+		if not h: lost_mag = 0.0; _wheel_move(wish, dt); return
+		mag = true; _swap(h.collider, dt)
+		var s := vel.length(); var hard := -vel.dot(h.normal); up = h.normal
+		vel = vel - up * vel.dot(up); vel = vel.normalized() * lerpf(vel.length(), s, .6) if vel.length() > .2 else vel
+		landed.emit(hard); ctl.rumble(.25, .35, .08); global_position = h.position + up * R
+	var sp := vel.length(); var dir := vel / sp if sp > .5 else (face - up * face.dot(up)).normalized()
+	var w := wish - up * wish.dot(up)
+	if w.length() > .1:
+		var wd := w.normalized(); var rate := lerpf(5.2, 2.3, clampf(sp / 30.0, 0, 1))
+		if sp < 3.0 or dir.dot(wd) > -.6:
+			var ang := dir.signed_angle_to(wd, up); var turn := clampf(ang, -rate * dt, rate * dt)
+			vel = vel.rotated(up, turn); dir = dir.rotated(up, turn)
+			steer_lean = lerpf(steer_lean, clampf(ang * 1.2, -1, 1) * clampf(sp / 16.0, 0, 1), 1.0 - exp(-7.0 * dt))
+			if sp < MAG_TOP: vel += dir * 21.0 * w.length() * (1.0 - .5 * sp / MAG_TOP) * dt
+		else: vel = vel.move_toward(Vector3.ZERO, 38.0 * dt)
+	else: vel = vel.move_toward(Vector3.ZERO, 6.0 * dt); steer_lean = lerpf(steer_lean, 0.0, 1.0 - exp(-7.0 * dt))
+	vel += (Vector3.DOWN - up * Vector3.DOWN.dot(up)) * GRAV * .22 * dt
+	if vel.length() > MAG_TOP: vel = vel.move_toward(vel.normalized() * MAG_TOP, (4.0 + (vel.length() - MAG_TOP) * .5) * dt)
+	if buffer > 0.0:
+		buffer = 0.0; hopped.emit(false); mag = false; grounded = false; air_t = 0.0; hops = 1
+		vel += up * 9.0; global_position += up * .15; up = Vector3.UP; return
+	# small steps, so a tight drum is followed exactly
+	var steps := clampi(int(ceil(vel.length() * dt / .16)), 1, 8); var held := true
+	for i in steps:
+		var m := vel * dt / steps; var f := m.normalized() if m.length() > .0001 else dir
+		# something solid in the way?
+		var ahead := _ray(global_position, global_position + f * (R + m.length()), L_SOLID)
+		if ahead and ahead.normal.dot(up) < .5:
+			if ahead.collider.collision_layer & L_MAG and _is_mag(ahead): _lean_to(ahead); continue
+			vel -= ahead.normal * vel.dot(ahead.normal) * 1.2; landed.emit(6.0); m = Vector3.ZERO
+		global_position += m
+		var h := _ray(global_position + up * .15, global_position - up * (R + .55), L_MAG)
+		if not h: h = _ray(global_position + f * .1, global_position + (f * .35 - up).normalized() * (R + .8), L_MAG)
+		if not h: h = _ray(global_position - up * (R + .25) + f * .1, global_position - up * (R + .25) - f * 1.1, L_MAG)   # over an edge
+		if not h: held = false; break
+		_lean_to(h)
+		if h.collider != ride: _swap(h.collider, dt)
+	spin += vel.length() * dt / R
+	if held:
+		grounded = true; ground_n = up; coyote = .1; hops = 1; air_t = 0.0
+	else:
+		mag = false; grounded = false; coyote = .12; air_t = 0.0
+		if up.y < .2: hops = 1
+		up = Vector3.UP
+	if vel.length() > .6: face = vel.normalized()
+
+func _is_mag(h: Dictionary) -> bool:
+	var q := _ray(h.position + h.normal * .2, h.position - h.normal * .2, L_MAG); return not q.is_empty()
+
+func _lean_to(h: Dictionary) -> void:
+	var n: Vector3 = h.normal
+	if n.dot(up) < .9999:
+		var ax := up.cross(n)
+		if ax.length() > .0001: vel = vel.rotated(ax.normalized(), up.angle_to(n))
+	up = n; vel -= up * vel.dot(up)
+	global_position = h.position + up * R
+
+# --- the tether --------------------------------------------------------------------
+func _tether(dt: float) -> void:
+	if not can_tether: aim = null; return
+	aim = null if rope else _find_anchor()
+	var hold := ctl.strength("tether") > .3
+	if rope == null:
+		if hold and aim and not _was_hold:
+			rope = aim; rope_len = global_position.distance_to(rope.global_position); mag = false; up = Vector3.UP; ctl.rumble(.3, .1, .08)
+			grounded = false
+	_was_hold = hold
+	if rope == null: return
+	var part := _part_of(rope)
+	if part != ride: _swap(part, dt)
+	var a: Vector3 = (part.seen * part.now.affine_inverse() * rope.global_position) if part else rope.global_position
+	if not hold or global_position.distance_to(a) < 1.6:
+		rope = null; vel += Vector3.UP * 4.5; hops = 1; air_t = 0.0; return
+	rope_len = maxf(1.2, rope_len - 15.0 * dt)
+	vel.y -= GRAV * .75 * dt
+	vel += _wish(ctl.move()) * 16.0 * dt
+	var to := a - global_position; var d := to.length(); var n := to / d
+	if d > rope_len:
+		var out := -vel.dot(n); if out > -14.0: vel += n * (out + minf((d - rope_len) / dt * .35 + 8.0, 22.0))
+	vel = vel.limit_length(34.0)
+	velocity = vel; up_direction = Vector3.UP; floor_snap_length = 0.0; move_and_slide(); vel = velocity; grounded = false; air_t += dt
+	var fl := Vector3(vel.x, 0, vel.z); if fl.length() > 1.0: face = fl.normalized()
+var _was_hold := false
+
+func _part_of(n: Node) -> MovingPart:
+	while n: if n is MovingPart: return n
+	else: n = n.get_parent()
+	return null
+
+func _find_anchor() -> Node3D:
+	var best: Node3D = null; var bs := .55; var e := cam.eye(); var f := -cam.view.z
+	for a: Node3D in get_tree().get_nodes_in_group("anchor"):
+		var d := a.global_position - global_position; var l := d.length()
+		if l > 34.0 or l < 3.0: continue
+		var s := f.dot((a.global_position - e).normalized()) - l * .004
+		if s > bs:
+			var h := _ray(global_position + Vector3.UP * .4, a.global_position - d.normalized() * .8)
+			if not h: bs = s; best = a
+	return best
+
+func _basis() -> void:
+	var f := face - up * face.dot(up)
+	if f.length() < .01: f = up.cross(Vector3.RIGHT)
+	global_basis = Basis.looking_at(f.normalized(), up)

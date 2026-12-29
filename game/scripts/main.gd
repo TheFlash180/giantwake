@@ -7,19 +7,31 @@ func _ready() -> void:
 	w.set_mood(World.MOODS[Game.opt("mood", "still")])
 	for k in ["grow", "wet", "wind", "snow"]:
 		if Game.has(k): RenderingServer.global_shader_parameter_set("g_" + k, float(Game.opt(k)))
+	_giants()
 	if Game.has("bake"): _bake()
 	elif Game.has("shot"): _shot()
 
 func _shot() -> void:
-	var c := Camera3D.new(); add_child(c); c.far = 6000; c.fov = 62
+	# --shot=file.json : a list of pictures, all taken in one run
+	var list: Array = JSON.parse_string(FileAccess.get_file_as_string(Game.opt("shot")))
+	var c := Camera3D.new(); add_child(c); c.far = 7000; c.fov = 62
 	c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var v := Game.opt("cam", "-40,3,760,0,10,0").split_floats(",")
-	var g: float = Game.world.height(v[0], v[2])
-	c.look_at_from_position(Vector3(v[0], g + v[1], v[2]), Vector3(v[3], v[4], v[5]))
-	c.current = true
-	for i in int(Game.opt("frames", "6")): await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(Game.opt("shot"))
+	for q: Dictionary in list:
+		Game.world.set_mood(World.MOODS[q.get("mood", "fair")])
+		for k in ["grow", "wet", "wind", "snow"]: RenderingServer.global_shader_parameter_set("g_" + k, float(q.get(k, {"grow": 1.0, "wind": .4}.get(k, 0.0))))
+		if q.has("on"):
+			var g: Giant = giants[q.on]; g.rise = float(q.get("rise", 1)); g.place(float(q.get("s", 260)))
+		c.current = true
+		for i in int(q.get("wait", 0)): await get_tree().physics_frame
+		var v := String(q.cam).split_floats(","); c.fov = float(q.get("fov", 62))
+		if q.has("on"):   # the numbers are measured from a giant
+			var t: Transform3D = giants[q.on].hull.now
+			c.look_at_from_position(t * Vector3(v[0], v[1], v[2]), t * Vector3(v[3], v[4], v[5]))
+			c.position.y = maxf(c.position.y, Game.world.height(c.position.x, c.position.z) + 1.5)
+		else: c.look_at_from_position(Vector3(v[0], Game.world.height(v[0], v[2]) + v[1], v[2]), Vector3(v[3], v[4], v[5]))
+		for i in int(q.get("frames", 5)): await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(q.out)
 	get_tree().quit()
 
 func _bake() -> void:
@@ -37,3 +49,11 @@ func _bake() -> void:
 	for i in 6: await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png(Game.opt("bake")); get_tree().quit()
+
+func _giants() -> void:
+	var g := Giant.new("marrow"); add_child(g)
+	for i in g.legs.size(): g.legs[i].off = [0.0, .5, .5, 0.0, 0.0, .5][i] + (i / 2) * .04
+	g.set_route(Game.world.routes.marrow)
+	g.rise = float(Game.opt("rise", "0")); g.speed = 5.5 * float(Game.opt("walk", "0")); g.place(float(Game.opt("s", "260")))
+	giants["marrow"] = g; print("marrow at ", g.pos)
+var giants := {}

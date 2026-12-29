@@ -1,0 +1,91 @@
+class_name CamRig
+extends Node3D
+## The camera. Looks where you ask, swings in behind a fast wheel by itself, and leans with the magnet roads.
+
+var p: Player
+var ctl: Controls
+var cam: Camera3D
+var yaw := 0.0
+var pitch := -.22
+var frame := Basis.IDENTITY     # its idea of "up"
+var view := Basis.IDENTITY      # for steering
+var dist := 5.2
+var shake := 0.0
+var idle := 9.0                 # since the player last turned it
+var sens := 1.0
+var invert := false
+var auto := 1.0
+var kick := 0.0
+var target := Vector3.ZERO
+var held: Callable              # a cutscene may take the camera
+var clock := 0.0
+var fov := 68.0
+var shake_scale := 1.0
+
+func _init(player: Player, controls: Controls) -> void: p = player; ctl = controls; player.cam = self
+
+func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	cam = Camera3D.new(); cam.far = 7000; cam.near = .08; cam.fov = fov; add_child(cam); cam.current = true
+	p.landed.connect(func(s): if s > 9.0: shake = maxf(shake, clampf((s - 9.0) / 60.0, 0, .3)))
+	p.kicked.connect(func(): kick = 1.0)
+	snap()
+
+func eye() -> Vector3: return cam.global_position
+
+func snap() -> void:
+	frame = Basis.IDENTITY; yaw = atan2(-p.face.x, -p.face.z); pitch = -.2; target = p.global_position + Vector3.UP * .5; _view()
+
+func carried(b: Basis) -> void: frame = (b * frame).orthonormalized()
+
+func _view() -> void: view = frame * Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
+
+func _process(dt: float) -> void:
+	clock += dt
+	if held.is_valid(): held.call(cam, dt); return
+	var m := ctl.take_mouse() * .0022 * sens; var l := ctl.look(); l = l * l.length()
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: m = Vector2.ZERO
+	var iy := -1.0 if invert else 1.0
+	yaw -= m.x + l.x * 3.1 * sens * dt; pitch -= (m.y + l.y * 2.3 * sens * dt) * iy
+	idle = 0.0 if m.length() > .0004 or l.length() > .02 else idle + dt
+	# lean the whole frame towards the surface while on a magnet road
+	var uw := p.up if p.mag else Vector3.UP
+	var fu := frame.y
+	if fu.dot(uw) < .99999:
+		var ax := fu.cross(uw); if ax.length() < .001: ax = view.x
+		var q := Quaternion(ax.normalized(), fu.angle_to(uw) * (1.0 - exp(-(5.5 if p.mag else 3.2) * dt)))
+		frame = Basis(q) * frame
+	frame = frame.orthonormalized()
+	var sp := p.vel.length()
+	if p.wheel and sp > 5.0 and idle > .35:
+		var f := frame.inverse() * p.face; var ty := atan2(-f.x, -f.z)
+		var k := auto * (1.0 - exp(-clampf(sp / 9.0, .4, 2.6) * clampf((idle - .35) * 1.5, 0, 1) * dt))
+		var diff := wrapf(ty - yaw, -PI, PI)
+		if absf(diff) < 2.6: yaw += diff * k
+		var tp := clampf(asin(clampf(f.y, -1, 1)) * .55 - .16, -.9, .5); pitch = lerpf(pitch, tp, k * .7)
+	elif ctl.hit("recentre"): var f2 := frame.inverse() * p.face; yaw = atan2(-f2.x, -f2.z); pitch = -.2
+	pitch = clampf(pitch, -1.35, 1.1); _view()
+	var pos := p.get_global_transform_interpolated().origin
+	var want := pos + frame.y * (.62 if p.wheel else .8)
+	# sideways instantly, up and down softly, so hops don't rattle the picture
+	var dv := want - target; var vert := frame.y * dv.dot(frame.y)
+	target += dv - vert + vert * (1.0 - exp(-(16.0 if absf(vert.length()) > 1.6 or p.mag else 9.0) * dt))
+	var dwant := (6.4 if p.wheel else 5.4) + clampf(sp - 10.0, 0, 26) * .06
+	dist = lerpf(dist, dwant, 1.0 - exp(-3.0 * dt))
+	var back := view.z; var side := view.x * .35
+	var ss := p.get_world_3d().direct_space_state
+	var q2 := PhysicsShapeQueryParameters3D.new(); var sh := SphereShape3D.new(); sh.radius = .22; q2.shape = sh; q2.transform = Transform3D(Basis.IDENTITY, target); q2.motion = back * dist + side; q2.collision_mask = 1; q2.exclude = [p.get_rid()]
+	var hitk := ss.cast_motion(q2); var safe: float = hitk[0] if hitk.size() else 1.0
+	_near = minf(lerpf(_near, safe, 1.0 - exp(-4.0 * dt)), safe)
+	shake = maxf(0.0, shake - dt * .9); kick = maxf(0.0, kick - dt * 2.4)
+	var s := shake * shake * 6.0 * shake_scale
+	var off := (view.x * sin(clock * 47.0) + view.y * sin(clock * 59.0 + 1.0)) * s * .22
+	cam.global_transform = Transform3D(view * Basis(Vector3.FORWARD, p.steer_lean * -.05 * (1.0 if p.wheel else 0.0) + sin(clock * 41.0) * s * .03), target + (back * dist + side) * _near + off)
+	var gf := Game.world.height(cam.global_position.x, cam.global_position.z) + .35
+	if cam.global_position.y < gf: cam.global_position.y = gf
+	cam.fov = lerpf(cam.fov, fov + clampf(sp - 9.0, 0, 30) * .62 + kick * 7.0, 1.0 - exp(-6.0 * dt))
+var _near := 1.0
+
+func rumble_from(at: Vector3, power: float) -> void:
+	var d := cam.global_position.distance_to(at); var k := power / (1.0 + d * d * .0012)
+	shake = minf(.75, maxf(shake, k)); ctl.rumble(k * .5, k, .22)

@@ -1,11 +1,21 @@
 #!/bin/bash
-# several pictures at once, three at a time, then one contact sheet: tools/shots.sh sheet "name|cam|options" ...
-cd "$(dirname "$0")/.."; s=$1; shift; names=()
-for a in "$@"; do IFS='|' read -r n c o <<<"$a"; names+=("$n"); while [ "$(jobs -rp | wc -l)" -ge 3 ]; do sleep .3; done; tools/shot.sh "$n" "$c" $o & done; wait
-python3 - "$s" "${names[@]}" <<'P'
-import sys
+# tools/shots.sh sheet "name|cam|key=value ..." ...   -> shots/name.png and shots/sheet.jpg. All in one run of the game.
+cd "$(dirname "$0")/.."; tools/check.sh || exit 1; mkdir -p shots
+python3 - "$@" <<'P'
+import sys,json,os
+o=[]
+for a in sys.argv[2:]:
+    n,c,*k=a.split('|'); d=dict(x.split('=',1) for x in (k[0].split() if k else [])); f=os.path.abspath(f'shots/{n}.png')
+    if os.path.exists(f): os.remove(f)
+    o.append(dict(d,cam=c,out=f))
+json.dump(o,open('/tmp/shots.json','w'))
+P
+timeout ${T:-110} xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --audio-driver Dummy --resolution ${RES:-960x540} --windowed -- --shot=/tmp/shots.json ${ARGS} 2>&1 | grep -vE '^(Godot|Vulkan|$)|leaked|at: |godot-cpu-note' | head -${LINES_MAX:-20}
+python3 - "$@" <<'P'
+import sys,os
 from PIL import Image
-n=sys.argv[2:]; im=[Image.open(f'shots/{x}.png').convert('RGB').resize((960,540)) for x in n]; w=2 if len(im)>1 else 1
+im=[Image.open(f).convert('RGB').resize((960,540)) for f in (f'shots/{x.split("|")[0]}.png' for x in sys.argv[2:]) if os.path.exists(f)]; w=2 if len(im)>1 else 1
+if not im: sys.exit('no pictures')
 a=Image.new('RGB',(960*w,540*((len(im)+w-1)//w)))
 for i,p in enumerate(im): a.paste(p,(i%w*960,i//w*540))
 a.save(f'shots/{sys.argv[1]}.jpg',quality=88)

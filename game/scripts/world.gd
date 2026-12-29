@@ -35,7 +35,7 @@ func _load_maps() -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "world.json"))
 	n = int(d.size); step = d.step; water_y = d.water
 	start = Vector2(d.start[0], d.start[1])
-	for k in d.routes: routes[k] = d.routes[k]
+	for k in d.routes: routes[k] = d.routes[k].pts
 	var img: Image = load(DIR + "height.png")
 	img.convert(Image.FORMAT_RGB8)
 	var raw := img.get_data()

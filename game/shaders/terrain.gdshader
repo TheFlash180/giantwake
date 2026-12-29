@@ -6,14 +6,14 @@ uniform sampler2D control_map : filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray tex_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray tex_n : filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 wp;
-float ht(vec2 p) { return textureLod(height_map, map_uv(p), 0.0).r; }
+float ht(vec2 p) { return textureLod(height_map, map_mir(p), 0.0).r; }
 void vertex() {
 	float cell = exp2(VERTEX.y);
 	vec2 g = VERTEX.xz;
 	vec2 c = floor(g_cam.xz / (cell * 2.0) + .5) * cell * 2.0;
 	vec2 p = c + g * cell;
 	vec2 d = abs(p - g_cam.xz) / cell;
-	float m = clamp((max(d.x, d.y) - 42.0) / 17.0, 0.0, 1.0);
+	float m = clamp((max(d.x, d.y) - 68.0) / 22.0, 0.0, 1.0);
 	p -= mod(g, 2.0) * cell * m;
 	wp = vec3(p.x, ht(p), p.y);
 	VERTEX = (VIEW_MATRIX * vec4(wp, 1.0)).xyz;
@@ -34,7 +34,7 @@ void fragment() {
 	vec2 p = wp.xz;
 	float e = 2.0;
 	vec3 N = normalize(vec3(ht(p - vec2(e, 0)) - ht(p + vec2(e, 0)), 2.0 * e, ht(p - vec2(0, e)) - ht(p + vec2(0, e))));
-	vec4 ctl = texture(control_map, map_uv(p));
+	vec4 ctl = texture(control_map, map_mir(p));
 	float dist = length(wp - g_cam);
 	float far = smoothstep(60.0, 420.0, dist);
 	float mac = fbm2(p * .035), mac2 = fbm2(p * .006 + 9.0);
@@ -46,7 +46,7 @@ void fragment() {
 	S s2 = rd(q.yx / 23.0, 0.0, dx.yx / 23.0, dy.yx / 23.0);
 	s.c = turfc * (dot(mix(s.c, s2.c, .35 + far * .5), vec3(.4, .5, .1)) / .062) * .74;
 	s.r = .95;
-	if (ctl.b > .02) { S t = rd(q / 4.0, 2.0, dx / 4.0, dy / 4.0); t.c *= mix(vec3(1.0, .86, .62), vec3(.75, 1.0, .6), green_at(p)) * .9; over(s, t, ctl.b); }
+	if (ctl.b > .02) { S t = rd(q / 4.0, 2.0, dx / 4.0, dy / 4.0); t.c *= mix(vec3(1.0, .86, .62), vec3(.75, 1.0, .6), green_at(p)) * 1.45; over(s, t, ctl.b); }
 	float up = N.y;
 	float edge = (mac - .5) * .16;
 	float mossy = smoothstep(.90, .82, up + edge);

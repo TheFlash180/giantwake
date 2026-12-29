@@ -136,17 +136,23 @@ func _sweep(pts: Array, r: float, ring: bool) -> void:
 			for dx in range(-c, c + 1): for dz in range(-c, c + 1): if (dx * dx + dz * dz) * 64.0 <= r * r: open_ground[clampi(int(p.x / 8.0) + 200 + dx, 0, 399) + 400 * clampi(int(p.y / 8.0) + 200 + dz, 0, 399)] = 1
 func is_open(x: float, z: float) -> bool: return open_ground[clampi(int(x / 8.0) + 200, 0, 399) + 400 * clampi(int(z / 8.0) + 200, 0, 399)] == 1
 
+var leaf := PackedByteArray()
+## how thick the wood is over a place, 0 to 1
+func canopy(x: float, z: float) -> float: return minf(leaf[clampi(int(x / 8.0) + 200, 0, 399) + 400 * clampi(int(z / 8.0) + 200, 0, 399)] / 6.0, 1.0) if leaf.size() else 0.0
+
 func _trees() -> void:
 	_clear()
 	var lods := [tree_meshes(0), tree_meshes(1)]
 	if ResourceLoader.exists("res://assets/tex/firfar_a.png"): lods.append(tree_meshes(2))
+	var gl := FastNoiseLite.new(); gl.seed = 5; gl.frequency = .016; gl.fractal_octaves = 2; leaf.resize(160000)
 	var cells := {}; var sp := 7.6; var cnt := int(3000.0 / sp); var total := 0
 	for j in cnt:
 		for i in cnt:
 			var x := (i - cnt * .5 + rng.randf_range(-.46, .46)) * sp; var z := (j - cnt * .5 + rng.randf_range(-.46, .46)) * sp
 			var k := rng.randf(); var c := w.control(x, z)
 			var lone := .012 if c.r < .05 and c.a < .3 else 0.0
-			if k > c.b * .82 + lone: continue
+			var glade := smoothstep(-.42, .1, gl.get_noise_2d(x, z))      # the wood opens into glades here and there
+			if k > c.b * .70 * glade + lone: continue
 			var y := w.height(x, z)
 			if y < w.water_y + 3.0 or y > 330.0 or w.normal(x, z).y < .74 or is_open(x, z): continue
 			var s := rng.randf_range(.55, 1.2) * (1.0 if c.b > .5 else .8)
@@ -156,6 +162,8 @@ func _trees() -> void:
 			if not cells.has(key): cells[key] = [[], [], []]
 			cells[key][rng.randi() % 3].append(Transform3D(b, Vector3(x, y, z)))
 			tree_spots.append(Vector3(x, z, s)); total += 1
+			for ox in [-1, 0, 1]:
+				for oz in [-1, 0, 1]: leaf[clampi(int(x / 8.0) + 200 + ox, 0, 399) + 400 * clampi(int(z / 8.0) + 200 + oz, 0, 399)] += 1
 	var ranges := [[0.0, 75.0], [75.0, 210.0], [210.0, 0.0]] if lods.size() == 3 else [[0.0, 75.0], [75.0, 0.0]]
 	for key in cells:
 		for v in 3:

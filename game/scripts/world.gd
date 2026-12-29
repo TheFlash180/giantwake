@@ -94,7 +94,7 @@ func _make_terrain() -> void:
 		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = m
 		mi.custom_aabb = AABB(Vector3(-5000, -50, -5000), Vector3(10000, 1200, 10000))
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		if level > 3: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if level > 2: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 
 func _make_ground_body() -> void:
@@ -160,6 +160,9 @@ const MOODS := {
 	"night": {elev = 38.0, azim = 160.0, energy = .34, color = Color(.62, .76, 1.0), zenith = Color(.012, .022, .055), horizon = Color(.05, .085, .14), glow = Color(.12, .17, .27), lit = Color(.16, .21, .31), dark = Color(.03, .04, .07), cover = .36, fog = .0007, fogc = Color(.05, .085, .13), vol = .0012, stars = 1.0, aurora = 1.0, amb = 1.5, exp = 1.9, sat = 1.0, bright = 1.0},
 }
 var mood := {}
+var shade := 0.0                # how much roof or forest is over the camera: the eye opens up slowly
+var shade_n := 0
+var shade_to := 0.0
 
 func set_mood(m: Dictionary) -> void:
 	mood = m
@@ -171,7 +174,7 @@ func set_mood(m: Dictionary) -> void:
 		sky_mat.set_shader_parameter(k[0], m[k[1]])
 	env.fog_density = m.fog; env.fog_light_color = m.fogc; env.fog_sun_scatter = .12
 	env.volumetric_fog_density = m.vol; env.volumetric_fog_albedo = Color(.9, .92, .95)
-	env.ambient_light_energy = m.amb * 1.75; env.tonemap_exposure = m.exp; env.adjustment_saturation = m.sat
+	env.ambient_light_energy = m.amb * 1.75; env.tonemap_exposure = m.exp * (1.0 + shade * .75); env.adjustment_saturation = m.sat
 
 static func mix_mood(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	var r := {}
@@ -182,7 +185,15 @@ func _process(dt: float) -> void:
 	clock += dt
 	if water == null: return
 	var cam := get_viewport().get_camera_3d()
-	if cam: RenderingServer.global_shader_parameter_set("g_cam", cam.get_global_transform_interpolated().origin)
+	if cam:
+		RenderingServer.global_shader_parameter_set("g_cam", cam.get_global_transform_interpolated().origin)
+		if shade_n % 6 == 0:
+			var o := cam.global_position; var t := smoothstep(.15, .8, flora.canopy(o.x, o.z)) if flora and o.y < height(o.x, o.z) + 14.0 else 0.0
+			if t < .7 and is_inside_tree():
+				var q := PhysicsRayQueryParameters3D.create(o, o + Vector3(0, 26, 0), 3); if get_world_3d().direct_space_state.intersect_ray(q): t = .7
+			shade_to = t
+		shade_n += 1; shade = move_toward(shade, shade_to, dt * .55)
+		if not mood.is_empty(): env.tonemap_exposure = mood.exp * (1.0 + shade * .75)
 	sky_mat.set_shader_parameter("t", clock)
 	sky_mat.set_shader_parameter("drift", Vector2(.86, .5) * clock * .012)
 

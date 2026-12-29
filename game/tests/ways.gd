@@ -3,6 +3,9 @@ extends "res://tests/base.gd"
 ## tools/test.sh ways --giants=heron --giant=heron [--way=a] [--trace] [--s=900]
 func run() -> void:
 	p.can_tether = true; var g: Giant = m.giants[Game.opt("giant", "marrow")]
+	for l: Level in m.levels.values():      # the ways are about the roads: gates open, clamps gone
+		l._open(false)
+		for c in l.clamps: c.solid.queue_free(); c.hits = 3
 	for k in g.marks:
 		if String(k).begins_with("anchor"): var a := Marker3D.new(); a.add_to_group("anchor"); a.name = k; g.hull.add_child(a); a.transform = g.hull.now.affine_inverse() * g.mark(k)
 	for walking in [false, true]:

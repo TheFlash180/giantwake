@@ -85,7 +85,7 @@ def sos_of(spec):
 
 
 def eq(x, spec):
-    return signal.sosfilt(sos_of(spec), x, axis=-1) if spec else x
+    return signal.sosfilt(sos_of(spec), x + 1e-15, axis=-1) if spec else x      # the crumb keeps silence fast
 
 
 def ceq(x, spec):
@@ -365,7 +365,7 @@ def lufs(x):
     k = np.array([[1.53512485958697, -2.69169618940638, 1.19839281085285, 1, -1.69065929318241, 0.73248077421585],
                   [1.0, -2.0, 1.0, 1, -1.99004745483398, 0.99007225036621]])
     # coefficients are for 48 kHz: fine at 44.1 to within 0.1 dB
-    y = signal.sosfilt(k, x, axis=-1) ** 2
+    y = signal.sosfilt(k, x + 1e-15, axis=-1) ** 2
     c = np.concatenate([np.zeros((y.shape[0], 1)), np.cumsum(y, -1)], -1)
     b, h = int(.4 * SR), int(.1 * SR)
     if x.shape[-1] < b:

@@ -1,0 +1,202 @@
+{
+ "sfx": {
+  "bark": 6,
+  "clamp_break": 2,
+  "clang": 4,
+  "fold": 2,
+  "footfall": 4,
+  "gong": 2,
+  "hop": 3,
+  "hurt": 2,
+  "jump": 3,
+  "kick": 3,
+  "land": 3,
+  "land_hard": 2,
+  "mag_off": 1,
+  "mag_on": 2,
+  "medal": 1,
+  "mite_die": 3,
+  "mite_hit": 3,
+  "perch": 1,
+  "ready": 1,
+  "recall": 2,
+  "spark": 4,
+  "spark_all": 1,
+  "step_dirt": 5,
+  "step_metal": 5,
+  "step_wood": 5,
+  "tether_hit": 2,
+  "tether_off": 1,
+  "tether_out": 2,
+  "thunder": 3,
+  "ui_back": 1,
+  "ui_move": 2,
+  "ui_ok": 1,
+  "ui_open": 1,
+  "unfold": 2,
+  "wake": 1
+ },
+ "loop": {
+  "engine": 12.0,
+  "fire_heart": 8.0,
+  "forest": 30.0,
+  "glide": 8.0,
+  "night": 30.0,
+  "rain": 20.0,
+  "river": 16.0,
+  "roll_dirt": 4.0,
+  "roll_mag": 4.0,
+  "roll_metal": 4.0,
+  "steam": 6.0,
+  "tether_reel": 2.0,
+  "wind": 20.0,
+  "wind_high": 20.0
+ },
+ "voice": {
+  "heron": 3,
+  "marrow": 3,
+  "thresher": 3,
+  "wether": 3,
+  "widow": 3
+ },
+ "music": {
+  "valley_still": {
+   "len": 160.0,
+   "bpm": 60,
+   "loop": true,
+   "bar": 4.0
+  },
+  "valley_green": {
+   "len": 160.0,
+   "bpm": 60,
+   "loop": true,
+   "bar": 4.0
+  },
+  "menu": {
+   "len": 106.6667,
+   "bpm": 72,
+   "loop": true,
+   "bar": 3.333333
+  },
+  "night": {
+   "len": 120.0,
+   "bpm": 63,
+   "loop": true,
+   "bar": 2.857143
+  },
+  "marrow_a": {
+   "len": 114.2857,
+   "bpm": 84,
+   "loop": true,
+   "bar": 2.857143
+  },
+  "marrow_b": {
+   "len": 114.2857,
+   "bpm": 84,
+   "loop": true,
+   "bar": 2.857143
+  },
+  "thresher_a": {
+   "len": 105.6,
+   "bpm": 100,
+   "loop": true,
+   "bar": 2.4
+  },
+  "thresher_b": {
+   "len": 105.6,
+   "bpm": 100,
+   "loop": true,
+   "bar": 2.4
+  },
+  "heron_a": {
+   "len": 108.0,
+   "bpm": 120,
+   "loop": true,
+   "bar": 1.5
+  },
+  "heron_b": {
+   "len": 108.0,
+   "bpm": 120,
+   "loop": true,
+   "bar": 1.5
+  },
+  "wether_a": {
+   "len": 112.0,
+   "bpm": 60,
+   "loop": true,
+   "bar": 2.0
+  },
+  "wether_b": {
+   "len": 112.0,
+   "bpm": 60,
+   "loop": true,
+   "bar": 2.0
+  },
+  "widow_a": {
+   "len": 108.0,
+   "bpm": 80,
+   "loop": true,
+   "bar": 3.0
+  },
+  "widow_b": {
+   "len": 108.0,
+   "bpm": 80,
+   "loop": true,
+   "bar": 3.0
+  },
+  "chase": {
+   "len": 78.3673,
+   "bpm": 147,
+   "loop": true,
+   "bar": 1.632653
+  },
+  "round_a": {
+   "len": 128.0,
+   "bpm": 90,
+   "loop": true,
+   "bar": 2.666667
+  },
+  "round_b": {
+   "len": 128.0,
+   "bpm": 90,
+   "loop": true,
+   "bar": 2.666667
+  },
+  "end": {
+   "len": 169.0,
+   "bpm": 72,
+   "loop": false,
+   "bar": 3.333333
+  },
+  "wake_marrow": {
+   "len": 44.0,
+   "bpm": 80,
+   "loop": false,
+   "bar": 3.0
+  },
+  "wake_thresher": {
+   "len": 42.8,
+   "bpm": 100,
+   "loop": false,
+   "bar": 2.4
+  },
+  "wake_heron": {
+   "len": 43.0,
+   "bpm": 120,
+   "loop": false,
+   "bar": 1.5
+  },
+  "wake_wether": {
+   "len": 43.0,
+   "bpm": 60,
+   "loop": false,
+   "bar": 2.0
+  },
+  "wake_widow": {
+   "len": 44.0,
+   "bpm": 80,
+   "loop": false,
+   "bar": 3.0
+  }
+ }
+}

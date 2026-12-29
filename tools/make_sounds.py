@@ -673,14 +673,14 @@ def _(i, r):
     L = [5.0, 4.4, 5.2][i]
     line = [[(0, 73), (.5, 74), (1.5, 78), (2.6, 78), (3.1, 76), (5.0, 73.6)], [(0, 81), (1.0, 80.5), (1.6, 78), (2.6, 74), (4.4, 73)], [(0, 66), (1.2, 73), (1.5, 73), (2.4, 81), (3.6, 80.7), (5.2, 78)]][i]
     env_ = [(0, 0), (.9, .7), (L * .5, 1), (L * .75, .7), (L, 0)]
-    put(y, call([(a, midi_hz(b)) for a, b in line], env_, L, 110 + i, sing, 14, 1.0, 0, 17, .22, 2, 7, 0, .28, 5.2), 0, .5)
+    put(y, call([(a, midi_hz(b)) for a, b in line], env_, L, 110 + i, sing, 14, 1.0, 0, 17, .22, 2, 7, 0, .28, 5.2), 0, .62)
     put(y, call([(a, midi_hz(b - 12)) for a, b in line], env_, L, 120 + i, sing, 20, 1.1, 0, 17, .15, 2, 9, 0, .2, 4.8), .06 * SR, .32)
     # bowed glass underneath, tones a cold half-step rub apart
     for k, m in enumerate([(47, 54, 61, 62), (42, 54, 59, 61), (43, 54, 62, 66)][i]):
         f = midi_hz(m); t = T(L)
         x = glide_tone(np.full(len(t), f) * (1 + .002 * np.sin(2 * np.pi * (.6 + k * .23) * t)), lambda q, fk: {1: 1, 2: .35, 3: .22, 4: .12, 5: .08}.get(q, 0) * np.ones(len(fk)), 130 + k + 9 * i, 5, jitter=.4)
         e = interp(t, [(0, 0), (.8 + .3 * k, 1), (L * .7, .8), (L, 0)]) * (.7 + .3 * np.sin(2 * np.pi * (5 + k * .7) * t) * .5)
-        put(y, x * e, 0, .075 if k else .13)
+        put(y, x * e, 0, .075 if k else .08)
         put(y, eq(noise(len(t), 140 + k), f'bp{f * 4}:9') * e, 0, .03)
     for at, m in [(1.5, 90), (2.0, 97), (3.2, 93)]:
         put(y, modal(midi_hz(m), GLASS, 2.0, m, .002), at * SR, .02)

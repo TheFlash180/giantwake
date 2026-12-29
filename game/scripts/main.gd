@@ -12,7 +12,7 @@ var fx: Fx
 var weather: Weather
 var runs: Runs
 var valley: Valley
-var finale: Node = null
+var finale: Finale
 var photo_on := false
 var phase := "load"               # load, title, intro, play, end
 var levels := {}
@@ -40,7 +40,7 @@ func _ready() -> void:
 	for k in ["grow", "wet", "wind", "snow"]: if Game.has(k): RenderingServer.global_shader_parameter_set("g_" + k, float(Game.opt(k)))
 	await _giants(boot)
 	ctl = Controls.new(); add_child(ctl); pl = Player.new(); pl.ctl = ctl; add_child(pl); cam = CamRig.new(pl, ctl); add_child(cam); burr = Burr.new(pl); pl.add_child(burr); add_child(BurrSound.new(self))
-	hud = Hud.new(self); add_child(hud); menu = Menu.new(self); add_child(menu); runs = Runs.new(self); add_child(runs); valley = Valley.new(self); add_child(valley)
+	hud = Hud.new(self); add_child(hud); menu = Menu.new(self); add_child(menu); runs = Runs.new(self); add_child(runs); valley = Valley.new(self); add_child(valley); finale = Finale.new(self); add_child(finale)
 	for id in Game.ORDER:
 		if not giants.has(id): continue
 		var b: Array[Giant] = []; for g: Giant in giants.values(): if (g == giants[id] or g.leader == giants[id]) and not g in b: b.append(g)
@@ -132,6 +132,7 @@ func _process(dt: float) -> void:
 		if ctl.hit("map"): menu.open("map"); return
 		if ctl.hit("photo") and runs.on < 0: photo(true); return
 	Game.S.played += dt; Game.dirty = true; tune_t -= dt
+	if finale.on: return
 	if tune_t < 0.0: tune_t = 1.0; retune(); if int(Game.S.played) % 30 == 0: Game.save_game()
 	_teach()
 	for id in levels:
@@ -198,7 +199,7 @@ func touched_perch() -> void: hint("recall", 6.0)
 
 func after_wake(id: String) -> void:
 	apply_gifts(); var g: Array = Story.GIFT[id]; Sound.play("medal"); hud.title(g[0], "", 5.5, g[1]); retune(); Game.save_game(); cam.snap()
-	if id == "widow" and finale: finale.call_all()
+	if id == "widow": finale.call_all()
 
 func spark_total() -> int:
 	var n := valley.spots.size(); for l: Level in levels.values(): for g in l.bodies: for k: String in g.marks: if k.begins_with("spark_"): n += 1
@@ -247,9 +248,11 @@ func travel_spots() -> Array:
 	var out := []
 	for i in valley.stones.size(): var s: Dictionary = valley.stones[i]; if s.read: out.append({name = "Waystone %d" % (i + 1), at = s.at, stone = i})
 	for id in levels: if Game.is_awake(id): out.append({name = id.capitalize() + "'s heart", at = giants[id].pos, giant = id})
+	if finale.ready_to_go(): out.append({name = "The Round", at = Vector3(-60, 0, 180), round = true})
 	return out
 
 func travel(q: Dictionary) -> void:
+	if q.has("round"): finale.begin(); return
 	runs.stop(false); pl.frozen = true; await hud.fade(1.0, .35).finished
 	if q.has("stone"): var s: Dictionary = valley.stones[q.stone]; pl.put(s.at + s.f * 2.6 + Vector3.UP, -s.f)
 	else: var l: Level = levels[q.giant]; var t: Transform3D = l.world_at(l.gate.g, l.gate.t); pl.put(t.origin + t.basis.z * 3.5 + Vector3.UP, -t.basis.z, l.gate.g.hull); _was_on = true

@@ -77,14 +77,14 @@ func _make_terrain() -> void:
 	m.set_shader_parameter("tex_a", load("res://assets/tex/ground_a.webp"))
 	m.set_shader_parameter("tex_n", load("res://assets/tex/ground_n.webp"))
 	for level in 7:
-		var half := 64
+		var half := 96
 		var vs := PackedVector3Array(); var ids := PackedInt32Array()
 		var w := half * 2 + 1
 		for z in w: for x in w: vs.append(Vector3(x - half, level, z - half))
 		for z in w - 1:
 			for x in w - 1:
 				var gx := x - half; var gz := z - half
-				if level > 0 and gx >= -30 and gx < 30 and gz >= -30 and gz < 30: continue
+				if level > 0 and gx >= -46 and gx < 46 and gz >= -46 and gz < 46: continue
 				var i := z * w + x
 				if (gx + gz) % 2 == 0: ids.append_array([i, i + 1, i + w + 1, i, i + w + 1, i + w])
 				else: ids.append_array([i, i + 1, i + w, i + 1, i + w + 1, i + w])
@@ -94,7 +94,7 @@ func _make_terrain() -> void:
 		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = m
 		mi.custom_aabb = AABB(Vector3(-5000, -50, -5000), Vector3(10000, 1200, 10000))
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		if level > 4: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if level > 2: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 
 func _make_ground_body() -> void:
@@ -132,7 +132,7 @@ func _make_sky() -> void:
 	env.ambient_light_energy = 1.0
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.15
-	env.ssao_enabled = true; env.ssao_radius = 2.2; env.ssao_intensity = 2.0
+	env.ssao_enabled = true; env.ssao_radius = 2.2; env.ssao_intensity = 1.5
 	env.glow_enabled = true; env.glow_intensity = .55; env.glow_bloom = .04; env.glow_hdr_threshold = 1.1
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
@@ -154,12 +154,15 @@ func _make_sky() -> void:
 ## A mood is a handful of numbers; the world slides from one to the next.
 const MOODS := {
 	"still": {elev = 24.0, azim = 205.0, energy = 1.15, color = Color(1.0, .90, .78), zenith = Color(.33, .39, .44), horizon = Color(.60, .60, .57), glow = Color(.75, .62, .45), lit = Color(.80, .78, .74), dark = Color(.42, .43, .44), cover = .66, fog = .0009, fogc = Color(.50, .50, .475), vol = .0035, stars = 0.0, aurora = 0.0, amb = 1.0, exp = 1.15, sat = .82, bright = 1.0},
-	"rain": {elev = 30.0, azim = 215.0, energy = .55, color = Color(.82, .90, 1.0), zenith = Color(.20, .26, .33), horizon = Color(.45, .51, .56), glow = Color(.4, .45, .5), lit = Color(.55, .60, .66), dark = Color(.20, .23, .28), cover = .92, fog = .0013, fogc = Color(.22, .27, .32), vol = .005, stars = 0.0, aurora = 0.0, amb = 1.05, exp = 1.2, sat = .92, bright = 1.0},
+	"rain": {elev = 30.0, azim = 215.0, energy = .85, color = Color(.82, .90, 1.0), zenith = Color(.30, .37, .45), horizon = Color(.45, .51, .56), glow = Color(.4, .45, .5), lit = Color(.55, .60, .66), dark = Color(.20, .23, .28), cover = .92, fog = .0013, fogc = Color(.22, .27, .32), vol = .005, stars = 0.0, aurora = 0.0, amb = 1.35, exp = 1.45, sat = .92, bright = 1.0},
 	"fair": {elev = 34.0, azim = 222.0, energy = 1.9, color = Color(1.0, .94, .84), zenith = Color(.115, .26, .55), horizon = Color(.56, .69, .80), glow = Color(1.0, .8, .55), lit = Color(1.0, .97, .92), dark = Color(.44, .50, .60), cover = .54, fog = .00055, fogc = Color(.55, .67, .78), vol = .0007, stars = 0.0, aurora = 0.0, amb = 1.0, exp = 1.05, sat = 1.05, bright = 1.0},
 	"gold": {elev = 10.0, azim = 238.0, energy = 2.1, color = Color(1.0, .70, .40), zenith = Color(.17, .26, .46), horizon = Color(.95, .66, .42), glow = Color(1.0, .55, .22), lit = Color(1.0, .78, .55), dark = Color(.42, .36, .44), cover = .52, fog = .0005, fogc = Color(.74, .52, .40), vol = .0022, stars = .1, aurora = 0.0, amb = 1.0, exp = 1.1, sat = 1.06, bright = 1.0},
 	"night": {elev = 38.0, azim = 160.0, energy = .34, color = Color(.62, .76, 1.0), zenith = Color(.012, .022, .055), horizon = Color(.05, .085, .14), glow = Color(.12, .17, .27), lit = Color(.16, .21, .31), dark = Color(.03, .04, .07), cover = .36, fog = .0007, fogc = Color(.05, .085, .13), vol = .0012, stars = 1.0, aurora = 1.0, amb = 1.5, exp = 1.9, sat = 1.0, bright = 1.0},
 }
 var mood := {}
+var shade := 0.0                # how much roof or forest is over the camera: the eye opens up slowly
+var shade_n := 0
+var shade_to := 0.0
 
 func set_mood(m: Dictionary) -> void:
 	mood = m
@@ -171,7 +174,9 @@ func set_mood(m: Dictionary) -> void:
 		sky_mat.set_shader_parameter(k[0], m[k[1]])
 	env.fog_density = m.fog; env.fog_light_color = m.fogc; env.fog_sun_scatter = .12
 	env.volumetric_fog_density = m.vol; env.volumetric_fog_albedo = Color(.9, .92, .95)
-	env.ambient_light_energy = m.amb * 1.35; env.tonemap_exposure = m.exp; env.adjustment_saturation = m.sat
+	# shade is lit by the open sky and a little by the ground, straight from the mood, so it never lags behind or differs between computers
+	var hz: Color = m.horizon; var zn: Color = m.zenith; var am := hz.lerp(zn, .4); var gy := am.get_luminance(); am = am.lerp(Color(gy, gy, gy), .45).lerp(Color(m.color) * gy, .25)
+	env.ambient_light_color = am; env.ambient_light_sky_contribution = .3; env.ambient_light_energy = m.amb * 1.75; env.tonemap_exposure = m.exp * (1.0 + shade * .75); env.adjustment_saturation = m.sat
 
 static func mix_mood(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	var r := {}
@@ -182,7 +187,15 @@ func _process(dt: float) -> void:
 	clock += dt
 	if water == null: return
 	var cam := get_viewport().get_camera_3d()
-	if cam: RenderingServer.global_shader_parameter_set("g_cam", cam.get_global_transform_interpolated().origin)
+	if cam:
+		RenderingServer.global_shader_parameter_set("g_cam", cam.get_global_transform_interpolated().origin)
+		if shade_n % 6 == 0:
+			var o := cam.global_position; var t := smoothstep(.15, .8, flora.canopy(o.x, o.z)) if flora and o.y < height(o.x, o.z) + 14.0 else 0.0
+			if t < .7 and is_inside_tree():
+				var q := PhysicsRayQueryParameters3D.create(o, o + Vector3(0, 26, 0), 3); if get_world_3d().direct_space_state.intersect_ray(q): t = .7
+			shade_to = t
+		shade_n += 1; shade = move_toward(shade, shade_to, dt * .55)
+		if not mood.is_empty(): env.tonemap_exposure = mood.exp * (1.0 + shade * .75)
 	sky_mat.set_shader_parameter("t", clock)
 	sky_mat.set_shader_parameter("drift", Vector2(.86, .5) * clock * .012)
 

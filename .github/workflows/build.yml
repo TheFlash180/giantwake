@@ -1,0 +1,64 @@
+# Builds the installer, then installs and plays it on a real Windows machine. Runs only when asked (Actions, "Build", Run workflow).
+name: Build
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Also put it out as a release (yes or no)
+        default: "no"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get install -yqq nsis > /dev/null
+          B=https://github.com/godotengine/godot/releases/download/4.8-stable
+          curl -sSfL -o g.zip $B/Godot_v4.8-stable_linux.x86_64.zip; unzip -q g.zip; sudo mv Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
+          curl -sSfL -o t.tpz $B/Godot_v4.8-stable_export_templates.tpz
+          D=~/.local/share/godot/export_templates/4.8.stable; mkdir -p $D; unzip -qj t.tpz templates/windows_release_x86_64.exe templates/windows_release_x86_64_console.exe templates/linux_release.x86_64 templates/version.txt -d $D; rm g.zip t.tpz
+      - run: tools/build.sh
+      - run: tar -C build/linux -czf build/Giantwake-linux.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with: { name: setup, path: build/Giantwake-Setup.exe, compression-level: 0, retention-days: 5 }
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: build/Giantwake-linux.tar.gz, compression-level: 0, retention-days: 5 }
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: setup }
+      - name: Install, play, uninstall
+        shell: pwsh
+        run: |
+          Start-Process .\Giantwake-Setup.exe -ArgumentList '/S' -Wait
+          $d = "$env:LOCALAPPDATA\Programs\Giantwake"; Get-ChildItem $d | Format-Table Name, Length
+          foreach ($s in "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Giantwake.lnk", "$([Environment]::GetFolderPath('Desktop'))\Giantwake.lnk") { "shortcut $s $(Test-Path $s)" }
+          New-Item -ItemType Directory proof | Out-Null
+          $p = Start-Process "$d\Giantwake.exe" -ArgumentList '--audio-driver','Dummy','--',"--proof=$PWD\proof" -PassThru
+          if (-not $p.WaitForExit(900000)) { "still running after 15 minutes"; $p.Kill() }
+          "exit $($p.ExitCode)"; Get-Content proof\proof.txt -ErrorAction SilentlyContinue
+          Get-ChildItem "$env:APPDATA" -Recurse -Filter godot*.log -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName proof\; Get-Content $_.FullName | Select-Object -First 60 }
+          Start-Process "$d\Uninstall.exe" -ArgumentList '/S' -Wait; Start-Sleep 5; "left after uninstall: $(Test-Path "$d\Giantwake.exe")"
+          if (-not (Test-Path proof\proof.txt)) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: proof, path: proof, retention-days: 5 }
+  release:
+    needs: windows
+    if: inputs.release == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(grep -oP 'config/version="\K[^"]+' game/project.godot)
+          gh release create "v$V" out/Giantwake-Setup.exe out/Giantwake-linux.tar.gz --title "Giantwake $V" --notes-file packaging/release-notes.md --target "$GITHUB_SHA"

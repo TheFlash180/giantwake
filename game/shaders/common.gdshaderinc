@@ -9,7 +9,15 @@ global uniform vec4 g_foot;
 const float MAP = 4098.0; // 2049 samples, 2 m apart
 const float HALF = 2049.0;
 vec2 map_uv(vec2 p) { return (p + HALF) / MAP; }
+// past the edge of the map the mountains go on as a mirror of themselves
+vec2 map_mir(vec2 p) { vec2 u = map_uv(p); return 1.0 - abs(1.0 - mod(u, 2.0)); }
 float hash12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+// leaves between the camera and Burr, or right before the lens, thin out (0 gone, 1 there)
+float veil(vec3 p, vec2 px) {
+	vec3 a = g_cam, b = g_player.xyz; vec3 ab = b - a; float k = clamp(dot(p - a, ab) / max(dot(ab, ab), .01), 0.0, 1.0);
+	float d = distance(p, a + ab * k); float f = min(smoothstep(.7, 2.3, d), smoothstep(1.2, 4.0, distance(p, a)));
+	return step(hash12(floor(px)), f * 1.001);
+}
 float noise2(vec2 p) {
 	vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y);

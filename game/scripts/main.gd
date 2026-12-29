@@ -27,7 +27,7 @@ var held_t := 0.0
 
 const BODIES := {  # one body, or several in a line: [model, metres behind the first]
 	"marrow": [["marrow", 0.0]],
-	"thresher": [["thresher_head", 0.0], ["thresher_mid", 30.0], ["thresher_mid", 60.0], ["thresher_tail", 90.0]],
+	"thresher": [["thresher_head", 0.0], ["thresher_mid", 34.0], ["thresher_mid", 68.0], ["thresher_tail", 102.0]],
 	"heron": [["heron", 0.0]], "wether": [["wether", 0.0]], "widow": [["widow", 0.0]],
 }
 
@@ -54,6 +54,7 @@ func _ready() -> void:
 	if Game.has("bake"): boot.queue_free(); _bake(); return
 	if Game.has("shot"): boot.queue_free(); phase = "play"; hud.visible = Game.has("hud"); _shot(); return
 	title(); boot.go()
+	if Game.has("proof"): add_child(load("res://scripts/proof.gd").new(self))
 	if Game.has("film"): boot.queue_free(); hud.black.visible = false; add_child(load("res://tests/film.gd").new())
 
 func ground(x: float, z: float, up := 0.0) -> Vector3: return Vector3(x, Game.world.height(x, z) + up, z)

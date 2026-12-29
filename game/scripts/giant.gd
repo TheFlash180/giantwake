@@ -83,7 +83,7 @@ func _build() -> void:
 	scene.queue_free()
 	hull_mat = ShaderMaterial.new(); hull_mat.shader = load("res://shaders/hull.gdshader")
 	hull_mat.set_shader_parameter("tex_a", load("res://assets/tex/hull_a.webp")); hull_mat.set_shader_parameter("tex_n", load("res://assets/tex/hull_n.webp"))
-	set_paints(paints)
+	set_paints(paints); for k in x.get("look", {}): hull_mat.set_shader_parameter(k, x.look[k])   # clean, moss
 	var shapes := {}
 	for k in data.parts:
 		var d: Dictionary = data.parts[k]; shapes[k] = {}

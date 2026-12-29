@@ -9,6 +9,7 @@ uniform float baking = 0.0;
 varying float shade;
 varying vec3 tint;
 varying float up;
+varying vec3 wp;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	float k = clamp((VERTEX.y - o.y) / height, 0.0, 1.2);
@@ -16,23 +17,24 @@ void vertex() {
 	float ph = hash12(o.xz) * 6.28;
 	VERTEX += w * k * k * 1.1 + vec3(sin(TIME * 1.1 + ph), 0.0, cos(TIME * .9 + ph)) * k * k * .10 * g_wind;
 	VERTEX.y += sin(TIME * 3.1 + VERTEX.x * 1.7 + VERTEX.z * 1.3) * .05 * g_wind * COLOR.g;
-	shade = COLOR.r; up = NORMAL.y;
+	wp = VERTEX; shade = COLOR.r; up = NORMAL.y;
 	float r = hash12(o.xz * 1.7), g = green_at(o.xz);
 	vec3 dead = mix(vec3(1.35, .95, .72), vec3(1.05, .92, .80), r), live = mix(vec3(.62, .82, .50), vec3(.95, 1.0, .62), r);
 	tint = mix(dead, live, g) * mix(.75, 1.1, hash12(o.xz * 5.1));
 }
 void fragment() {
 	vec4 a = texture(card_a, UV);
-	ALBEDO = a.rgb * tint * mix(.35, 1.0, shade);
+	ALBEDO = a.rgb * tint * mix(.5, 1.0, shade);
 	if (baking > .5) ALBEDO = a.rgb * mix(.35, 1.0, shade);
 	// needles are thin: without this they fade away with distance
 	float lod = textureQueryLod(card_a, UV).x;
 	ALPHA = a.a * (1.0 + max(lod, 0.0) * mix(.45, .28, flat_card)); ALPHA_SCISSOR_THRESHOLD = .4;
+	if (!IN_SHADOW_PASS && baking < .5) ALPHA *= veil(wp, FRAGCOORD.xy);
 	vec3 n = texture(card_n, UV).xyz * 2.0 - 1.0;
 	NORMAL = normalize(normalize(FRONT_FACING ? NORMAL : -NORMAL) + (vec3(n.x, n.y, 0.0)) * .55);
-	float sn = smoothstep(.2, .75, g_snow) * smoothstep(-.1, .5, up) * smoothstep(.3, .6, fbm2(UV * 23.0) + .25 * shade);
-	ALBEDO = mix(ALBEDO, vec3(.72, .77, .84), sn * .85);
+	float sn = smoothstep(.2, .75, g_snow) * smoothstep(105.0, 165.0, wp.y + hash12(floor(wp.xz * .1)) * 25.0) * smoothstep(-.1, .5, up) * smoothstep(.3, .6, fbm2(UV * 23.0) + .25 * shade);
+	ALBEDO = mix(ALBEDO, vec3(.60, .66, .74), sn * .8);
 	ROUGHNESS = .82; SPECULAR = .2;
-	AO = mix(.3, 1.0, shade); AO_LIGHT_AFFECT = .35;
+	AO = mix(.55, 1.0, shade); AO_LIGHT_AFFECT = .35;
 	BACKLIGHT = ALBEDO * .55 * shade;
 }

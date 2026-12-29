@@ -44,6 +44,10 @@ func bind() -> void:
 		if not InputMap.has_action(q[0]): InputMap.add_action(q[0], .14); _axis(q[0], q[1], q[2]); _key(q[0], q[3])
 	for q in [["tab_l", JOY_BUTTON_LEFT_SHOULDER, KEY_Q], ["tab_r", JOY_BUTTON_RIGHT_SHOULDER, KEY_E]]:
 		if not InputMap.has_action(q[0]): InputMap.add_action(q[0]); _key(q[0], q[2]); var j := InputEventJoypadButton.new(); j.button_index = q[1]; j.device = -1; InputMap.action_add_event(q[0], j)
+	# the engine itself gives menus no A or B
+	for q in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var j := InputEventJoypadButton.new(); j.button_index = q[1]; j.device = -1
+		if not InputMap.action_has_event(q[0], j): InputMap.action_add_event(q[0], j)
 	device_changed.emit()
 
 func _key(a: String, k: int) -> void:

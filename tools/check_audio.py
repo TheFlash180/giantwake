@@ -65,5 +65,14 @@ def pic(out, names):
     plt.tight_layout(); plt.savefig(out, dpi=70)
 
 
-if sys.argv[1] == 'pic': pic(sys.argv[2], sys.argv[3:])
+def curve(names):
+    """Loudness every few seconds: shows the shape of a piece."""
+    for f in files(names):
+        x = np.atleast_2d(load(f)); n = x.shape[-1] / SR; st = 2 if n < 60 else max(4, n / 26)
+        v = [lufs(x[:, int(a * SR):int((a + st) * SR)]) for a in np.arange(0, n - st / 2, st)]
+        print(f'{f[len(OUT) + 1:-4]:22s} every {st:.1f}s range {np.percentile(v, 95) - np.percentile(v, 10):4.1f} | ' + ' '.join(f'{a:.0f}' for a in v))
+
+
+if sys.argv[1] == 'curve': curve(sys.argv[2:])
+elif sys.argv[1] == 'pic': pic(sys.argv[2], sys.argv[3:])
 else: table(sys.argv[2:])

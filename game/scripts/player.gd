@@ -232,6 +232,7 @@ func _slide(dt: float, snap: float) -> void:
 	up_direction = Vector3.UP
 	floor_snap_length = snap if was and vel.y <= .5 else 0.0
 	velocity = vel; move_and_slide(); var after := velocity
+	if was and vel.y <= .5 and is_on_wall() and _step_up(dt): after = Vector3(vel.x, minf(after.y, 0.0), vel.z); grounded = true; ground_n = Vector3.UP; last_normal = ground_n; vel = after; coyote = .12; hops = air_hops; air_t = 0.0; return
 	grounded = is_on_floor()
 	if grounded:
 		ground_n = get_floor_normal(); last_normal = ground_n
@@ -243,6 +244,19 @@ func _slide(dt: float, snap: float) -> void:
 	else:
 		vel = after; coyote = maxf(0.0, coyote - dt); air_t += dt
 		_air_ride(dt)
+
+## over a kerb or a stair without a jump
+const STAIR := .52
+func _step_up(dt: float) -> bool:
+	var go := Vector3(vel.x, 0, vel.z); if go.length() < .2: return false
+	go = go.normalized() * maxf(go.length() * dt, .16); var t := global_transform
+	if test_move(t, Vector3.UP * STAIR): return false
+	t.origin += Vector3.UP * STAIR
+	if test_move(t, go): return false
+	t.origin += go; var k := KinematicCollision3D.new()
+	if not test_move(t, Vector3.DOWN * (STAIR + .05), k) or k.get_normal().y < .7: return false
+	var to := t.origin + k.get_travel(); if to.y - global_position.y < .03: return false
+	global_position = to; return true
 
 func _soft(fall: float) -> void:
 	if soft and wheel and fall > 12.0: vel += face * minf((fall - 12.0) * .55, 14.0)

@@ -21,7 +21,8 @@ func _do(k: String, v: String) -> void:
 		"warm": get_viewport().disable_3d = false; for i in int(v): await get_tree().process_frame
 		"snap":
 			get_viewport().disable_3d = false; for i in 4: await get_tree().process_frame
-			await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s.png" % [Game.opt("out"), v]); get_viewport().disable_3d = true
+			await RenderingServer.frame_post_draw; if Game.has("stats"): print("%s: %.2f M triangles, %d draws, %d objects, %d MB video memory (textures %d, meshes %d)" % [v, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576])
+			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [Game.opt("out"), v]); get_viewport().disable_3d = true
 		"begin": m.begin(); await _t(2.0)
 		"skipintro": Game.S.played = 60.0; m.begin(); await _t(3.0)
 		"page": m.menu.open(v); await _t(.5)
@@ -54,6 +55,10 @@ func _do(k: String, v: String) -> void:
 		"free": p.ctl.fake.erase(v)
 		"run": m.runs.begin(int(v))
 		"look": var y := v.split_floats(","); m.cam.yaw = y[0]; m.cam.pitch = y[1]; m.cam.idle = 0.0; m.cam._view()
+		"round":
+			if not m.finale.on: Game.S.ended = false; m.finale.begin(); await _t(8.0)
+			var f: Finale = m.finale; get_viewport().disable_3d = true
+			while f.pd < float(v): var a: Transform3D = f.frame(f.pd + 7.0, f.lead); p.ctl.fake = {"roll": 1.0, "wish": (a.origin + a.basis.y * .5 - p.global_position).normalized()}; await get_tree().physics_frame
 		"day": m.weather.day = float(v); m.weather.fast = true
 		"probe":
 			for q in ["none", "hud", "cam", "burr", "weather", "fx", "runs", "valley", "levels", "pl", "main"]:
@@ -64,3 +69,5 @@ func _do(k: String, v: String) -> void:
 				var a := Time.get_ticks_msec(); for i in 5: await get_tree().process_frame
 				print("  without ", q, " ", Time.get_ticks_msec() - a)
 		"title": m.title(); await _t(1.0)
+		"photo": m.photo(v == "1"); await _t(.6)
+		"stone": var sv: Dictionary = m.valley.stones[int(v)]; var so: Vector3 = sv.at + (sv.f as Vector3) * 7.0; p.put(m.ground(so.x, so.z, .7), -sv.f); m.weather.fast = true; await _t(1.2)

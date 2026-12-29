@@ -75,7 +75,7 @@ func _lay() -> void:
 			for z in pr: back = maxf(back, z * 4.0 + g.lag); front = maxf(front, -(z * 4.0 + g.lag))
 		var mid := cur + back
 		for i in bodies.size(): for z in prof[i]: tops.append(Vector2(mid - bodies[i].lag - z * 4.0, bodies[i].stand + prof[i][z] + 7.5))
-		bodies[0].set_meta("round", mid); walkers.append(bodies[0]); mids.append([mid + front * .35, id]); cur = mid + front + 90.0
+		bodies[0].set_meta("round", mid); walkers.append(bodies[0]); mids.append([mid + front * .35, id]); cur = mid + front + 125.0
 	var total := cur + 10.0; rows = int(total / STEP); cx.resize(rows); cy.resize(rows); cr.resize(rows)
 	var y0: PackedFloat32Array = []; y0.resize(rows)
 	for i in rows:
@@ -178,7 +178,7 @@ func _sky(k: float) -> Dictionary:
 	return World.mix_mood(World.MOODS.gold, World.MOODS.fair, smoothstep(.8, 1.0, k))
 
 func _pass(q: Dictionary) -> void:
-	q.done = true; gate += 1; q.glow.set_shader_parameter("power", 3.0); Sound.play("gate_pass"); Game.player.ctl.rumble(.4, .7, .25)
+	q.done = true; gate += 1; q.glow.set_shader_parameter("power", 3.0); Sound.play("spark_all"); Game.player.ctl.rumble(.4, .7, .25)
 	if q.id != "":
 		var g: Giant = main.giants[q.id]; lamp = q.d + 6.0; Sound.play("voice/" + q.id, g.hull.global_position, 2, 1.0, 300.0); Fx.burst("shine", q.node.global_position, Vector3.UP, 3.0); main.hud.note(q.id.capitalize(), Story.TITLES[q.id])
 	else: _end()

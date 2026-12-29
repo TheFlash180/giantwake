@@ -1,0 +1,74 @@
+"""Everything small: clamps, the gate, the heart, hooks, perches, sparks, mites, waystones, the gates of a timed run, the bench."""
+from kit import *
+OUT=__file__.rsplit('/',1)[0]+'/../game/assets/models/props.glb'
+X,Y,Z=(1,0,0),(0,1,0),(0,0,1); P=[]
+def new(n,seed): p=Part(n,seed=seed); P.append(p); return p
+# --- a clamp: a rusted yoke bitten into the plates, a screw through it, three lit bolts
+c=new('clamp',21)
+c.box((0,.16,0),(3.0,.32,2.2),layer=2,bevel=.1)
+for s in (-1,1):
+    c.box((s*1.12,.95,0),(.62,1.5,1.5),layer=0,tint=1,bevel=.14,taper=(.8,.8)); c.box((s*1.36,.55,0),(.3,.9,1.9),layer=2,bevel=.08); c.piston((s*1.55,.2,.8),(s*1.25,1.5,.35),.12); c.piston((s*1.55,.2,-.8),(s*1.25,1.5,-.35),.12)
+    c.bolts((s*1.0,.32,-.9),(s*1.0,.32,.9),3,Y,r=.13,h=.12)
+c.box((0,1.78,0),(2.9,.62,1.25),layer=0,tint=1,bevel=.16); c.box((0,1.78,0),(1.5,.8,1.4),layer=2,bevel=.12)
+c.cyl((0,.3,0),(0,2.5,0),.34,layer=3,seg=20,bevel=.06)
+for i in range(7): c.ring((0,.55+i*.13,0),Y,.42,.1,.06,seg=20,layer=6,solid=False,bevel=.02)
+c.lathe((0,2.45,0),Y,[(0,0),(.62,0),(.7,.08),(.7,.3),(.6,.4),(0,.4)],seg=6,layer=6,smooth=False)
+c.box((0,2.62,0),(2.6,.2,.26),layer=2,bevel=.06); 
+for s in (-1,1): c.lathe((s*1.25,2.5,0),Y,[(0,0),(.16,.05),(.2,.2),(.12,.32),(0,.34)],seg=14,layer=6)
+for s in (-1,1): c.chain((s*1.4,1.9,.3),(s*2.0,.1,1.3),.1,link=.34); c.chain((s*1.4,1.9,-.3),(s*2.0,.1,-1.3),.1,link=.34)
+b=new('bolt',22)      # one of the three lit bolts on a clamp's face, looks along +z
+b.lathe((0,0,0),Z,[(0,0),(.27,0),(.3,.05),(.3,.16),(.22,.2)],seg=16,layer=6); b.lathe((0,0,.14),Z,[(.21,0),(.2,.08),(.12,.13),(0,.14)],seg=16,mat='glow',solid=False)
+# --- the gate: two leaves and a frame, 5 wide, 4.6 high, stands on y=0 and closes along x
+g=new('gate_frame',23)
+for s in (-1,1):
+    g.box((s*2.95,2.4,0),(.9,4.9,1.3),layer=0,tint=0,bevel=.14); g.box((s*2.95,2.4,.72),(.4,4.4,.2),layer=6,bevel=.05,solid=False); g.bolts((s*3.2,.5,.66),(s*3.2,4.4,.66),7,Z,r=.09,h=.08); g.cyl((s*2.95,4.85,0),(s*2.95,5.7,0),.3,layer=6,seg=14); g.lathe((s*2.95,5.7,0),Y,[(.34,0),(.36,.3),(.26,.5),(0,.55)],seg=14,mat='glow',solid=False)
+g.box((0,5.1,0),(6.6,.8,1.4),layer=0,tint=1,bevel=.16); g.lathe((0,5.1,.7),Z,[(0,0),(.8,0),(.85,.1),(.7,.2),(.62,.12),(0,.12)],seg=28,layer=6)
+for i in range(3): a=math.radians(90+120*i); g.lathe((math.cos(a)*.42,5.1+math.sin(a)*.42,.8),Z,[(.15,0),(.13,.06),(0,.08)],seg=12,mat='glow',tint=1+i,solid=False)
+for nm,s in (('gate_l',-1),('gate_r',1)):
+    q=new(nm,24+s); q.box((s*1.27,2.35,0),(2.5,4.7,.5),layer=0,tint=3,bevel=.08)
+    for y in (.6,1.9,3.2,4.3): q.box((s*1.27,y,.3),(2.4,.24,.16),layer=2,bevel=.04,solid=False); q.box((s*1.27,y,-.3),(2.4,.24,.16),layer=2,bevel=.04,solid=False); q.bolts((s*.4,y,.38),(s*2.2,y,.38),5,Z,r=.06,h=.06)
+    q.ring((0,2.35,.3),Z,.75,.14,.16,layer=6,seg=28,solid=False) if s>0 else None
+# --- the heart: a caged glass lantern the size of Burr
+h=new('heart_core',26); h.lathe((0,-.75,0),Y,[(0,0),(.34,.08),(.6,.34),(.7,.7),(.62,1.08),(.38,1.38),(0,1.5)],seg=32,mat='glow',solid=False)
+h=new('heart_cage',27)
+for i in range(8):
+    a=2*math.pi*i/8; d=A([math.cos(a),0,math.sin(a)]); q=smooth([d*.3+A([0,-1.05,0]),d*.72+A([0,-.7,0]),d*.92,d*.7+A([0,.75,0]),d*.25+A([0,1.08,0])],14); h.tube(q,.045,layer=6)
+h.ring((0,0,0),Y,1.02,.1,.12,layer=6,seg=36,bevel=.03,solid=False); h.lathe((0,-1.35,0),Y,[(0,0),(.4,0),(.5,.1),(.34,.3),(.3,.4),(0,.4)],seg=20,layer=6,solid=False); h.lathe((0,.98,0),Y,[(.3,0),(.36,.08),(.2,.26),(.07,.4),(.09,.52),(0,.6)],seg=20,layer=6,solid=False)
+# --- a hook for the tether
+k=new('hook',28); k.lathe((0,.25,0),Y,[(.16,0),(.5,.05),(.55,.16),(.4,.3),(0,.34)],seg=18,layer=2,solid=False); k.cyl((0,-.25,0),(0,.35,0),.09,layer=3,seg=10,solid=False); k.ring((0,-.62,0),X,.5,.12,.14,layer=6,seg=26,solid=False,bevel=.03)
+k=new('hook_glow',29); k.ring((0,-.62,0),X,.37,.07,.06,mat='glow',seg=26,solid=False,bevel=.02)
+# --- a perch: a brass plate let into the floor and a lamp on a bent pole
+r=new('perch',30); r.lathe((0,-.02,0),Y,[(0,0),(1.25,0),(1.3,.03),(1.25,.07),(1.05,.09),(1.0,.05),(0,.05)],seg=36,layer=6,solid=False)
+for i in range(6): a=math.radians(i*60); r.box((math.cos(a)*.72,.06,math.sin(a)*.72),(.5,.05,.12),R=rot(Y,-i*60),layer=3,bevel=.02,solid=False)
+r.tube(smooth([(1.35,0,0),(1.4,1.0,0),(1.42,2.0,0),(1.2,2.7,0),(.75,2.75,0)],20),.055,layer=2); r.lathe((1.35,0,0),Y,[(0,0),(.22,0),(.2,.12),(.1,.2),(0,.2)],seg=14,layer=2,solid=False); r.lathe((.75,2.34,0),Y,[(.26,.30),(.3,.24),(.2,.36),(.06,.44),(0,.46)],seg=16,layer=6,solid=False)
+r=new('perch_lamp',31); r.lathe((.75,2.2,0),Y,[(0,0),(.12,.03),(.19,.14),(.19,.3),(0,.34)],seg=16,mat='glow',solid=False)
+# --- a lost spark: a little glass star in a wire ring
+s_=new('spark',32)
+for i in range(6):
+    d=A([[1,0,0],[-1,0,0],[0,1.45,0],[0,-1.45,0],[0,0,1],[0,0,-1]][i],float); s_.lathe((0,0,0),d,[(.13,0),(.08,.12),(0,.24*np.linalg.norm(d))],seg=4,mat='glow',solid=False,smooth=False)
+s_=new('spark_ring',33); s_.ring((0,0,0),Z,.42,.035,.05,layer=6,seg=30,solid=False,bevel=.01)
+for a in range(4): v=math.radians(a*90+45); s_.lathe((math.cos(v)*.4,math.sin(v)*.4,-.04),Z,[(0,0),(.05,.0),(.05,.08),(0,.08)],seg=8,layer=6,solid=False)
+# --- a mite: a rust-eater. Body, legs (one each, mirrored in the game), eye
+m=new('mite',34); m.lathe((0,.42,0),Y,[(.0,-.12),(.42,-.08),(.62,.02),(.6,.14),(.42,.3),(.16,.38),(0,.38)],seg=8,layer=0,tint=1,smooth=False,solid=False)
+for i in range(8): a=math.radians(i*45+22.5); m.lathe((math.cos(a)*.42,.62,math.sin(a)*.42),(math.cos(a),1.1,math.sin(a)),[(.09,0),(.05,.16),(0,.34)],seg=6,layer=2,solid=False)
+for s in (-1,1): m.box((s*.2,.42,-.68),(.1,.12,.34),R=rot(Y,s*20),layer=3,bevel=.03,solid=False)
+m.lathe((0,.5,-.5),(0,.1,-1),[(.18,0),(.2,.08),(.15,.14)],seg=14,layer=6,solid=False)
+m=new('mite_eye',35); m.lathe((0,.5,-.56),(0,.1,-1),[(.15,0),(.12,.07),(0,.1)],seg=14,mat='glow',solid=False)
+m=new('mite_leg',36); m.box((.32,.14,0),(.7,.1,.13),R=rot(Z,24),layer=2,bevel=.03,solid=False); m.box((.72,.06,0),(.12,.5,.1),R=rot(Z,14),layer=3,bevel=.03,solid=False,taper=(1,1))
+# --- a waystone: a leaning slab with a brass tongue that glows when read
+w=new('stone',37); w.loft([[(-x*.9,y0,-.34),(-x,y0,0),(-x*.9,y0,.3),(x*.9,y0,.3),(x,y0,0),(x*.9,y0,-.34)] for y0,x in ((-1.2,.95),(0,.92),(1.1,.86),(2.0,.78),(2.7,.62),(3.05,.3))],layer=7,panels=False,under=4)
+w.box((0,1.55,.33),(1.0,1.3,.08),layer=6,bevel=.03,solid=False); w.lathe((0,.02,0),Y,[(0,-.3),(1.7,-.3),(1.65,.08),(1.4,.14),(0,.14)],seg=9,layer=4,smooth=False)
+w=new('stone_glow',38)
+for i in range(5): w.box((-.05+[0,.06,-.08,.02,-.18][i],2.03-i*.235,.385),([.7,.55,.62,.72,.32][i],.055,.03),mat='glow',bevel=.01,solid=False)
+w.ring((0,2.62,.22),Z,.17,.04,.06,mat='glow',seg=20,solid=False,bevel=.01)
+# --- a gate for a timed run: a light hoop on two posts, 7 wide
+t=new('hoop',39)
+for s in (-1,1): t.lathe((s*3.7,-.6,0),Y,[(0,0),(.42,0),(.42,.55),(.3,.8),(.16,.9),(.13,3.4),(0,3.4)],seg=14,layer=2); t.ring((s*3.7,1.4,0),Y,.2,.06,.14,layer=6,seg=16,solid=False)
+q,d=arc((0,2.7,0),3.7,0,180,X,Y,7); t.tube(q,.11,layer=6)
+t=new('hoop_glow',40); q,d=arc((0,2.7,0),3.5,4,176,X,Y,5); t.tube(q,.06,mat='glow')
+# --- the keeper's chair, without its wheels
+n=new('chair',41); n.box((0,.62,0),(.62,.09,.6),layer=5,bevel=.02); n.box((0,1.1,.3),(.6,.9,.08),R=rot(X,10),layer=5,bevel=.02)
+for s in (-1,1): n.tube(smooth([(s*.34,.1,-.42),(s*.34,.5,-.34),(s*.34,.62,.0),(s*.34,.7,.3),(s*.33,1.5,.42),(s*.33,1.62,.58)],18),.025,layer=6); n.box((s*.36,.9,-.02),(.07,.05,.5),layer=5,bevel=.015); n.tube([(s*.36,.9,-.24),(s*.35,.62,-.26)],.02,layer=6); n.lathe((s*.36,.55,.05),(s,0,0),[(.07,0),(.07,.05),(.04,.12),(0,.12)],seg=14,layer=6,solid=False); n.box((s*.16,.12,-.5),(.2,.03,.2),R=rot(X,-14),layer=3,bevel=.01)
+n.tube([(-.34,.35,.05),(.34,.35,.05)],.03,layer=2)
+if __name__=='__main__':
+    shade(P,rays=32,reach=2.5); write_glb(OUT,P)

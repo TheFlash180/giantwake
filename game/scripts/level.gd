@@ -1,0 +1,247 @@
+class_name Level
+extends Node
+## Everything there is to do on one giant: clamps, gate, heart, perches, sparks, hooks, mites, steam, and the waking.
+
+const ACTIVE := 330.0
+const START := {   # how it is before it wakes: [standing?, share of its full speed]
+	"marrow": [0.0, 0.0], "thresher": [1.0, .45], "heron": [1.0, .5], "wether": [0.0, 0.0], "widow": [0.0, 0.0]}
+const VOICE_SIZE := 60.0
+var id := ""
+var main: Node
+var bodies: Array[Giant] = []
+var first: Giant
+var clamps := []
+var gate := {}
+var heart := {}
+var perches := []
+var sparks := []
+var hooks := []
+var mites := []
+var jets := []
+var near := false
+var waking := false
+var wt := 0.0
+var clock := 0.0
+var call_in := 12.0
+var beat := 0.0
+var hit_done := false
+var glow_c := Color(1.0, .56, .16)
+var weather: Weather
+
+func _init(id_: String, m: Node, b: Array[Giant]) -> void:
+	id = id_; main = m; bodies = b; first = b[0]; name = "Level_" + id
+
+func _ready() -> void:
+	process_physics_priority = 5; weather = main.weather
+	if id == "widow": glow_c = Color(.45, .75, 1.0)
+	for bi in bodies.size():
+		var g := bodies[bi]; g.stepped.connect(_footfall)
+		var ks := g.marks.keys(); ks.sort()
+		for k: String in ks:
+			var key := "%s/%d/%s" % [id, bi, k]; var t := _local(g, k)
+			if k.begins_with("clamp_"): _clamp(g, key, t)
+			elif k.begins_with("perch_"): _perch(g, key, t)
+			elif k.begins_with("spark_"): _spark(g, key, t)
+			elif k.begins_with("anchor_"): _hook(g, t)
+			elif k.begins_with("mite_"): mites.append(Mite.new(self, g, t))
+			elif k.begins_with("jet_"): _jet(g, t)
+			elif k == "gate": _gate(g, t)
+			elif k == "heart": _heart(g, t)
+	if Game.is_awake(id): first.rise = 1.0; first.speed = first.top_speed; _open(false)
+	else: first.rise = START[id][0]; first.speed = first.top_speed * START[id][1]
+	if not Game.is_awake(id): for g in bodies: g.turning = .55
+	if left() == 0: _open(false)
+	_lamps()
+
+func _local(g: Giant, k: String) -> Transform3D:
+	var m: Dictionary = g.marks[k]; var f := Vector3(m.f[0], m.f[1], m.f[2]); var u := Vector3(m.u[0], m.u[1], m.u[2])
+	if absf(f.normalized().dot(u.normalized())) > .99: f = Vector3.FORWARD if absf(u.normalized().z) < .9 else Vector3.RIGHT
+	return Transform3D(Basis.looking_at(f, u), Vector3(m.p[0], m.p[1], m.p[2]))
+
+func left() -> int:
+	var n := 0
+	for c in clamps: if c.hits < 3: n += 1
+	return n
+
+# --- building ---------------------------------------------------------------------
+func _clamp(g: Giant, key: String, t: Transform3D) -> void:
+	var gl := []; var node := Props.make("clamp"); node.transform = t; g.hull.add_child(node)
+	var solid := Props.solid("clamp"); solid.transform = t; g.hull.add_child(solid)
+	var c := {g = g, key = key, t = t, node = node, solid = solid, bolts = [], hits = 0}
+	for i in 3:
+		for s in [-1.0, 1.0]:
+			var m := Props.glow(Color(1.0, .30, .08), .55); var b := Props.make("bolt", m); b.position = Vector3((i - 1) * .52, 1.78 if i != 1 else 1.86, s * .70); if s < 0: b.rotation.y = PI
+			node.add_child(b); c.bolts.append([b, m, i])
+	clamps.append(c)
+	if key in Game.S.clamps or Game.is_awake(id): c.hits = 3; node.queue_free(); solid.queue_free()
+
+func _perch(g: Giant, key: String, t: Transform3D) -> void:
+	var m := Props.glow(glow_c, .05); var n := Props.make("perch"); n.transform = t; g.hull.add_child(n); n.add_child(Props.make("perch_lamp", m))
+	perches.append({g = g, key = key, t = t, m = m})
+
+func _spark(g: Giant, key: String, t: Transform3D) -> void:
+	if key in Game.S.sparks: return
+	sparks.append(main.make_spark(g.hull, t, key))
+
+func _hook(g: Giant, t: Transform3D) -> void:
+	var m := Props.glow(Color(.4, .85, 1.0), .12); var n := Props.make("hook"); n.transform = t; g.hull.add_child(n); n.add_child(Props.make("hook_glow", m)); n.set_meta("glow", m)
+	n.add_to_group("anchor"); hooks.append(n)
+
+func _jet(g: Giant, t: Transform3D) -> void:
+	var s := Fx.it.steam(1.2); s.transform = t; g.hull.add_child(s); jets.append({g = g, t = t, p = s, off = jets.size() * 1.3})
+
+func _gate(g: Giant, t: Transform3D) -> void:
+	var lamp := []; for i in 4: lamp.append(Props.glow(glow_c, .06))
+	var n := Props.make("gate_frame", lamp[0]); n.transform = t; g.hull.add_child(n); var l := Props.make("gate_l"); var r := Props.make("gate_r"); n.add_child(l); n.add_child(r)
+	var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(5.0, 4.7, .6); c.shape = b; c.transform = t * Transform3D(Basis.IDENTITY, Vector3(0, 2.35, 0)); g.hull.add_child(c)
+	gate = {g = g, t = t, l = l, r = r, solid = c, lamp = lamp, open = false}
+
+func _heart(g: Giant, t: Transform3D) -> void:
+	var m := Props.glow(glow_c, .12); var n := Props.make("heart_cage"); n.transform = t; g.hull.add_child(n); var c := Props.make("heart_core", m); n.add_child(c)
+	var li := OmniLight3D.new(); li.light_color = glow_c; li.omni_range = 16.0; li.light_energy = .6; li.shadow_enabled = false; li.distance_fade_enabled = true; li.distance_fade_begin = 120; li.distance_fade_length = 40; n.add_child(li)
+	heart = {g = g, t = t, node = n, core = c, m = m, light = li}
+
+func _open(slow := true) -> void:
+	if gate.is_empty() or gate.open: return
+	gate.open = true; gate.solid.set_deferred("disabled", true)
+	if slow:
+		var tw := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT); tw.tween_property(gate.l, "position:x", -2.35, 2.4).set_delay(.6); tw.tween_property(gate.r, "position:x", 2.35, 2.4).set_delay(.6)
+		Sound.play("gong", gate.g.hull.global_transform * gate.t.origin, 0, .7, 40)
+	else: gate.l.position.x = -2.35; gate.r.position.x = 2.35
+
+func _lamps() -> void:
+	if gate.is_empty(): return
+	var done := clamps.size() - left(); gate.lamp[0].set_shader_parameter("power", .06 + .8 * done / maxf(clamps.size(), 1))
+
+# --- every step -------------------------------------------------------------------
+func world_at(g: Giant, t: Transform3D) -> Transform3D: return g.hull.now * t
+
+func _physics_process(dt: float) -> void:
+	clock += dt; var p: Player = Game.player
+	if p == null: return
+	if waking: _waking(dt, p)
+	near = Vector2(first.pos.x - p.global_position.x, first.pos.z - p.global_position.z).length() < ACTIVE
+	if not near: return
+	var o := p.global_position
+	if not waking and p.kick_t > 0.0 and not hit_done: _try_kick(p)
+	if p.kick_t <= 0.0: hit_done = false
+	for q in perches:
+		if o.distance_squared_to(world_at(q.g, q.t).origin + q.g.hull.now.basis * q.t.basis.y * .6) < 5.0: _touch(q, p)
+	for i in range(sparks.size() - 1, -1, -1):
+		if main.try_spark(sparks[i], o): sparks.remove_at(i)
+	for m: Mite in mites: m.step(dt, p)
+	for j in jets:
+		var on := fposmod(clock + j.off, 4.4) < 2.3; j.p.emitting = on; var t: Transform3D = world_at(j.g, j.t); var d := o - t.origin; var along := d.dot(t.basis.y)
+		if on and along > -.5 and along < 7.5 and (d - t.basis.y * along).length() < 1.4 + along * .1 and not p.frozen:
+			if p.mag: p.mag = false; p.lost_mag = 0.0; p.up = Vector3.UP
+			p.grounded = false; p.vel += t.basis.y * (62.0 - along * 5.0) * dt
+	for h in hooks: h.get_meta("glow").set_shader_parameter("power", 1.6 if p.aim == h or p.rope == h else (.3 if p.can_tether else .05))
+	# the heart beats, faster when Burr is near
+	if heart.size():
+		var t: Transform3D = world_at(heart.g, heart.t); var d := o.distance_to(t.origin); var free: bool = gate.is_empty() or gate.open
+		beat += dt * (1.7 if waking else lerpf(1.1, .55, clampf(d / 60.0, 0, 1))); var k := pow(maxf(0.0, sin(beat * TAU)), 6.0) + .6 * pow(maxf(0.0, sin(beat * TAU - 1.0)), 6.0)
+		var pw := (1.1 + k * .5) if Game.is_awake(id) else (.10 + k * .35 + (.2 if free else 0.0)); if waking: pw += clampf(wt / 4.0, 0, 1) * 2.0
+		heart.m.set_shader_parameter("power", pw); heart.light.light_energy = pw * 2.4; heart.core.rotation.y += dt * .5; heart.node.rotation.y += dt * .06 if waking else 0.0
+		if not Game.is_awake(id) and free and d < 3.6 and not waking:
+			main.prompt("use", "Wake %s" % id.capitalize())
+			if p.ctl.hit("use"): wake()
+	if Game.is_awake(id) and not waking:
+		call_in -= dt
+		if call_in < 0.0: call_in = randf_range(28, 70); Sound.play("voice/" + id, first.hull.global_position, 0, 1.0, VOICE_SIZE)
+
+func _touch(q: Dictionary, p: Player) -> void:
+	if p.frozen or p.perch_key == q.key: return
+	if not p.grounded: return
+	p.perch_key = q.key; p.set_perch(world_at(q.g, q.t), q.g.hull)
+	for r in perches: r.m.set_shader_parameter("power", .05 if r != q else 1.3)
+	Sound.play("perch"); Game.S.at = [id, q.key]; Game.dirty = true; p.ctl.rumble(.15, 0, .1); main.touched_perch()
+
+func _try_kick(p: Player) -> void:
+	for c in clamps:
+		if c.hits >= 3: continue
+		var t: Transform3D = world_at(c.g, c.t); var o := t.origin + t.basis.y * 1.1; var d := p.global_position - o
+		if d.length() > 3.1: continue
+		hit_done = true; var hard := p.vel.length() > 22.0; var n := (3 if p.strong and hard else 2) if hard or p.strong else 1
+		var away := (d - t.basis.y * d.dot(t.basis.y)).normalized()
+		p.vel = away * 7.5 + (p.up if p.mag else Vector3.UP) * (0.0 if p.mag else 5.0); p.kick_t = 0.0; p.charge = maxf(p.charge, .45)
+		Sound.play("clang", o, 2, 1.0, 14); Fx.burst("sparks", p.global_position - away * .6, away + Vector3.UP * .5, 1.2); main.cam.shake = maxf(main.cam.shake, .32); main.hold(.055); p.ctl.rumble(.7, 1.0, .2)
+		for i in n:
+			if c.hits < 3:
+				for b in c.bolts: if b[2] == c.hits and is_instance_valid(b[0]): b[1].set_shader_parameter("power", 0.0); b[0].queue_free()
+				c.hits += 1
+		if c.hits >= 3: _snap(c, o)
+		return
+	for m: Mite in mites:
+		if m.alive and p.global_position.distance_to(m.at()) < 2.4: hit_done = true; m.die(p); return
+
+func _snap(c: Dictionary, o: Vector3) -> void:
+	Game.add("clamps", c.key); c.solid.queue_free(); var n: Node3D = c.node; var t := n.global_transform; n.reparent(main); n.global_transform = t; n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var v: Vector3 = c.g.hull.now.basis * c.t.basis.y * 9.0 + Vector3(randf_range(-4, 4), 5, randf_range(-4, 4)); var ax := Vector3(randf(), randf(), randf()).normalized()
+	var tw := main.create_tween(); tw.tween_method(func(s: float): n.global_transform = Transform3D(Basis(ax, s * 4.0) * t.basis, t.origin + v * s + Vector3.DOWN * 11.0 * s * s), 0.0, 4.0, 4.0); tw.tween_callback(n.queue_free)
+	Sound.play("clamp_break", o, 4, 1.0, 26); Fx.burst("boom", o); Fx.burst("dust", o, Vector3.UP, 2.0); main.cam.shake = .6; main.hold(.09); (Game.player as Player).charge = 1.0
+	shiver(1.0); Sound.play("voice/" + id, first.hull.global_position, -5, 1.12, VOICE_SIZE)
+	var l := left(); _lamps(); main.hud.note("A clamp gives way", ("%d left" % l) if l else "The way to the heart is open"); main.burr.mood = 1.0
+	if l == 0: _open()
+	Game.save_game()
+
+func shiver(k: float) -> void:
+	var tw := create_tween(); tw.tween_method(func(t: float): first.shudder = Transform3D(Basis(Vector3.BACK, sin(t * 26.0) * .012 * k * (1.0 - t)), Vector3(0, sin(t * 31.0) * .16 * k * (1.0 - t), 0)), 0.0, 1.0, 1.3)
+
+func _footfall(at: Vector3, _leg: int) -> void:
+	var p: Player = Game.player
+	if p == null: return
+	var d := at.distance_to(p.global_position)
+	if d > 700.0: return
+	if d < 420.0: Fx.burst("foot", at + Vector3.UP * .5, Vector3.UP, 1.0 if d > 40 else .7)
+	Sound.play("footfall", at, 0, 1.0 if id != "thresher" else 1.25, 46.0); main.cam.rumble_from(at, .30 if id != "thresher" else .16)
+	RenderingServer.global_shader_parameter_set("g_foot", Vector4(at.x, at.y, at.z, 9.0))
+
+# --- the waking --------------------------------------------------------------------
+var skip := 0.0
+func wake() -> void:
+	if waking: return
+	waking = true; wt = 0.0; skip = 0.0; var p: Player = Game.player; p.frozen = true; p.vel = Vector3.ZERO; p.wheel = false
+	main.hud.cinema(true); Sound.tune("wake_" + id, .5); Sound.play("wake"); main.burr.look_at_p = world_at(heart.g, heart.t).origin; main.cam.held = _film
+	p.face = (world_at(heart.g, heart.t).origin - p.global_position).slide(Vector3.UP).normalized(); p._basis()
+	var r0 := first.rise; var v0 := first.speed
+	weather.force = {"mood": {"marrow": World.MOODS.rain, "thresher": World.MOODS.fair, "heron": World.MOODS.fair, "wether": World.MOODS.gold, "widow": World.MOODS.night}[id], "rain": 1.0 if id == "marrow" else 0.0, "snow": .8 if id == "widow" else 0.0}
+	set_meta("r0", r0); set_meta("v0", v0); done_wake = false
+var done_wake := false
+
+func _waking(dt: float, p: Player) -> void:
+	var was := wt; wt += dt
+	if p.ctl.held("jump") or p.ctl.held("use") and wt > 2.0: skip += dt
+	else: skip = maxf(0.0, skip - dt * 2.0)
+	if skip > 1.1 and wt < 22.0: wt = maxf(wt, 22.0)
+	var v0: float = get_meta("v0"); var r0: float = get_meta("r0")
+	if wt < 11.5: first.speed = move_toward(first.speed, 0.0, dt * 2.0)
+	var k := smoothstep(5.6, 13.0, wt); first.rise = lerpf(r0, 1.0, k); first.stepping_free = .30 if wt > 5.0 and wt < 14.0 else 0.0
+	if was < 4.6 and wt >= 4.6: shiver(1.6); Sound.play("voice/" + id, first.hull.global_position, 0, .9, VOICE_SIZE * 2)
+	if wt > 4.6 and wt < 12.0: main.cam.shake = maxf(main.cam.shake, .12)
+	for i in 6: if was < 6.0 + i * .9 and wt >= 6.0 + i * .9: var l: Giant.Leg = first.legs[i % first.legs.size()]; Fx.burst("foot", l.at, Vector3.UP, 1.3); Sound.play("footfall", l.at, 0, 1.0, 60)
+	weather.force_k = smoothstep(10.5, 13.0, wt)
+	if was < 12.0 and wt >= 12.0 and not done_wake:
+		done_wake = true; Game.add("awake", id); Game.woke.emit(id); for g in bodies: g.turning = 1.0
+		main.cam.shake = .7; p.ctl.rumble(1, 1, 1.0); weather.flash = 1.0 if id == "marrow" else 0.0; Sound.play("voice/" + id, first.hull.global_position, 4, 1.0, VOICE_SIZE * 3); Fx.burst("boom", world_at(heart.g, heart.t).origin, Vector3.UP, 3.0); Game.save_game()
+		if id == "marrow": Sound.play("thunder")
+	if wt > 13.0: first.speed = move_toward(first.speed, first.top_speed, dt * .8)
+	if wt > 24.0:
+		waking = false; first.rise = 1.0; first.stepping_free = 0.0; p.frozen = false; main.cam.held = Callable(); main.cam.snap(); main.burr.look_at_p = Vector3.INF; main.hud.cinema(false); main.burr.mood = 1.0
+		var tw := create_tween(); tw.tween_property(weather, "force_k", 0.0, 8.0); tw.tween_callback(func(): weather.force = {})
+		if skip > 1.0: for g in bodies: g.place(g.s)
+		main.after_wake(id)
+
+func _film(cam: Camera3D, _dt: float) -> void:
+	var b := Basis(Vector3.UP, first.yaw); var ht := world_at(heart.g, heart.t).origin; var o := first.pos; var h := lerpf(first.rest, first.stand, first.rise); var size := first.stand; var c := Vector3.ZERO; var l := Vector3.ZERO; var fv := 50.0
+	if wt < 5.0:
+		var a := .7 + wt * .11; var p: Player = Game.player; var mid := ht.lerp(p.global_position, .4); c = mid + b * Vector3(sin(a) * 7.0, 1.3 + wt * .25, -cos(a) * 7.0); l = mid
+	elif wt < 8.6:
+		var lg: Giant.Leg = first.legs[0]; var out := (lg.at - o).slide(Vector3.UP).normalized(); c = lg.at + out * 17.0 + b * Vector3(0, 0, -16) ; c.y = Game.world.height(c.x, c.z) + 2.2; l = o + Vector3.UP * (h + 4.0) + out * 4.0; fv = 66.0
+	elif wt < 17.0:
+		var a2 := (wt - 8.6) * .035; var r := size * 2.5 + 45.0; c = o + (b * Vector3(sin(.75 + a2), 0, -cos(.75 + a2))) * r; c.y = maxf(Game.world.height(c.x, c.z) + 6.0, o.y + size * .35) + (wt - 8.6) * 2.2; l = o + Vector3.UP * h * .85; fv = 52.0
+	else:
+		var a3 := (wt - 17.0) * .03; c = o + b * Vector3(-sin(2.5 + a3) * 105, size + 34 + (wt - 17.0) * 2.0, -cos(2.5 + a3) * 105); l = o + b * Vector3(0, size * .8, -60); fv = 58.0
+	c.y = maxf(c.y, Game.world.height(c.x, c.z) + 1.6)
+	var s: float = main.cam.shake * main.cam.shake * main.cam.shake_scale; main.cam.shake = maxf(0.0, main.cam.shake - _dt * .5)
+	c += Vector3(sin(clock * 43.0), sin(clock * 51.0), cos(clock * 47.0)) * s * .5
+	cam.fov = fv; cam.look_at_from_position(c, l)

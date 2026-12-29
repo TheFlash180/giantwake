@@ -5,7 +5,8 @@ extends Node3D
 const DIR := "res://assets/world/"
 var n := 2049
 var step := 2.0
-var water_y := 30.0
+var water_y := 30.0            # the full lake
+var lake_y := 30.0             # and where it stands now
 var routes := {}
 var start := Vector2.ZERO
 var heights: PackedFloat32Array
@@ -21,15 +22,14 @@ var flora: Flora
 var water: MeshInstance3D
 var water_mat: ShaderMaterial
 
-func _ready() -> void:
-	Game.world = self
-	_load_maps()
-	_make_sky()
-	_make_terrain()
-	_make_ground_body()
-	_make_water()
-	if not Game.has("bare"):
-		flora = Flora.new(self); add_child(flora)
+signal progress(k: float)
+
+## built in steps, so the loading picture keeps moving
+func build() -> void:
+	Game.world = self; var k := 0.0; var bare := Game.has("bare")
+	if not bare: flora = Flora.new(self); add_child(flora)
+	for f: Callable in [_load_maps, _make_sky, _make_terrain, _make_ground_body, _make_water] + ([] if bare else [flora.grass_all, flora.trees_all, flora.trunks_all, flora.stones_all]):
+		f.call(); k += .1; progress.emit(k); await get_tree().process_frame
 
 func _load_maps() -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "world.json"))
@@ -180,10 +180,20 @@ static func mix_mood(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 
 func _process(dt: float) -> void:
 	clock += dt
+	if water == null: return
 	var cam := get_viewport().get_camera_3d()
 	if cam: RenderingServer.global_shader_parameter_set("g_cam", cam.get_global_transform_interpolated().origin)
 	sky_mat.set_shader_parameter("t", clock)
 	sky_mat.set_shader_parameter("drift", Vector2(.86, .5) * clock * .012)
+
+func set_lake(y: float) -> void:
+	if absf(y - lake_y) < .0005 and water.position.y == y: return
+	lake_y = y; water.position.y = y
+
+## how deep the water is here; below zero when dry
+func depth(p: Vector3) -> float:
+	if p.x < -1000.0 or p.x > 500.0 or p.z < -900.0 or p.z > 2000.0: return -1.0
+	return lake_y - height(p.x, p.z)
 
 func _make_water() -> void:
 	var p := PlaneMesh.new(); p.size = Vector2(1500, 2900); p.subdivide_width = 24; p.subdivide_depth = 48

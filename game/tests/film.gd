@@ -1,0 +1,66 @@
+extends Node
+## Plays the real game with a window and takes pictures on the way. tools/film.sh <sheet> "step" ...
+## steps: title, begin, wait:s, snap:name, page:name, tab:n, key:action, near:giant, put:x,z,dx,dz, on:giant/mark, solve:giant, wake:giant, wt:s, close, roll:0/1, wish:x,z, pad:kind, run:i, awake:a+b, warm:n
+## The 3D picture is off while it waits (disable_3d): switching the whole render loop off made the software driver stall. Particles only move while drawing, so `warm` draws some frames first.
+var m: Node
+var shots: Array = []
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS; m = Game.main; var steps: Array = JSON.parse_string(FileAccess.get_file_as_string(Game.opt("film"))); get_viewport().disable_3d = true
+	for s: String in steps:
+		var t0 := Time.get_ticks_msec(); await _do(s.get_slice(":", 0), s.substr(s.find(":") + 1) if ":" in s else ""); if Game.has("times"): print(s, "  ", Time.get_ticks_msec() - t0)
+	get_tree().quit()
+func _t(s: float) -> void:
+	# six steps of the game to every frame: a frame costs time here even when it is not drawn
+	Engine.time_scale = 6.0
+	for i in int(ceil(s * 10.0)): await get_tree().process_frame
+	Engine.time_scale = 1.0
+func _do(k: String, v: String) -> void:
+	var p: Player = m.pl
+	match k:
+		"wait": await _t(float(v))
+		"warm": get_viewport().disable_3d = false; for i in int(v): await get_tree().process_frame
+		"snap":
+			get_viewport().disable_3d = false; for i in 4: await get_tree().process_frame
+			await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s.png" % [Game.opt("out"), v]); get_viewport().disable_3d = true
+		"begin": m.begin(); await _t(2.0)
+		"skipintro": Game.S.played = 60.0; m.begin(); await _t(3.0)
+		"page": m.menu.open(v); await _t(.5)
+		"tab": m.menu._tab(int(v)); await _t(.5)
+		"back": m.menu.back(); await _t(.5)
+		"close": m.menu.close(); await _t(.2)
+		"down": for i in int(v): var f := get_viewport().gui_get_focus_owner(); var n: Control = f.find_valid_focus_neighbor(SIDE_BOTTOM) if f else null; if n: n.grab_focus(); await _t(.05)
+		"pad": m.ctl.pad = v != ""; m.ctl.kind = v; m.ctl.device_changed.emit()
+		"put": var q := v.split_floats(","); p.put(m.ground(q[0], q[1], .7), Vector3(q[2], 0, q[3])); m.weather.fast = true; await _t(.6)
+		"on": var g: Giant = m.giants[v.get_slice("/", 0)]; var t := g.mark(v.get_slice("/", 1)); p.put(t.origin + t.basis.y * .9, -t.basis.z, g.hull); m.weather.fast = true; await _t(.6)
+		"near": var l: Level = m.levels[v]; var g2 := l.first; var a := g2.pos + Basis(Vector3.UP, g2.yaw) * Vector3(70, 0, -95); p.put(m.ground(a.x, a.z, .7), (g2.pos - a).slide(Vector3.UP)); m.weather.fast = true; await _t(.6)
+		"solve": for c in m.levels[v].clamps: if c.hits < 3: c.hits = 3; m.levels[v]._snap(c, p.global_position); await _t(1.0)
+		"wake": m.levels[v].wake()
+		"wt":
+			while m.levels.values().any(func(l): return l.waking and l.wt < float(v)): await _t(.1)
+		"awake":
+			for id in v.split("+"):
+				Game.S.awake.append(id)
+				if m.levels.has(id):
+					m.levels[id].first.rise = 1.0; m.levels[id].first.speed = m.levels[id].first.top_speed; m.levels[id]._open(false)
+					for g3 in m.levels[id].bodies: g3.turning = 1.0; g3.place(g3.s)
+			m.apply_gifts(); m.weather.fast = true
+		"roll": p.ctl.fake["roll"] = float(v)
+		"wish":
+			var w := v.split_floats(",")
+			if w.size() > 1: p.ctl.fake["wish"] = Vector3(w[0], 0, w[1])
+			else: p.ctl.fake.erase("wish")
+		"key": p.ctl.fake[v + "!"] = true; await _t(.05)
+		"hold": p.ctl.fake[v] = 1.0
+		"free": p.ctl.fake.erase(v)
+		"run": m.runs.begin(int(v))
+		"look": var y := v.split_floats(","); m.cam.yaw = y[0]; m.cam.pitch = y[1]; m.cam.idle = 0.0; m.cam._view()
+		"day": m.weather.day = float(v); m.weather.fast = true
+		"probe":
+			for q in ["none", "hud", "cam", "burr", "weather", "fx", "runs", "valley", "levels", "pl", "main"]:
+				var n: Node = m if q == "main" else m.get(q) if q != "none" and q != "levels" else null
+				if q == "levels": n = m.levels.values()[0]
+				if n: n.process_mode = Node.PROCESS_MODE_DISABLED
+				if q == "hud": n.visible = false
+				var a := Time.get_ticks_msec(); for i in 5: await get_tree().process_frame
+				print("  without ", q, " ", Time.get_ticks_msec() - a)
+		"title": m.title(); await _t(1.0)

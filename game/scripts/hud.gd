@@ -40,7 +40,7 @@ func _ready() -> void:
 	for i in 2: var b := ColorRect.new(); b.color = Color.BLACK; b.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.set_anchors_preset(Control.PRESET_TOP_WIDE if i == 0 else Control.PRESET_BOTTOM_WIDE); root.add_child(b); bars.append(b)
 	pr = _row(root, .5, .80); hint = _row(root, .5, .90); skip_l = _row(root, .5, .955); _fill(skip_l, "{jump} hold to skip", 20); skip_l.modulate.a = 0
 	note_box = VBoxContainer.new(); note_box.position = Vector2(84, 74); note_box.modulate.a = 0; root.add_child(note_box)
-	big = VBoxContainer.new(); big.set_anchors_preset(Control.PRESET_FULL_RECT); big.alignment = BoxContainer.ALIGNMENT_CENTER; big.mouse_filter = Control.MOUSE_FILTER_IGNORE; big.modulate.a = 0; root.add_child(big)
+	big = VBoxContainer.new(); big.set_anchors_preset(Control.PRESET_FULL_RECT); big.anchor_bottom = .44; big.alignment = BoxContainer.ALIGNMENT_CENTER; big.mouse_filter = Control.MOUSE_FILTER_IGNORE; big.modulate.a = 0; root.add_child(big)
 	words = VBoxContainer.new(); words.set_anchors_preset(Control.PRESET_FULL_RECT); words.alignment = BoxContainer.ALIGNMENT_CENTER; words.mouse_filter = Control.MOUSE_FILTER_IGNORE; words.modulate.a = 0; root.add_child(words)
 	count = HBoxContainer.new(); count.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); count.position = Vector2(-240, 74); count.add_theme_constant_override("separation", 14); count.modulate.a = 0; root.add_child(count)
 	var st := Star.new(); st.custom_minimum_size = Vector2(30, 40); count.add_child(st); count_l = Ui.label("0", 36, Ui.PALE, 2); count.add_child(count_l)
@@ -83,7 +83,7 @@ func title(text: String, sub := "", secs := 4.0, act_text := "") -> void:
 	for c in big.get_children(): c.queue_free()
 	var l := Ui.label(_wide(text.to_upper()), 92, Ui.PALE, 1); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; big.add_child(l)
 	var ln := CenterContainer.new(); ln.add_child(Ui.line(120)); big.add_child(ln)
-	if sub != "": var s := Ui.label(sub, 34, Ui.DIM); s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; big.add_child(s)
+	if sub != "": var s := Ui.label(sub, 34, Color(Ui.PALE, .9)); s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; big.add_child(s)
 	if act_text != "": big.add_child(Ui.gap(16)); var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 12); big.add_child(h); _fill(h, act_text, 30)
 	if big_tw: big_tw.kill()
 	big_tw = create_tween(); big_tw.tween_property(big, "modulate:a", 1.0, .9); big_tw.tween_interval(secs); big_tw.tween_property(big, "modulate:a", 0.0, 1.4)
@@ -111,6 +111,7 @@ func _process(dt: float) -> void:
 	hint_t -= dt; hint.modulate.a = move_toward(hint.modulate.a, 1.0 if hint_t > 0.0 and not cine else 0.0, dt * 3.0); if hint_t <= -1.0: hint_id = ""
 	count_t -= dt; count.modulate.a = move_toward(count.modulate.a, 1.0 if count_t > 0.0 else 0.0, dt * 3.0)
 	skip_l.modulate.a = move_toward(skip_l.modulate.a, .6 if cine and main.can_skip() else 0.0, dt)
+	root.visible = not (main.menu and main.menu.is_open()) or main.phase == "title"
 	marks.visible = not cine and not hidden; marks.queue_redraw()
 	fps_l.visible = Game.set_.timer; if fps_l.visible: fps_l.text = "%d fps   %.1f ms graphics card   %s" % [Engine.get_frames_per_second(), main.gfx.gpu, Gfx.NAMES[main.gfx.level]]
 

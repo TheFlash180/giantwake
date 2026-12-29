@@ -234,7 +234,9 @@ func _waking(dt: float, p: Player) -> void:
 func _film(cam: Camera3D, _dt: float) -> void:
 	var b := Basis(Vector3.UP, first.yaw); var ht := world_at(heart.g, heart.t).origin; var o := first.pos; var h := lerpf(first.rest, first.stand, first.rise); var size := first.stand; var c := Vector3.ZERO; var l := Vector3.ZERO; var fv := 50.0
 	if wt < 5.0:
-		var a := .7 + wt * .11; var p: Player = Game.player; var mid := ht.lerp(p.global_position, .4); c = mid + b * Vector3(sin(a) * 7.0, 1.3 + wt * .25, -cos(a) * 7.0); l = mid
+		# over Burr's shoulder, slowly round: the way in is always clear there
+		var p: Player = Game.player; var way := (ht - p.global_position).slide(Vector3.UP).normalized(); var side := way.cross(Vector3.UP); var k := smoothstep(0.0, 5.0, wt)
+		c = p.global_position - way * lerpf(3.4, 2.5, k) + side * lerpf(-1.3, 1.2, k) + Vector3.UP * lerpf(1.1, .45, k); l = p.global_position.lerp(ht, .62) + Vector3.UP * .35; fv = 46.0
 	elif wt < 8.6:
 		var lg: Giant.Leg = first.legs[0]; var out := (lg.at - o).slide(Vector3.UP).normalized(); c = lg.at + out * 17.0 + b * Vector3(0, 0, -16) ; c.y = Game.world.height(c.x, c.z) + 2.2; l = o + Vector3.UP * (h + 4.0) + out * 4.0; fv = 66.0
 	elif wt < 17.0:

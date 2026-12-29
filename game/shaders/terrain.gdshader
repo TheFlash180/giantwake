@@ -74,8 +74,8 @@ void fragment() {
 	wet = max(wet, smoothstep(31.4, 30.2, wp.y) * step(.5, g_wet) );
 	s.c *= mix(1.0, .62, wet);
 	ALBEDO = s.c * mix(.82, 1.12, mac2);
-	ROUGHNESS = clamp(mix(s.r, .34 + s.r * .22, wet), .08, 1.0);
-	SPECULAR = .35;
+	ROUGHNESS = mix(max(s.r, .62), .44 + s.r * .22, wet);
+	SPECULAR = mix(.35, .2, wet);
 	AO = mix(1.0, s.ao, .8); AO_LIGHT_AFFECT = .25;
 	float str = mix(1.0, .35, far);
 	vec3 n = normalize(N * s.n.z + ((vec3(1, 0, 0) - N * N.x) * s.n.x - (vec3(0, 0, 1) - N * N.z) * s.n.y) * str);

@@ -68,7 +68,7 @@ func _tab(i: int) -> void: _keep(); tab = i; remember[page + "_tab"] = i; Sound.
 var n_ := 0
 func _build() -> void:
 	for c in body.get_children(): body.remove_child(c); c.queue_free()
-	n_ = 0; (shade.material as ShaderMaterial).set_shader_parameter("full", 1.0 if page in ["map", "credits"] else 0.0)
+	n_ = 0; (shade.material as ShaderMaterial).set_shader_parameter("full", 1.0 if page in ["map", "credits"] else (.62 if page in ["options", "journal"] else 0.0))
 	main.paint_view(page == "paint"); call("_p_" + page); _foot(); _focus()
 	body.modulate.a = 0.0; body.position.x = -16; if tw: tw.kill()
 	tw = create_tween().set_parallel().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS); tw.tween_property(body, "modulate:a", 1.0, .16); tw.tween_property(body, "position:x", 0.0, .2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -79,7 +79,7 @@ func _focus() -> void:
 		if c.disabled or c.focus_mode == Control.FOCUS_NONE: continue
 		if firstb == null: firstb = c
 		if c.get_meta("n", -1) == want: firstb = c; break
-	if firstb: firstb.grab_focus.call_deferred()
+	if firstb: (func(): if is_instance_valid(firstb) and firstb.is_inside_tree(): firstb.grab_focus()).call_deferred()
 
 func _foot() -> void:
 	for c in foot.get_children(): foot.remove_child(c); c.queue_free()
@@ -138,7 +138,7 @@ func _p_journal() -> void:
 		var n: int = Game.S.sparks.size()
 		for id in Game.ORDER: var on: bool = Game.is_awake(id); _info(s, id.capitalize() if on or id in Game.S.met else "?", (Story.TITLES[id] + "   awake") if on else ("asleep" if id in Game.S.met else "not yet found"), on)
 		s.add_child(Ui.gap(16)); _info(s, "Sparks", "%d of %d" % [n, main.spark_total()], n > 0)
-		for g in Game.GIFTS: _info(s, "   %d" % g[0], g[2] if n >= g[0] else "...", n >= g[0])
+		for g in Game.GIFTS: _info(s, "   at %d sparks" % g[0], g[2] if n >= g[0] else "a gift", n >= g[0])
 		s.add_child(Ui.gap(16)); _info(s, "Mites knocked off", str(Game.S.mites), true); _info(s, "Time on the road", "%d h %02d min" % [int(Game.S.played) / 3600, (int(Game.S.played) / 60) % 60], true)
 	elif tab == 1:
 		for i in Story.STONES.size():

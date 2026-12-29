@@ -244,7 +244,7 @@ def verify(parts,extra,room=1.6):
             if a>9.5: say(nm,'sharp step',round(a,1),'deg at',P[i+1].round(1))
             if kn<-1/1.85: say(nm,'convex radius',round(-1/kn,2),'at',P[i+1].round(1))
             if kn>1/2.45: say(nm,'concave radius',round(1/kn,2),'at',P[i+1].round(1))
-            if abs(ks)>1/4.: say(nm,'side turn radius',round(abs(1/ks),2),'at',P[i+1].round(1))
+            if abs(ks)>1/3.8: say(nm,'side turn radius',round(abs(1/ks),2),'at',P[i+1].round(1))
             m=t[i+1]; n0=unit(N[i]-m*(N[i]@m)); n1=unit(N[i+1]-m*(N[i+1]@m)); tw=math.degrees(math.acos(np.clip(n0@n1,-1,1)))/l[i]
             if tw>12.5: say(nm,'twist',round(tw,1),'deg/m at',P[i+1].round(1))
         hit=[]

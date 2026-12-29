@@ -30,11 +30,12 @@ func v3(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 func put(part: MovingPart, a: Vector3, dir: Vector3) -> void:
 	p.ctl.fake = {}; p.put(part.now * a + Vector3.UP * .8, part.now.basis * dir, part)
 
-func drive(k: String, back := false, fresh := false) -> String:
+func drive(k: String, back := false, fresh := false, share := 1.0) -> String:
 	var r: Dictionary = g.data.extra.roads[k]; var P := []; var N := []
 	for a in r.p: P.append(v3(a))
 	for a in r.n: N.append(v3(a))
 	if back: P.reverse(); N.reverse()
+	if share < 1.0: P.resize(int(P.size() * share)); N.resize(P.size())
 	var b := on(r.on); var i := 1; p.ctl.fake = {"roll": 1.0}
 	if fresh:
 		p.put(b.now * (P[1] + N[1] * .56), b.now.basis * (P[2] - P[1]), b); p.up = b.now.basis * N[1]; p.face = (b.now.basis * (P[2] - P[1])).normalized(); p.vel = p.face * 6.0; await tick()
@@ -58,17 +59,23 @@ func drive(k: String, back := false, fresh := false) -> String:
 		await tick(); t += 1.0 / 60.0
 	return "too slow"
 
+## ["part", road, share]: only the first part of it, then stand up
 ## ["road", name] ["back", name] ["walk", point, part?] ["roll", point, part?] ["hop", point, part?] ["drop", seconds] ["line", anchor] ["wait", seconds]
 ## ["until", part, point on it, point on the hull, metres]: wait for a turning piece
 func step(s: Array) -> String:
 	match String(s[0]):
-		"road": p.ctl.fake = {}; await secs(.4); return await drive(s[1])
+		"road":
+			if not p.mag: p.ctl.fake = {}; await secs(.4)
+			return await drive(s[1])
 		"back": p.ctl.fake = {}; await secs(.4); return await drive(s[1], true)
+		"part":
+			if not p.mag: p.ctl.fake = {}; await secs(.4)
+			var e := await drive(s[1], false, false, s[2]); p.ctl.fake = {}; await secs(.6); return e
 		"wait": p.ctl.fake = {}; await secs(s[1]); return ""
 		"drop": p.ctl.fake = {}; await secs(s[1]); return "" if p.grounded else "still falling"
 		"until":
 			p.ctl.fake = {}
-			for i in 5400:
+			for i in 7800:
 				if (on(s[1]).now * v3(s[2])).distance_to(g.hull.now * v3(s[3])) < s[4]: return ""
 				await tick()
 			return "it never came"

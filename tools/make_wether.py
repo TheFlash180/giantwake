@@ -97,7 +97,7 @@ rail(hull,[(-5.1,RC,26.6),(-5.1,RC,32.1),(5.1,RC,32.1),(5.1,RC,26.6)],tint=BR)
 # --- the tower ------------------------------------------------------------------------
 TZ=4.; F0,F1,F2=19.2,28.0,40.0
 def side(k): R=rot((0,1,0),90*k); return (lambda x,y,d:A([0,0,TZ])+R@A([x,y,-d])),R     # 0 front(-z) 1 west(-x) 2 rear 3 east
-def tb(k,x,y,d,sz,**kw): f,R=side(k); hull.box(f(x,y,d),sz,R=R,**kw)
+def tb(k,x,y,d,sz,**kw): f,R=side(k); kw.setdefault('lite',min(sz)<.45); hull.box(f(x,y,d),sz,R=R,**kw)
 hull.box((0,16.4,TZ),(16.2,5.4,16.2),layer=4,tint=ST,bevel=.4); hull.box((0,19.02,TZ),(15.6,.34,15.6),layer=4,tint=ST,bevel=.1)
 for k in range(4):
     f,R=side(k)
@@ -186,7 +186,8 @@ SEC=[(9,-31.5,0,4.4,5.2),(9,-34.5,0,6.0,7.0),(9,-40.5,0,6.6,7.5),(9,-45.2,6,6.3,
 def hs(i,x,y): cy,cz,t,w,h=SEC[i]; t=math.radians(t); return A([x*w,cy+y*h*math.cos(t),cz-y*h*math.sin(t)])
 OL=[(-.60,1),(-.92,.72),(-1,.15),(-.88,-.55),(-.48,-1),(.48,-1),(.88,-.55),(1,.15),(.92,.72),(.60,1)]
 H.loft([[hs(i,x,y) for x,y in OL] for i in range(5)],layer=0,tint=4,tints=(4,4,6),lift=.34,gap=.13,skip=0,var=(0,1,1),split=.25)
-H.loft([[hs(i,x,y) for x,y in OL] for i in range(4,9)],layer=0,tint=4,tints=(4,),lift=.34,gap=.13,skip=0,var=(1,1,0),split=.15)
+H.loft([[hs(i,x,y) for x,y in OL] for i in range(4,7)],layer=0,tint=4,tints=(4,),lift=.34,gap=.13,skip=0,var=(1,1,0),split=.15)
+H.loft([[hs(i,x*k_,y*k_) for x,y in OL] for i,k_ in ((6,1.03),(7,1.06),(8,1.0))],layer=0,tint=0,tints=(0,),lift=.4,gap=.13,skip=0,var=(0,1,0),split=.1)   # a pale nose
 planks(H,(0,HT,-33.6),(0,HT,-45.0),7.4,tint=0,beams=False); H.box((0,HT-.5,-39.4),(6.6,.6,11.4),layer=2,bevel=.1); planks(H,(0,HT,-45.1),(0,HT,-51.0),14.8,tint=0,beams=False); H.box((0,HT-.5,-48.0),(14.0,.6,5.4),layer=2,bevel=.1)
 for s in (-1,1): H.box((s*5.6,HT-1.6,-48.4),(.7,2.4,.7),layer=2,bevel=.1,solid=False)
 rail(H,[(-7.2,HT,-46.2),(-7.2,HT,-50.8),(7.2,HT,-50.8),(7.2,HT,-46.2)],tint=BR,every=1.6)
@@ -200,8 +201,13 @@ for s in (-1,1):
     q=hs(8,s*.62,.35); ax=unit(A([s*.5,-.35,-.8])); turn(H,q,ax,[(0,-.4),(.95,-.4),(1.05,.15),(.72,.34),(.55,.05),(0,-.15)],seg=14,layer=6,tint=BR)
     for i in (4,5,6): bar(H,hs(i,s*1.02,-.42),hs(i+1,s*1.02,-.42),.32,.5,layer=2)                # the line of the mouth
     turn(H,hs(3,s*.98,-.42)+A([0,0,-.6]),(s,0,-.1),[(0,0),(2.1,0),(2.2,.2),(1.8,.55),(1.1,.65),(.9,.95),(0,1.05)],seg=22,layer=6,tint=BR); ram(H,(s*4.8,2.2,-38.0),hs(4,s*.98,-.6),.42)
-for i in range(4,8): bar(H,hs(i,0,1.05),hs(i+1,0,1.05),3.4-.35*(i-4),.7,layer=1,tint=1,bevel=.2,solid=True); bar(H,hs(i,0,1.05+.42/SEC[i][4]*1.0),hs(i+1,0,1.05+.42/SEC[i+1][4]),.8,.5,layer=6,tint=BR,bevel=.12)
+for i in range(4,8): bar(H,hs(i,0,1.05),hs(i+1,0,1.05),3.4-.35*(i-4),.7,layer=0,tint=0,bevel=.2,solid=True); bar(H,hs(i,0,1.05+.42/SEC[i][4]*1.0),hs(i+1,0,1.05+.42/SEC[i+1][4]),.8,.5,layer=6,tint=BR,bevel=.12)
 q=[hs(i,x,-1.0) for i in (4,5,6,7) for x in (0,)]; H.loft([[c_+A([x*w_,y*1.5,0])+d_ for x,y in ((-1,.9),(-1.05,0),(-.7,-.9),(.7,-.9),(1.05,0),(1,.9))] for c_,w_,d_ in zip(q,(4.2,3.6,3.1,2.2),(A([0,-.4,.6]),A([0,-.5,.8]),A([0,-.6,.9]),A([0,-.2,.7])))],layer=0,tint=1,tints=(1,),lift=.26,gap=.12,skip=0,var=(0,1),split=.2)
+def hb(t,x,y): i=int(t); f_=t-i; return hs(i,x,y)*(1-f_)+hs(i+1,x,y)*f_
+for k in range(len(OL)):                                              # the halter: nose band, cheek straps, rosettes
+    a_,b_=OL[k],OL[(k+1)%len(OL)]; k_=1.10; p0,p1=hb(5.75,a_[0]*k_,a_[1]*k_),hb(5.75,b_[0]*k_,b_[1]*k_); out=unit((p0+p1)/2-hb(5.75,0,0)); bar(H,p0,p1,1.5,.5,layer=6,tint=BR,up=out,bevel=.1); bar(H,p0+out*.2,p1+out*.2,.5,.34,layer=0,tint=1,up=out,bevel=.06)
+for s in (-1,1):
+    c0=hb(5.75,s*1.1,.0); turn(H,c0,(s,.1,-.3),[(0,-.3),(1.25,-.3),(1.3,.35),(.95,.5),(.8,.38),(.45,.75),(0,.8)],seg=16,layer=6,tint=BR); bar(H,c0+A([s*.15,.3,.3]),hs(3,s*1.05,-.40)+A([s*.1,0,-1.6]),1.0,.34,layer=6,tint=BR,up=(s,0,0)); links(H,c0+A([0,-1.0,0]),c0+A([0,-3.0,0]),.57); bell(H,c0+A([0,-2.9,0]),.95,1.9,seg=14,bands=False,tint=BR)
 sun(H,hs(4,0,1.0)+A([0,2.0,-1.0]),(0,.62,-.78),1.7,rays=12,tint=BR,raytint=BR,th=.3)
 for r_ in range(3):                                                  # a woolly fringe over the brow
     for k in range(7 if r_%2 else 8):
@@ -246,7 +252,7 @@ for s in (-1,1):
         planks(hull,(s*18.1,2.18,z0),(s*18.1,2.18,z1),4.2)
         for z in (z0+.5,z1-.5): bar(hull,(s*19.6,1.6,z),(s*14.6,-2.6,z),.42,layer=2)
     hull.tube(smooth([(s*20.3,3.3+.35*math.cos(z*1.1),z) for z in np.linspace(-10,18,29)],60),.08,seg=5,layer=5)
-    for k,z in enumerate(np.linspace(-8.8,16.8,14)): r=(.5,.75,.4,.95,.55)[k%5]; links(hull,(s*20.0,1.5,z),(s*20.0,1.1-(k%3)*.5,z),0.49); bell(hull,(s*20.0,1.15-(k%3)*.5,z),r,r*2,seg=14,bands=r>.7,tint=BR if k%3 else 9)
+    for k,z in enumerate(np.linspace(-8.8,16.8,14)): r=(.5,.75,.4,.95,.55)[k%5]; rod(hull,(s*20.0,1.7,z),(s*20.0,1.0-(k%3)*.5,z),.09); bell(hull,(s*20.0,1.15-(k%3)*.5,z),r,r*2,seg=14,bands=r>.7,tint=BR if k%3 else 9)
 # --- under the belly --------------------------------------------------------------------------
 P,n=bend([(16.6,2.28,4),(22.6,2.28,4),(22.6,-2.4,4),(15.6,-2.4,4),(9.4,-7.0,4),(7.0,-7.0,4)],[2.2,2.2,7,3.5],(0,1,0)); lay(hull,'under',P,n)
 for x,y in ((20.4,-1.5),(16.9,-1.6)): bar(hull,(x,1.8,2.4),(x,y,2.4),.4,layer=2); bar(hull,(x,1.8,5.6),(x,y,5.6),.4,layer=2)

@@ -37,6 +37,12 @@ void fragment() {
 	else if (layer < 5.5) { c = c * vec3(.42, .33, .25); metal = 0.0; }
 	else if (layer < 6.5) { c = mix(c * vec3(1.35, .95, .75), vec3(.16, .34, .27) * (lum / .07), smoothstep(.56, .74, grime + (1.0 - ao) * .3) * .75 * (1.0 - clean)); metal = .75; rough = clamp(rough * .75, .28, .8); }
 	else { c *= .6; metal = 0.0; }
+	// paint numbers 8-15: bright metal (plate, copper) or coloured stone (masonry) in paint 0-7
+	if (COLOR.a >= .5 && layer > 2.5 && layer < 6.5) {
+		float l = lum / (layer < 3.5 ? .069 : (layer < 4.5 ? .224 : .063)), dull = smoothstep(.60, .84, grime + (1.0 - ao) * .4);
+		c = min(paints[paint] * clamp(mix(1.0, l, .55), .35, 1.7), vec3(.85));
+		if (layer < 3.5 || layer > 5.5) { c = mix(c, c * vec3(.42, .36, .30), dull * .85); metal = mix(.9, .45, dull); rough = mix(clamp(b.z * .62, .24, .55), .72, dull); }
+	}
 	float bare = wear * smoothstep(.35, .6, fine * .7 + grime * .55) * (layer < 3.5 || layer > 5.5 ? 1.0 : .3);
 	c = mix(c, vec3(.36, .33, .30), bare * .8); metal = mix(metal, .85, bare); rough = mix(rough, .38, bare);
 	c *= mix(.42, 1.0, smoothstep(.0, .75, ao));

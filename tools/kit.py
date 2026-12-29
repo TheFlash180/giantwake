@@ -35,13 +35,14 @@ class Part:
         T=np.stack([p0,p1,p2,p0,p2,p3],2).reshape(-1,3); s.tris(T,np.repeat(n[None],len(T),0),**k)
     def solid(s,P,mag=False): (s.magcol if mag else s.col).append(np.asarray(P,float).reshape(-1,3))
     # -- shapes
-    def box(s,c,size,R=None,bevel=.12,layer=0,tint=0,solid=True,mat='hull',taper=(1,1)):
-        c=A(c,float); h=A(size,float)/2; R=np.eye(3) if R is None else R; b=min(bevel,h.min()*.9)
+    def box(s,c,size,R=None,bevel=.12,layer=0,tint=0,solid=True,mat='hull',taper=(1,1),cell=2.6,lite=False):
+        """lite: no chamfers, 12 triangles; cell: how finely big faces are cut for the soft shade"""
+        c=A(c,float); h=A(size,float)/2; R=np.eye(3) if R is None else R; b=0 if lite else min(bevel,h.min()*.9)
         def pt(sx,sy,sz,ax):   # corner of the face whose axis is ax
             q=A([sx,sy,sz],float)*h; q=q-A([sx,sy,sz])*b*(np.arange(3)!=ax)
             if taper!=(1,1) and sy>0: q=q*A([taper[0],1,taper[1]])
             return c+R@q
-        S=(-1,1); k=dict(layer=layer,tint=tint,mat=mat)
+        S=(-1,1); k=dict(layer=layer,tint=tint,mat=mat,cell=cell)
         for ax in range(3):
             u,v=[(1,2),(2,0),(0,1)][ax]
             for sg in S:
@@ -51,7 +52,7 @@ class Part:
                 if sg<0: cs=cs[::-1]
                 s.quad(*cs,**k)
         # chamfers, worn bright
-        for ax in range(3):
+        for ax in range(0 if lite else 3):
             u,v=[(1,2),(2,0),(0,1)][ax]
             for su in S:
                 for sv in S:
@@ -60,7 +61,8 @@ class Part:
                     q=[e(-1,u),e(1,u),e(1,v),e(-1,v)]; n=np.zeros(3); n[u]=su;n[v]=sv; n=R@unit(n)
                     if np.cross(q[2]-q[0],q[3]-q[1])@n<0: q=q[::-1]
                     s.quad(*q,n=n,wear=1.,**k)
-        for sx in S:
+        k.pop('cell')
+        for sx in (() if lite else S):
             for sy in S:
                 for sz in S:
                     t=[pt(sx,sy,sz,i) for i in range(3)]; n=R@unit([sx,sy,sz])

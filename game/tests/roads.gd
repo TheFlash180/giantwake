@@ -77,6 +77,7 @@ func step(s: Array) -> String:
 			p.ctl.fake = {"tether": 1.0, "jump!": true}; p.rope = a; p.rope_len = d; p._was_hold = true; p.grounded = false; p.mag = false; p.up = Vector3.UP
 			for i in 300: 
 				await tick()
+				if Game.has("fine"): print("      ", (g.hull.now.affine_inverse() * p.global_position).snapped(Vector3.ONE * .1), " v ", (g.hull.now.basis.inverse() * p.vel).snapped(Vector3.ONE * .1), " len ", snappedf(p.rope_len, .1), " d ", snappedf(a.global_position.distance_to(p.global_position), .1))
 				if p.rope == null: break
 			p.ctl.fake = {}; var ok := p.rope == null; p.rope = null; a.queue_free(); return "" if ok else "never arrived, %.0f m left" % a.global_position.distance_to(p.global_position)
 		"walk", "roll", "hop":

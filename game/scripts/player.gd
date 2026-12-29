@@ -382,7 +382,7 @@ func _tether(dt: float) -> void:
 	var to := a - global_position; var d := to.length(); var n := to / d
 	if d > rope_len:
 		var out := -vel.dot(n); if out > -14.0: vel += n * (out + minf((d - rope_len) / dt * .35 + 8.0, 22.0))
-	vel = vel.limit_length(34.0)
+	vel = vel.limit_length(minf(34.0, 9.0 + d * 2.2))   # calmer near the hook, or you whip round it
 	velocity = vel; up_direction = Vector3.UP; floor_snap_length = 0.0; move_and_slide(); vel = velocity; grounded = false; air_t += dt
 	var fl := Vector3(vel.x, 0, vel.z); if fl.length() > 1.0: face = fl.normalized()
 var _was_hold := false

@@ -27,6 +27,7 @@ for i in range(1,len(ZS)-2):
     for j in range(len(lo)-1):
         q=[section(ZS[i],lo[j]),section(ZS[i],lo[j+1]),section(ZS[i+1],lo[j+1]),section(ZS[i+1],lo[j])]; c=sum(q)/4
         if g.random()<.04: continue
+        if np.cross(q[2]-q[0],q[3]-q[1])@norm(c)<0: q=[q[1],q[0],q[3],q[2]]
         hull.plate(q,norm(c),.34,.16,layer=int(g.choice((0,0,0,1,3))),tint=int((0,1,1,2,1,2,1,1,0)[j] if i%3 else 0))
 for z in (-18,-8,2,11,21): 
     P=[section(z,a)+norm(section(z,a))*.42 for a in np.linspace(2,-182,22)]; sweep(hull,P,[norm(q) for q in P],[(.42,.30)]*len(P),seg=8,layer=6,tint=BR)
@@ -103,15 +104,15 @@ for k in range(4):
     # corner buttress in three steps
     for (y0,y1,w) in ((15.0,20.4,2.9),(20.4,25.2,2.45),(25.2,F1-.7,2.1)): tb(k,7.0,(y0+y1)/2,7.0,(w,y1-y0,w),layer=4,tint=ST,bevel=.18); tb(k,7.0,y1,7.0,(w+.22,.22,w+.22),layer=6,tint=BR,bevel=.06,solid=False)
     if k==0:
-        for s in (-1,1): tb(k,s*4.4,(F0+27.3)/2,7.0,(3.7,27.3-F0,1.2),layer=4,tint=ST,bevel=.12)
-        tb(k,0,26.0,7.0,(5.2,2.6,1.2),layer=4,tint=ST,bevel=.1); arch(hull,f(0,F0+3.0,7.7),2.55,.75,.5,axis=R@A([0,0,-1.]),n=11,layer=4,tint=8+0)
+        for s in (-1,1): tb(k,s*4.4,(F0+27.3)/2,7.0,(3.7,27.3-F0,1.2),layer=4,tint=ST,bevel=.12,cell=1.5)
+        tb(k,0,26.0,7.0,(5.2,2.6,1.2),layer=4,tint=ST,bevel=.1,cell=1.5); arch(hull,f(0,F0+3.0,7.7),2.55,.75,.5,axis=R@A([0,0,-1.]),n=11,layer=4,tint=8+0)
         for s in (-1,1): tb(k,s*2.95,F0+1.5,7.8,(.8,3.0,.6),layer=4,tint=8,bevel=.08); tb(k,s*2.95,F0+3.05,7.85,(1.0,.24,.8),layer=6,tint=BR,bevel=.05,solid=False)
         for s in (-1,1):                                           # spandrels, so the opening is round
             for a0,a1 in ((38,64),(64,90)): 
                 q=[f(s*2.6*math.cos(math.radians(a)),F0+3.0+2.6*math.sin(math.radians(a)),7.45) for a in (a0,a1)]; hull.quad(*( [q[0],f(s*q[0][0]*s if False else s*2.6*math.cos(math.radians(a0)),F0+5.62,7.45),f(s*2.6*math.cos(math.radians(a1)),F0+5.62,7.45),q[1]]),n=R@A([0,0,-1.]),layer=4,tint=ST)
         sun(hull,f(0,26.45,7.75),R@A([0,0,-1.]),1.35,rays=12,tint=BR,raytint=BR,th=.22)
     else:
-        tb(k,0,(F0+27.3)/2,7.0,(12.4,27.3-F0,1.2),layer=4,tint=ST,bevel=.1)
+        tb(k,0,(F0+27.3)/2,7.0,(12.4,27.3-F0,1.2),layer=4,tint=ST,bevel=.1,cell=1.9)
         for x in (-4.35,4.35):
             tb(k,x,22.6,7.0,(1.05,4.4,1.34),mat='glow',bevel=.04,solid=False); arch(hull,f(x,24.7,7.55),.62,.34,.36,axis=R@A([0,0,-1.]),n=7,layer=4,tint=8,key=False)
             for q in (-.72,.72): tb(k,x+q,22.5,7.58,(.32,4.6,.36),layer=4,tint=8,lite=True,solid=False)
@@ -179,7 +180,7 @@ for r_,t in enumerate((.97,.84,.71,.58,.45)):                         # a ruff o
     c_=A([0,7.2+.9*t+1.2*math.sin(t*3),-19-t*19]); m_=17
     for k in range(m_): a=2*np.pi*(k+.5*(r_%2))/m_; d=A([math.cos(a),math.sin(a),0]); scale(hull,c_+d*A([5.3-.5*t,5.6-.6*t,0])*1.02,d,(0,-.12,1),2.2,3.6,th=.22,lift=1.0,layer=1 if r_ in(0,3) else 0,tint=(1,0,0,2,0)[r_] if r_!=3 or k%2 else 0,point=.42)
 band(hull,A([0,7.2+.9*.98+1.2*math.sin(2.94),-19-.99*19]),(0,0,-1),5.5,1.0,.35,seg=26,tint=BR)
-H=Part('hull',seed=8); H.name='hull*'; HS=A([0,0,-5.1])
+H=Part('hull',seed=8); H.name='hull*'; HS=A([0,0,-5.2])
 HT=17.0
 SEC=[(9,-31.5,0,4.4,5.2),(9,-34.5,0,6.0,7.0),(9,-40.5,0,6.6,7.5),(9,-45.2,6,6.3,7.4),(7.7,-49.0,27,5.3,6.3),(5.0,-52.4,44,4.5,5.1),(1.6,-55.4,49,4.0,4.3),(-1.7,-58.1,52,3.8,3.7),(-4.0,-59.8,54,3.1,2.8)]
 def hs(i,x,y): cy,cz,t,w,h=SEC[i]; t=math.radians(t); return A([x*w,cy+y*h*math.cos(t),cz-y*h*math.sin(t)])
@@ -256,7 +257,7 @@ def hang(c,R,rods,dy=.0,tint=0):          # a round platform on rods from the be
     c=A(c,float); turn(hull,c-A([0,1.1,0]),(0,1,0),[(0,-.9),(.8,-.7),(1.4,-.2),(R*.7,.25),(R-.1,.6),(R,.75),(R-.1,1.02),(0,1.02)],seg=24,layer=6,tint=BR,solid=True); turn(hull,c-A([0,.1,0]),(0,1,0),[(R*.84,.0),(R*.84,.1),(0,.1)],seg=24,layer=5)
     for a in rods:
         v=math.radians(a); q=c+A([math.cos(v),0,math.sin(v)])*(R-.35); t=A([q[0]*.72,0,q[2]+(c[2]-q[2])*.2]); f=max(0.,1-abs(t[0]/HX)**PW-abs((t[2]-CZ)/HZ)**PW)**(1/PW); t[1]=CY-HD*f+.2; links(hull,t,q,0.94); turn(hull,q-A([0,.2,0]),(0,1,0),[(0,0),(.4,0),(.4,.3),(.2,.6),(0,.6)],seg=8,layer=2)
-P1,P2,P3=A([9.4,-12.2,4]),A([5.0,-13.6,-10.5]),A([-9.9,-12.8,1.0])
+P1,P2,P3=A([9.4,-12.2,4]),A([5.0,-11.0,-10.5]),A([-9.9,-13.5,1.0])
 hang(P1,4.4,(30,-30,150)); hang(P2,2.6,(20,140,260)); hang(P3,5.0,(60,150,215,300))
 def yoke(x,y,z,l,r):                      # bearings for a swinging bell; the axle runs along x
     for s in (-1,1): hull.box((x+s*l,y+.5,z),(.7,2.6,1.6),layer=2,bevel=.15,solid=False,taper=(1,1.5)); turn(hull,(x+s*(l+.3),y,z),(s,0,0),[(0,0),(.7,0),(.6,.25),(.25,.4),(0,.4)],seg=12,layer=6,tint=BR)
@@ -290,7 +291,7 @@ def davit(b,t,name=None):
 def hook(t): t=A(t,float); hull.ring(t,(1,0,0),.62,.16,.2,seg=16,layer=6,tint=9,solid=False); rod(hull,t+A([0,.55,0]),t+A([0,1.2,0]),.12); turn(hull,t,(1,0,0),[(0,-.12),(.26,-.12),(.3,0),(.26,.12),(0,.12)],seg=10,mat='glow')
 M=hull.mark
 davit((-19.4,2.2,11.0),(-21.8,6.2,8.5),'anchor_left')
-for nm,t in (('anchor_belly1',(6.4,-7.6,-6.6)),('anchor_belly2',(-8.4,-7.8,-4.6))): 
+for nm,t in (('anchor_belly1',(5.4,-8.2,-9.2)),('anchor_belly2',(-9.6,-7.4,-.2))): 
     links(hull,(t[0],-4.6,t[2]),(t[0],t[1]+1.1,t[2]),0.81); hook(t); M(nm,t)
 davit((9.6,F0-.3,10.4),(12.6,27.6,12.8),None) if False else None
 bar(hull,(8.2,F1+.2,-3.6),(12.2,F1+2.0,-5.4),.45,layer=2); hook((12.2,F1+.7,-5.4)); M('anchor_tower',(12.2,F1+.7,-5.4))
@@ -322,7 +323,7 @@ def onroad(name,road,f):
 for nm,r,f in (('mite_a','saddle_front',.36),('mite_b','horn_right',.45),('mite_c','saddle_rear',.62),('mite_d','horn_left',.6),('mite_e','under',.55)): onroad(nm,r,f)
 # --- legs: fleece above, brass below, and bells for feet ------------------------------------------------
 def fleece(p,L,r=2.4):
-    secs=[]; zs=np.linspace(-2.4,-(L-3.2),10)
+    secs=[]; zs=np.linspace(-2.4,-(L-4.2),12)
     for z in zs:
         t=(-z)/L; b=math.sin(min(1,max(0,(t-.02)/.9))*np.pi)**.6; hw=2.45+.55*b; lo=-(1.9+1.7*b*(1-.45*t)); secs.append([(-2.5,r-.5,z),(-hw,.4,z),(-hw*.93,lo*.5,z),(-hw*.55,lo*.9,z),(0,lo,z),(hw*.55,lo*.9,z),(hw*.93,lo*.5,z),(hw,.4,z),(2.5,r-.5,z)])
     p.loft(secs,layer=2,panels=False); S=A(secs)
@@ -331,7 +332,7 @@ def fleece(p,L,r=2.4):
         for j in range(0,8):
             a,b=m[j],m[j+1]; c=(a+b)/2; nm=unit(np.cross(b-a,m2[j]-a)); nm=nm if nm@(c-m.mean(0))>0 else -nm; w=np.linalg.norm(b-a)
             if w<.5: continue
-            for q in ((.5,) if w<2.2 else (.25,.75)): scale(p,a*(1-q)+b*q+nm*.05+A([0,0,.35]),nm,(0,0,-1),w*(1 if w<2.2 else .5)*1.04,(zs[0]-zs[1])*1.22,th=.14,lift=.34,layer=1 if (i%4==2) else 0,tint=1 if i%4==2 else (2 if i%4==0 and j%2 else 0),point=.45)
+            for q in ((.5,) if w<2.2 else (.25,.75)): scale(p,a*(1-q)+b*q+nm*.05+A([0,0,.35]),nm,(0,0,-1),w*(1 if w<2.2 else .5)*1.16,(zs[0]-zs[1])*1.62,th=.16,lift=.42,layer=1 if (i%4==2) else 0,tint=1 if i%4==2 else (2 if i%4==0 and j%2 else 0),point=.45)
     return p
 thigh=fleece(limb_core('thigh',32,seed=5,cap=0,captint=1,axletint=BR),32)
 for sx in (-1,1): sun(thigh,(sx*3.75,0,-32),(sx,0,0),2.5,rays=16,tint=BR,raytint=BR,th=.3,face=False,ring=False)

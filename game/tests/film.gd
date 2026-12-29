@@ -21,7 +21,8 @@ func _do(k: String, v: String) -> void:
 		"warm": get_viewport().disable_3d = false; for i in int(v): await get_tree().process_frame
 		"snap":
 			get_viewport().disable_3d = false; for i in 4: await get_tree().process_frame
-			await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s.png" % [Game.opt("out"), v]); get_viewport().disable_3d = true
+			await RenderingServer.frame_post_draw; if Game.has("stats"): print("%s: %.2f M triangles, %d draws, %d objects, %d MB video memory (textures %d, meshes %d)" % [v, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576])
+			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [Game.opt("out"), v]); get_viewport().disable_3d = true
 		"begin": m.begin(); await _t(2.0)
 		"skipintro": Game.S.played = 60.0; m.begin(); await _t(3.0)
 		"page": m.menu.open(v); await _t(.5)

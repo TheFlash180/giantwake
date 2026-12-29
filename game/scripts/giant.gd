@@ -102,6 +102,7 @@ func _build() -> void:
 		for k in ["coxa", "thigh", "shin", "foot", "tongue"]: l.parts.append(_part(k, meshes, shapes))
 		legs.append(l)
 	for k in x.get("spin", {}): spins.append([_part(k, meshes, shapes), x.spin[k], 0.0]); turned[k] = spins[-1][0][0]
+	for k in ["moss", "clean"]: if x.has(k): hull_mat.set_shader_parameter(k, float(x[k]))
 	if x.has("lamps"): for q in glows: q.set_shader_parameter("colour", Color(x.lamps))
 var turned := {}                # name -> the solid of a turning piece
 

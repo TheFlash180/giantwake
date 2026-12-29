@@ -27,7 +27,7 @@ var held_t := 0.0
 
 const BODIES := {  # one body, or several in a line: [model, metres behind the first]
 	"marrow": [["marrow", 0.0]],
-	"thresher": [["thresher_head", 0.0], ["thresher_mid", 30.0], ["thresher_mid", 60.0], ["thresher_tail", 90.0]],
+	"thresher": [["thresher_head", 0.0], ["thresher_mid", 34.0], ["thresher_mid", 68.0], ["thresher_tail", 102.0]],
 	"heron": [["heron", 0.0]], "wether": [["wether", 0.0]], "widow": [["widow", 0.0]],
 }
 

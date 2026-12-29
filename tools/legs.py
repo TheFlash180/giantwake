@@ -26,17 +26,8 @@ def limb(name,L,r=2.4,w=4.4,seed=1,tint=0,taper=.8,drum=True,tongue=False,style=
     for i in range(1,n,2):
         z=secs[i][0][2]; hw=abs(secs[i][0][0])
         for sx in (-1,1): p.box((sx*(hw+.22),-.1,z),(.4,r*1.7,.55),layer=2,bevel=.1,solid=False); p.bolts((sx*(hw+.42),-1.2,z),(sx*(hw+.42),1.1,z),4,(sx,0,0),r=.11)
-    end=-L if not tongue else -(L-5.2)
-    zs=np.linspace(0,end,max(3,int(abs(end)/2.5))); pts=[(0,r,z) for z in zs]; nr=[(0,1,0)]*len(pts)
-    if tongue:
-        q,d=arc((0,r+5.,end),5.,-90,-22,(0,0,-1),(0,1,0),6); pts+=list(q[1:]); nr+=list(-d[1:])
-    p.road(pts,A(nr,float),w)
-    if tongue:
-        for sx in (-1,1):   # stays that hold the tongue out
-            q,d=arc((sx*(w/2-.3),r+5.,end),5.35,-86,-26,(0,0,-1),(0,1,0),8); p.tube(q,.22,layer=6)
-        for k in (.35,.7): 
-            i=int(len(q)*k); p.tube([(-w/2+.3,*q[i][1:]),(w/2-.3,*q[i][1:])],.16,layer=2)
-            for sx in (-1,1): p.piston((sx*(w/2-.4),-.3,end-2.2-k*2),(sx*(w/2-.4),q[i][1]-.3,q[i][2]+.1),.22)
+    end=-L if not tongue else -(L-1.4)
+    zs=np.linspace(0,end,max(3,int(abs(end)/2.5))); p.road([(0,r,z) for z in zs],A([0,1.,0]),w)
     if drum:
         q,d=arc((0,0,-L),r,90,-125,(0,0,-1),(0,1,0),8); p.road(q,d,w,thick=.3)
         p.cyl((-w/2-.9,0,-L),(w/2+.9,0,-L),r-.35,layer=2,bevel=.2,seg=28)
@@ -48,11 +39,19 @@ def limb(name,L,r=2.4,w=4.4,seed=1,tint=0,taper=.8,drum=True,tongue=False,style=
     for sx in (-1,1): p.piston((sx*1.0,-r*.9,-3.4),(sx*1.0,-r*1.18,-L*.62),.34); 
     p.tube(smooth([(-.2,-r*1.0,-2.5),(-.5,-r*1.35,-L*.3),(.4,-r*1.25,-L*.55),(0,-r*.7,-L*.85)],16),.16,layer=2)
     return p
-def foot(name,R=5.6,seed=1,tint=0,toes=5):
+def foot(name,R=4.4,seed=1,tint=0,toes=5):
     p=Part(name,seed=seed)
-    p.lathe((0,-3.2,0),(0,1,0),[(0,0),(R-.4,0),(R,.4),(R-.25,1.1),(R*.72,1.75),(R*.5,2.3),(R*.42,3.3),(0,3.3)],seg=30,layer=2,tint=tint)
-    p.ring((0,-2.45,0),(0,1,0),R+.12,.5,.6,layer=1,tint=tint,seg=30,solid=False)
+    p.lathe((0,-3.2,0),(0,1,0),[(0,0),(R-.4,0),(R,.3),(R-.25,.75),(R*.72,1.5),(R*.5,2.3),(R*.42,3.3),(0,3.3)],seg=30,layer=2,tint=tint)
+    p.ring((0,-2.75,0),(0,1,0),R+.1,.4,.4,layer=1,tint=tint,seg=30,solid=False)
     p.lathe((0,-.4,0),(0,1,0),[(2.6,0),(2.5,.7),(1.7,1.5),(0,1.7)],seg=20,layer=6)
     for i in range(toes):
-        a=math.radians(90+360/toes*(i+.5)); d=A([math.cos(a),0,-math.sin(a)]); R_=look(d); p.box(d*(R+.7)+A([0,-2.65,0]),(2.1,1.1,2.6),R=R_,layer=0,tint=tint,bevel=.25,taper=(.7,.8)); p.piston(d*2.4+A([0,.3,0]),d*(R+.2)+A([0,-1.9,0]),.26)
+        a=math.radians(90+360/toes*(i+.5)); d=A([math.cos(a),0,-math.sin(a)]); R_=look(d); p.box(d*(R+.6)+A([0,-2.8,0]),(1.6,.8,2.0),R=R_,layer=0,tint=tint,bevel=.25,taper=(.7,.8)); p.piston(d*2.4+A([0,.3,0]),d*(R+.2)+A([0,-1.9,0]),.26)
+    return p
+def tongue(name,Rc=5.,w=4.4,seed=1,tint=0,sweep=60):
+    """the way up: a quarter pipe that slides on the shin, so it always touches the ground. Origin: the middle of its circle."""
+    p=Part(name,seed=seed); u,v=A([0,0,-1.]),A([0,1.,0])
+    q,d=arc((0,0,0),Rc,-90,-90-sweep,u,v,5); e=unit(q[-1]-q[-2]); pts=[(0,-Rc-1.75,-3.3),(0,-Rc-.85,-2.4),(0,-Rc-.30,-1.5),(0,-Rc-.05,-.7)]+list(q)+[q[-1]+e*1.8,q[-1]+e*3.6]; nr=[(0,.7,-.7),(0,.8,-.6),(0,.9,-.4),(0,1,-.15)]+list(-d)+[-d[-1]]*2
+    p.road(pts,A(nr,float),w,thick=.28)
+    for sx in (-1,1):
+        q2,d2=arc((sx*(w/2-.1),0,0),Rc+.5,-92,-90-sweep,u,v,6); p.tube(q2,.24,layer=6); p.box((sx*(w/2+.5),-Rc+.1,-.5),(.9,1.0,2.6),layer=0,tint=tint,bevel=.16,solid=False); p.piston((sx*(w/2+.45),-Rc+.5,-.2),(sx*(w/2+.45),q[-3][1],q[-3][2]),.2); p.bolts((sx*(w/2+.5),-Rc+.75,-1.8),(sx*(w/2+.5),-Rc+.75,0),3,(0,1,0),r=.1)
     return p

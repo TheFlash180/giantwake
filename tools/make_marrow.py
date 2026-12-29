@@ -38,6 +38,10 @@ def over(s,z):
     hull.road(a,A(n,float),W,thick=.3)
 for z in (-22,22):
     for s in (-1,1): over(s,z)
+# --- catwalks join the shoulders along each side, with gaps to hop
+for s in (-1,1):
+    for z in (-14.3,-11.0,-7.7,7.7,14.3): hull.box((s*10.4,2.0,z),(3.6,.4,2.5),layer=5,tint=2,bevel=.07); hull.box((s*8.6,1.2,z),(2.6,.5,.5),R=rot((0,0,1),s*24),layer=2,bevel=.08,solid=False)
+    hull.tube([(s*12.1,3.3,z)for z in np.linspace(-16,-6,9)],.08,layer=2)
 # --- the hoop: right round the body, belly included
 z=11.0; pts=[];nr=[]
 def add(p,d): pts.extend(list(p)); nr.extend(list(d))
@@ -108,6 +112,6 @@ M('clamp_stern',(0,9.5,42.6),(0,0,1),(0,1,0));M('clamp_belly',(0,-8.3,11.0),(1,0
 M('gate',(0,11.9,-50.5),(0,0,-1));M('heart',(0,14.2,-60.5),(0,0,1))
 M('drip',(0,-7,0));M('horn_l',hp[-1]*A([-1,1,1]),(0,.4,-1));M('horn_r',hp[-1],(0,.4,-1))
 for i,(x,y,zc) in enumerate(((-4.6,12.6,-29.5),(4.4,12.6,-17.5),(-4.5,12.6,27.6),(4.6,12.6,33.2),(-3.5,12.6,-15.5))): M(f'tree{i}',(x,y,zc))
-parts=[hull,coxa('coxa',tint=1),limb('thigh',30,tint=0,seed=5),limb('shin',38,tint=1,seed=6,drum=False,tongue=True,taper=.72),foot('foot',tint=0)]
+parts=[hull,coxa('coxa',tint=1),limb('thigh',30,tint=0,seed=5),limb('shin',38,tint=1,seed=6,drum=False,tongue=True,taper=.72),foot('foot',tint=0),tongue('tongue',tint=1)]
 if __name__=='__main__':
-    shade(parts); write_glb(OUT,parts,dict(thigh=30,shin=38,ankle=3.2,r=r,hips=HIPS))
+    shade(parts); write_glb(OUT,parts,dict(thigh=30,shin=38,ankle=3.2,r=r,curl=5.0,hips=HIPS))

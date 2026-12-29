@@ -16,6 +16,8 @@ class Leg:
 	var up := false
 	var n := Vector3.UP
 	var lean := Vector3.UP
+	var lay := Vector3.UP
+	var tip := 0.0
 	var home_z := 0.0
 
 var id := ""
@@ -50,6 +52,8 @@ var sway := 0.0
 var thigh := 30.0
 var shin := 38.0
 var ankle := 3.2
+var off_r := 2.4               # the road's distance from the bone
+var curl := 5.0
 var clock := 0.0
 var quiet := true               # no footfalls while it is being set up
 
@@ -66,7 +70,7 @@ func _build() -> void:
 	var scene: Node = load(base + ".glb").instantiate(); var meshes := {}
 	for m in scene.find_children("*", "MeshInstance3D", true, false): meshes[String(m.name)] = m.mesh
 	scene.queue_free()
-	var x: Dictionary = data.extra; thigh = x.thigh; shin = x.shin; ankle = x.ankle
+	var x: Dictionary = data.extra; thigh = x.thigh; shin = x.shin; ankle = x.ankle; off_r = x.r; curl = x.curl
 	hull_mat = ShaderMaterial.new(); hull_mat.shader = load("res://shaders/hull.gdshader")
 	hull_mat.set_shader_parameter("tex_a", load("res://assets/tex/hull_a.webp")); hull_mat.set_shader_parameter("tex_n", load("res://assets/tex/hull_n.webp"))
 	set_paints(paints)
@@ -76,14 +80,14 @@ func _build() -> void:
 		for t in ["col", "mag"]:
 			if d.has(t):
 				var f := blob.slice(int(d[t][0]), int(d[t][0]) + int(d[t][1])); var v := PackedVector3Array(); v.resize(f.size() / 3)
-				for i in v.size(): v[i] = Vector3(f[i * 3], f[i * 3 + 1], f[i * 3 + 2])
+				for i in v.size(): var j := i - (i % 3) + (3 - i % 3) % 3; v[i] = Vector3(f[j * 3], f[j * 3 + 1], f[j * 3 + 2])   # turned over: Godot counts corners the other way
 				var sh := ConcavePolygonShape3D.new(); sh.set_faces(v); shapes[k][t] = sh
 		for mk in d.marks: marks[mk] = d.marks[mk]
 	hull_parts = _part("hull", meshes, shapes); hull = hull_parts[0]
 	var hips: Array = x.hips
 	for i in hips.size():
 		var l := Leg.new(); l.hip = Vector3(hips[i][0], hips[i][1], hips[i][2]); l.side = signf(l.hip.x); l.home_z = l.hip.z
-		for k in ["coxa", "thigh", "shin", "foot"]: l.parts.append(_part(k, meshes, shapes))
+		for k in ["coxa", "thigh", "shin", "foot", "tongue"]: l.parts.append(_part(k, meshes, shapes))
 		legs.append(l)
 
 func set_paints(p: Array) -> void:
@@ -198,3 +202,16 @@ func _leg(l: Leg, t: Transform3D) -> void:
 	var n := l.n if not l.up else Vector3.UP; l.lean = l.lean.lerp(n, .12).normalized()
 	var fz := out - l.lean * out.dot(l.lean)
 	_move(l.parts[3], Transform3D(Basis.looking_at(fz.normalized(), l.lean), l.at))
+	# the way up slides on the shin until it rests on the ground
+	var y2 := (-b2).cross(x).normalized(); var c := l.at + y2 * (off_r + curl)
+	var gy := l.at.y - ankle if l.up else Game.world.height(c.x, c.z)
+	if not l.up: gy = Game.world.height(c.x + b2.x * 2.0, c.z + b2.z * 2.0) * .5 + gy * .5
+	c += b2 * ((c.y - gy - curl) / maxf(-b2.y, .3))
+	# a leaning shin: the ramp turns with it, so the two meet without a step. An upright one: the ramp stays level
+	var ry := y2 * .5 - b2 * .866; var g := Vector3.UP
+	if not l.up: g = Game.world.normal(c.x, c.z); g = (g - x * g.dot(x)).normalized()
+	l.lay = l.lay.lerp(g, .15).normalized() if not quiet else g
+	var gl := (l.lay - x * l.lay.dot(x)).normalized()
+	l.tip = gl.angle_to(ry) * signf(ry.cross(gl).dot(x))
+	if ry.cross(gl).dot(x) > 0.0: ry = gl.slerp(ry, smoothstep(.66, .52, gl.angle_to(ry))).normalized()
+	_move(l.parts[4], Transform3D(Basis(x, ry, x.cross(ry)), c))

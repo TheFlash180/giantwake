@@ -71,7 +71,7 @@ func _init() -> void:
 func _ready() -> void: Game.player = self
 
 func put(p: Vector3, look := Vector3.ZERO, on: MovingPart = null) -> void:
-	global_position = p; vel = Vector3.ZERO; ride = on; up = Vector3.UP; mag = false; grounded = false; rope = null; air_t = 0.0; safe_t = 0.0
+	global_position = p; vel = Vector3.ZERO; ride = on; up = Vector3.UP; mag = false; lost_mag = 0.0; grounded = false; rope = null; air_t = 0.0; safe_t = 0.0
 	if look.length() > .1: face = look.normalized()
 	_basis(); reset_physics_interpolation()
 	if cam: cam.snap()
@@ -126,6 +126,7 @@ func _carry() -> void:
 	if cam: cam.carried(b)
 
 func _wish(mv: Vector2) -> Vector3:
+	if ctl.fake.has("wish"): var w: Vector3 = ctl.fake.wish; return (w - up * w.dot(up)).limit_length(1.0)
 	if mv.length() < .01: return Vector3.ZERO
 	var f := -cam.view.z; var r := cam.view.x
 	f = (f - up * f.dot(up)); r = (r - up * r.dot(up))
@@ -137,7 +138,7 @@ func _shift(w: bool) -> void:
 	run_shape.disabled = w; wheel_shape.disabled = not w
 	if w and grounded: pass
 	elif not w:
-		mag = false; up = Vector3.UP
+		mag = false; lost_mag = 0.0; up = Vector3.UP
 		# room for the legs
 		var hit := _ray(global_position, global_position - Vector3.UP * .75)
 		if hit: global_position = hit.position + Vector3.UP * .58
@@ -280,7 +281,7 @@ func _wheel_move(wish: Vector3, dt: float) -> void:
 # --- as a wheel, on a magnet road ------------------------------------------------
 func _near_mag() -> Dictionary:
 	if vel.dot(up) > 6.0 and air_t < .2 and not grounded: return {}
-	var reach := R + (.35 if grounded else .85)
+	var reach := R + (.35 if grounded else (.45 if lost_mag > 0.0 else .85))
 	var f := vel.normalized() if vel.length() > 1.0 else face
 	for d in [-up, f, (f - up).normalized(), up, f.cross(up), up.cross(f)]:
 		var h := _ray(global_position, global_position + d * reach, L_MAG)
@@ -291,7 +292,11 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 	gliding = false
 	if not mag:
 		var h := _near_mag()
-		if not h: lost_mag = 0.0; _wheel_move(wish, dt); return
+		if not h:
+			if lost_mag > 0.0: _mag_float(dt)
+			else: _wheel_move(wish, dt)
+			return
+		lost_mag = 0.0
 		mag = true; _swap(h.collider, dt)
 		var s := vel.length(); var hard := -vel.dot(h.normal); up = h.normal
 		vel = vel - up * vel.dot(up); vel = vel.normalized() * lerpf(vel.length(), s, .6) if vel.length() > .2 else vel
@@ -332,10 +337,17 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 	if held:
 		grounded = true; ground_n = up; coyote = .1; hops = 1; air_t = 0.0
 	else:
-		mag = false; grounded = false; coyote = .12; air_t = 0.0
-		if up.y < .2: hops = 1
-		up = Vector3.UP
+		# over a gap: the magnet keeps pulling for a moment
+		mag = false; grounded = false; coyote = .12; air_t = 0.0; hops = 1; lost_mag = .45
 	if vel.length() > .6: face = vel.normalized()
+
+func _mag_float(dt: float) -> void:
+	lost_mag -= dt; coyote = maxf(0.0, coyote - dt); air_t += dt
+	if buffer > 0.0: lost_mag = 0.0; up = Vector3.UP; _jumps(dt); return
+	vel -= up * 48.0 * dt
+	var c := move_and_collide(vel * dt)
+	if c and not (c.get_collider().collision_layer & L_MAG): vel = vel.slide(c.get_normal()); lost_mag = minf(lost_mag, .1)
+	if lost_mag <= 0.0: up = Vector3.UP; _air_ride(dt)
 
 func _is_mag(h: Dictionary) -> bool:
 	var q := _ray(h.position + h.normal * .2, h.position - h.normal * .2, L_MAG); return not q.is_empty()

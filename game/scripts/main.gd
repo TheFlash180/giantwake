@@ -1,5 +1,9 @@
 extends Node3D
 
+var ctl: Controls
+var cam: CamRig
+var burr: Burr
+
 func _ready() -> void:
 	var t := Time.get_ticks_msec()
 	var w := World.new(); w.name = "World"; add_child(w)
@@ -8,6 +12,12 @@ func _ready() -> void:
 	for k in ["grow", "wet", "wind", "snow"]:
 		if Game.has(k): RenderingServer.global_shader_parameter_set("g_" + k, float(Game.opt(k)))
 	_giants()
+	ctl = Controls.new(); add_child(ctl)
+	var pl := Player.new(); pl.ctl = ctl; add_child(pl); cam = CamRig.new(pl, ctl); add_child(cam)
+	burr = Burr.new(pl); pl.add_child(burr)
+	pl.put(Vector3(w.start.x, w.height(w.start.x, w.start.y) + 1.0, w.start.y), Vector3(-.2, 0, -1))
+	pl.set_perch(pl.global_transform, null)
+	if Game.has("test"): add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return
 	if Game.has("bake"): _bake()
 	elif Game.has("shot"): _shot()
 
@@ -21,13 +31,22 @@ func _shot() -> void:
 		for k in ["grow", "wet", "wind", "snow"]: RenderingServer.global_shader_parameter_set("g_" + k, float(q.get(k, {"grow": 1.0, "wind": .4}.get(k, 0.0))))
 		if q.has("on"):
 			var g: Giant = giants[q.on]; g.rise = float(q.get("rise", 1)); g.place(float(q.get("s", 260)))
-		c.current = true
+		c.current = not q.has("play")
+		if q.has("put"):    # put=giant:mark or x,z
+			var pl := Game.player as Player
+			if ":" in String(q.put): var sp := String(q.put).split(":"); var mt: Transform3D = giants[sp[0]].mark(sp[1]); pl.put(mt.origin + Vector3.UP * .8, -mt.basis.z, giants[sp[0]].hull)
+			else: var xz := String(q.put).split_floats(","); pl.put(Vector3(xz[0], Game.world.height(xz[0], xz[1]) + .6, xz[1]), Vector3(xz[2], 0, xz[3]) if xz.size() > 3 else Vector3.FORWARD)
+		ctl.fake = {}
+		for k in ["roll", "jump", "tether"]: if q.has(k): ctl.fake[k] = float(q[k])
+		if q.has("move"): var mv := String(q.move).split_floats(","); ctl.fake.move = Vector2(mv[0], mv[1])
 		for i in int(q.get("wait", 0)): await get_tree().physics_frame
 		var v := String(q.cam).split_floats(","); c.fov = float(q.get("fov", 62))
 		if q.has("on"):   # the numbers are measured from a giant
 			var t: Transform3D = giants[q.on].hull.now
 			c.look_at_from_position(t * Vector3(v[0], v[1], v[2]), t * Vector3(v[3], v[4], v[5]))
 			c.position.y = maxf(c.position.y, Game.world.height(c.position.x, c.position.z) + 1.5)
+		elif q.has("near"):   # measured from Burr
+			var bt := (Game.player as Player).global_transform; c.look_at_from_position(bt * Vector3(v[0], v[1], v[2]), bt * Vector3(v[3], v[4], v[5]))
 		else: c.look_at_from_position(Vector3(v[0], Game.world.height(v[0], v[2]) + v[1], v[2]), Vector3(v[3], v[4], v[5]))
 		for i in int(q.get("frames", 5)): await get_tree().process_frame
 		await RenderingServer.frame_post_draw

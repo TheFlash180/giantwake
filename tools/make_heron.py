@@ -12,7 +12,7 @@ def slat(p,a,b,w,n,th=.22,layer=0,tint=0,tip=.55,rib=True,solid=False,curl=0.):
         for g in (0,1):
             u,v,c,d=q0[g],q0[g+1],q1[g+1],q1[g]; m=unit(np.cross(v-u,d-u)); m=m if m@n>0 else -m
             for sg in (1,-1):
-                q=[z+m*th/2*sg for z in (u,v,c,d)]; q=q if np.cross(q[1]-q[0],q[2]-q[0])@(m*sg)>0 else q[::-1]; p.tris([q[0],q[1],q[2],q[0],q[2],q[3]],[m*sg]*6,**k_)
+                q=[z+n*th/2*sg for z in (u,v,c,d)]; q=q if np.cross(q[1]-q[0],q[2]-q[0])@(m*sg)>0 else q[::-1]; p.tris([q[0],q[1],q[2],q[0],q[2],q[3]],[m*sg]*6,**k_)
         for g,sx in ((0,-1),(2,1)):
             m=x*sx; q=[q0[g]-n*th/2,q1[g]-n*th/2,q1[g]+n*th/2,q0[g]+n*th/2]; q=q if np.cross(q[1]-q[0],q[2]-q[0])@m>0 else q[::-1]; p.tris([q[0],q[1],q[2],q[0],q[2],q[3]],[m]*6,wear=1.,**k_)
     for q,m in ((E[0],-y),(E[-1],y)):
@@ -41,7 +41,7 @@ def oval(z,cy,hw,up,dn,flat=.62):
     a=[(-flat,1),(-.92,.62),(-1,.05),(-.86,-.5),(-.45,-.92),(.45,-.92),(.86,-.5),(1,.05),(.92,.62),(flat,1)]; return [(x*hw,cy+(y*up if y>0 else y*dn),z) for x,y in a]
 hull=p=Part('hull',seed=51)
 # ------------------------------------------------ the body: a slim keel boat
-B=[(-19.5,3.4,3.0,3.2,3.0),(-16,3.2,4.6,4.0,5.0),(-11.5,3.0,5.5,4.35,7.2),(-5,2.8,5.8,4.55,8.4),(2,2.8,5.6,4.55,8.6),(9,3.2,5.0,4.15,7.6),(15,3.9,4.2,3.45,5.4),(21,4.3,3.2,2.0,2.8)]
+B=[(-19.5,3.2,3.0,3.1,3.0),(-16,3.0,4.6,3.8,5.0),(-11.5,2.8,5.4,4.1,7.0),(-5,2.6,5.7,4.3,8.2),(2,2.6,5.6,4.3,8.4),(9,3.0,5.0,3.9,7.4),(15,3.7,4.2,3.2,5.2),(21,4.3,3.2,2.0,2.8)]
 p.loft([oval(*b) for b in B],tint=0,tints=(0,0,0,7),lift=.28,gap=.11,skip=.04,var=(0,0,0,0,6),split=.5)
 planks(p,-3.5,3.5,-13.6,14.6,BY,seed=2,w=1.25)
 for s in (-1,1):
@@ -124,8 +124,8 @@ for i,s in enumerate(SS):
 for a in (28,-28,152,208): p.tube([on(s,a,.32)[0] for s in np.linspace(4,LN-3,40)],.13,seg=5,layer=6) if a in(152,208) else None
 # the road: up the back, once round over the drop, home at the top
 S0,S1=10.0,LN-6.5; EZ=.25; _e=lambda u:(u*u/(2*EZ) if u<EZ else u-EZ/2 if u<1-EZ else 1-EZ-(1-u)**2/(2*EZ))/(1-EZ); ph=lambda s:360*_e(min(1,max(0,(s-S0)/(S1-S0))))
-ss=np.arange(7.2,LN-1.8,.8); R0=[on(s,ph(s),.62) for s in ss]; P_=[r[0] for r in R0]; N_=[r[1] for r in R0]
-i0=0; pen=Pen((0,BY+.10,-11.6),(0,0,-1),Y); a=P_[i0]; ta=unit(P_[i0+1]-P_[i0]); pen.to(a,ta,N_[i0],k1=.9,k2=.9); pen.P+=P_[1:]; pen.N+=N_[1:]
+ss=np.arange(9.4,LN-1.8,.8); R0=[on(s,ph(s),.62) for s in ss]; P_=[r[0] for r in R0]; N_=[r[1] for r in R0]
+i0=0; pen=Pen((0,BY+.10,-11.6),(0,0,-1),Y); a=P_[i0]; ta=unit(P_[i0+1]-P_[i0]); pen.to(a,ta,N_[i0],k1=.8,k2=.8); pen.P+=P_[1:]; pen.N+=N_[1:]
 FY=57.4; pen.p,pen.t,pen.n=A(P_[-1]),unit(P_[-1]-P_[-2]),N_[-1]; ztop=pen.p[2]; need=FY+.1-pen.p[1]-2.3
 pen.to(pen.p+Y*max(need,1.0),Y,Z).bend(-90,2.3).go(1.0).lay(p); neckP,neckN=A(pen.P),A(pen.N)
 for i in range(10,len(P_)-2,3):      # brackets between the neck and its road
@@ -178,7 +178,8 @@ def jaw(top,z0,z1,w0,secs=8):
 z0,z1=HZc-6.6,HZc-34; jaw(True,z0,z1,3.6); jaw(False,z0,z1+1.5,3.2)
 b=[]
 for i in range(16): u=i/16*.86; z=(HZc-7.2)+(z1-HZc+7.2)*u; uu=(z-z0)/(z1-z0); uu=max(uu,0); b.append((0,FY-2.65-4.6*uu**1.5+(2.0*(1-uu)**.8+.35)*.9+.55,z))
-b=A(b); b[:3,1]=np.maximum(b[:3,1],FY+.1); beakN=np.cross(X,np.gradient(b,axis=0)); beakN*=np.sign(beakN[:,1:2]); b=smooth(b,26); g=np.gradient(b,axis=0); beakN=np.cross(X,g); beakN*=np.sign(beakN[:,1:2]); p.road(b,beakN,W*.82,thick=.26)
+b=A(b); b1=smooth(b[5:],20); g=np.gradient(b1,axis=0); bn=np.cross(X,g); bn=bn/np.linalg.norm(bn,axis=1,keepdims=True); bn*=np.sign(bn[:,1:2])
+q=Pen((0,FY+.1,HZc-7.0),(0,0,-1),Y).to(b1[0],g[0],bn[0],k1=.9,k2=.9); q.P+=list(b1[1:]); q.N+=list(bn[1:]); q.lay(p,W*.82,thick=.26); b=smooth(q.P,26)
 for i in range(3,24,3):
     for s in (-1,1): beam(p,b[i]+A([s*1.7,-.35,0]),b[i]+A([s*.7*(1-i/30),-1.1,0]),.22,.3,layer=2,solid=False)
 bowl(p,(0,FY-8.2,z1+9),(0,-1,0),.95,seg=18); p.chain((0,FY-4.6,z1+9),(0,FY-7.2,z1+9),0,link=.45)
@@ -206,7 +207,7 @@ qm=smooth([(-3.4,6.6,16.4),(-4.4,15,17.6),(-2.4,20.6,19.4),(0,21.8,20.6)],10)
 for a,b_ in zip(qm[:-1],qm[1:]): beam(p,a,b_+(b_-a)*.05,.5,.6,layer=0,tint=1,bevel=.1,solid=False)
 hook(p,(0,18.8,21.0),qm[-1]); pole(p,(3.4,7,13.6),qm[4],.09)
 # a hook over the break in the left wing, on a jib from the wrist
-k=28; gp=ql[k]; jb=ql[22]-nrl[22]*.8; hk=gp+A([-1.0,9.4,-.5]); mid_=jb+A([-3.4,8.6,1.0]); beam(p,jb+A([-1.6,0,0]),mid_,.5,layer=0,tint=1,solid=False); beam(p,mid_,hk+A([0,2.2,.0]),.42,layer=0,tint=1,solid=False); hook(p,hk,hk+A([0,2.2,0])); pole(p,ql[17]-nrl[17]*.8+A([-1.4,0,0]),mid_,.08)
+k=28; gp=ql[k]; jb=ql[22]-nrl[22]*.8; hk=gp+A([-1.0,9.4,-.5]); mid_=jb+A([-3.8,8.6,1.0]); beam(p,jb+A([-3.0,-.6,0]),mid_,.5,layer=0,tint=1,solid=False); beam(p,jb+A([-.4,-.6,0]),jb+A([-3.2,-.5,0]),.6,layer=6); beam(p,mid_,hk+A([0,2.2,.0]),.42,layer=0,tint=1,solid=False); hook(p,hk,hk+A([0,2.2,0])); pole(p,ql[17]-nrl[17]*.8+A([-2.9,0,0]),mid_,.08); beam(p,ql[17]-nrl[17]*.9+A([-.4,0,0]),ql[17]-nrl[17]*.8+A([-3.0,0,0]),.3,layer=6,solid=False)
 # a hook between the gallery and the head
 beam(p,(3.4,FY-.8,-28.0),(4.6,FY+2.6,-24.6),.4,layer=2); hook(p,(4.6,FY+1.4,-22.6),(4.6,FY+2.6,-24.6))
 # little things on the back: a chart box, coils, lamps
@@ -260,7 +261,7 @@ def bone(name,L,seed,tint,drum,tongue_=False):
             for a in range(8): v=math.radians(a*45); beam(d,(s*(W/2+1.15),math.cos(v)*.9,-L+math.sin(v)*.9),(s*(W/2+1.1),math.cos(v)*2.4,-L+math.sin(v)*2.4),.3,.24,layer=6,solid=False,up=X)
             beam(d,(s*(W/2+.55),-.2,-L+5.6),(s*(W/2+.6),0,-L+1.2),.7,2.0,layer=0,tint=1,up=Y)
     # tendons: a long ram and cables over a small wheel, feathered cuffs at the thick end
-    d.piston((0,-2.5,-3.6),(0,-2.5,-L*.52),.42); d.cyl((-.5,-2.2,-L*.56),(.5,-2.2,-L*.56),.85,layer=6,seg=16,solid=False)
+    d.piston((0,-2.5,-3.6),(0,-2.5,-L*.52),.42); beam(d,(0,-.8,-L*.56+1.4),(0,-2.3,-L*.56),.55,layer=0,tint=1,solid=False); beam(d,(0,-1.0,-L*.56-1.4),(0,-2.3,-L*.56),.4,layer=2,solid=False); beam(d,(0,-1.0,-3.2),(0,-2.7,-3.7),.8,1.0,layer=6); beam(d,(0,-1.0,-L*.95+.6),(0,-1.9,-L*.95),.5,layer=6,solid=False); d.cyl((-.5,-2.2,-L*.56),(.5,-2.2,-L*.56),.85,layer=6,seg=16,solid=False)
     for s in (-.35,.35): d.tube([(s,-2.9,-L*.56),(s,-2.35,-L*.75),(s,-1.6,-L*.95)],.08,seg=5,layer=2)
     for i in range(7):
         for s in (-1,1): c=A([s*1.95,.7,-3.2-i*1.9]); slat(d,c,c+A([s*.75,-1.6,-3.4]),1.5,(s,.35,.1),layer=0,tint=[0,4,1][i%3],tip=.35,rib=False,th=.14)

@@ -15,6 +15,7 @@ var valley: Valley
 var yard: Yard
 var rest: Rest
 var finale: Finale
+var life: Life
 var photo_on := false
 var phase := "load"               # load, title, intro, play, end, leave
 var levels := {}
@@ -44,7 +45,7 @@ func _ready() -> void:
 	for k in ["grow", "wet", "wind", "snow"]: if Game.has(k): RenderingServer.global_shader_parameter_set("g_" + k, float(Game.opt(k)))
 	await _giants(boot)
 	ctl = Controls.new(); add_child(ctl); pl = Player.new(); pl.ctl = ctl; add_child(pl); cam = CamRig.new(pl, ctl); add_child(cam); burr = Burr.new(pl); pl.add_child(burr); add_child(BurrSound.new(self))
-	hud = Hud.new(self); add_child(hud); menu = Menu.new(self); add_child(menu); runs = Runs.new(self); add_child(runs); yard = Yard.new(self); add_child(yard); valley = Valley.new(self); add_child(valley); rest = Rest.new(self); add_child(rest); finale = Finale.new(self); add_child(finale)
+	hud = Hud.new(self); add_child(hud); menu = Menu.new(self); add_child(menu); runs = Runs.new(self); add_child(runs); yard = Yard.new(self); add_child(yard); valley = Valley.new(self); add_child(valley); rest = Rest.new(self); add_child(rest); finale = Finale.new(self); add_child(finale); life = Life.new(self); add_child(life)
 	for id in Game.ORDER:
 		if not giants.has(id): continue
 		var b: Array[Giant] = []; for g: Giant in giants.values(): if (g == giants[id] or g.leader == giants[id]) and not g in b: b.append(g)
@@ -251,7 +252,7 @@ func after_wake(id: String) -> void:
 	else: get_tree().create_timer(9.0, false).timeout.connect(func(): if playing() and not hud.cine: hud.note(goal_text()))
 
 func spark_total() -> int:
-	var n := valley.spots.size(); for l: Level in levels.values(): for g in l.bodies: for k: String in g.marks: if k.begins_with("spark_"): n += 1
+	var n := valley.spots.size() + life.finds; for l: Level in levels.values(): for g in l.bodies: for k: String in g.marks: if k.begins_with("spark_"): n += 1
 	return n
 
 func make_spark(parent: Node3D, t: Transform3D, key: String) -> Dictionary:

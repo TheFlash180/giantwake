@@ -125,12 +125,14 @@ func hush() -> void: _words().tween_property(words, "modulate:a", 0.0, .4)
 func sparks(n: int) -> void: count_l.text = str(n); count_t = 3.0
 
 func cinema(on: bool) -> void:
-	cine = on; if on: hint_t = 0.0; hint_age = 99.0; for q in queue: main.hinted.erase(q[0])
-	if on: queue.clear()      # what nobody saw may be said again
-	if on:      # and nothing said a moment ago hangs over the scene
-		if note_tw: note_tw.kill()
-		if big_tw: big_tw.kill()
-		note_box.modulate.a = 0.0; big.modulate.a = 0.0
+	cine = on
+	if not on: return
+	hint_t = 0.0; hint_age = 99.0
+	for q in queue: main.hinted.erase(q[0])      # what nobody saw may be said again
+	queue.clear()
+	if note_tw: note_tw.kill()                   # and nothing said a moment ago hangs over the scene
+	if big_tw: big_tw.kill()
+	note_box.modulate.a = 0.0; big.modulate.a = 0.0
 
 func fade(to: float, secs := .5) -> Tween:
 	if clearing: clearing.kill()       # only a fade to clear is ever cut short: others are waited for

@@ -59,6 +59,7 @@ func _ready() -> void:
 	if Game.has("test"): boot.queue_free(); phase = "play"; add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return
 	if Game.has("bake"): boot.queue_free(); _bake(); return
 	if Game.has("shot"): boot.queue_free(); phase = "play"; hud.visible = Game.has("hud"); _shot(); return
+	if DisplayServer.get_name() != "headless": await Warm.up(self)
 	title(); boot.go()
 	if Game.straight: Game.straight = false; begin()
 	if Game.has("proof"): add_child(load("res://scripts/proof.gd").new(self))

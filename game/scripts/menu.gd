@@ -280,7 +280,7 @@ static func _lift(c: CanvasItem, q: Vector2) -> void: for k in 2: c.draw_polylin
 
 class MapView extends Control:
 	var menu: Menu
-	var tex: Texture2D = load("res://assets/ui/map.webp")
+	static var tex: Texture2D       # read once, behind the loading picture
 	const SPAN := 3300.0
 	func at(p: Vector3) -> Vector2: return Vector2(p.x / SPAN + .5, p.z / SPAN + .5) * size
 	func _process(_d: float) -> void: queue_redraw()

@@ -11,6 +11,7 @@ var routes := {}
 var start := Vector2.ZERO
 var heights: PackedFloat32Array
 var height_tex: ImageTexture
+var height_img: Image          # only while the valley is being made
 var control_tex: Texture2D
 var control_img: Image
 var env: Environment
@@ -37,14 +38,11 @@ func _load_maps() -> void:
 	start = Vector2(d.start[0], d.start[1])
 	for k in d.routes: routes[k] = d.routes[k].pts
 	var img: Image = load(DIR + "height.png")
-	img.convert(Image.FORMAT_RGB8)
-	var raw := img.get_data()
-	var lo: float = d.low
-	var sc: float = (float(d.high) - lo) / 65535.0
-	heights.resize(n * n)
-	for i in n * n:
-		heights[i] = lo + float((raw[i * 3] << 8) | raw[i * 3 + 1]) * sc
-	height_tex = ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, heights.to_byte_array()))
+	# red and green are the two halves of one number. The Image does the sums on all four million at once: adjust_bcs gives low + number * (high - low)
+	img.convert(Image.FORMAT_RG8); var raw := img.get_data(); raw.bswap16(); img = Image.create_from_data(n, n, false, Image.FORMAT_R16, raw); img.convert(Image.FORMAT_RF)
+	low = d.low; high = d.high; var lo := low; var c := 1.0 - 2.0 * lo; img.adjust_bcs((float(d.high) - lo) / c, c, 1.0)
+	heights = img.get_data().to_float32_array(); height_img = img
+	height_tex = ImageTexture.create_from_image(img)
 	control_tex = load(DIR + "control.png")
 	control_img = control_tex.get_image()
 
@@ -76,45 +74,46 @@ func _make_terrain() -> void:
 	var m := ground_mat("res://shaders/terrain.gdshader")
 	m.set_shader_parameter("tex_a", load("res://assets/tex/ground_a.webp"))
 	m.set_shader_parameter("tex_n", load("res://assets/tex/ground_n.webp"))
+	# rings of ever larger squares about the eye, each ring in twelve pieces, so what is behind the eye (or out of a shadow map) isn't drawn.
+	# The shader puts the corners in their place; the pieces themselves only go along so that the engine knows where they are
+	eye = Node3D.new(); eye.name = "Eye"; eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(eye); var cuts := [-96, -46, 0, 46, 96]; var known := {}
 	for level in 7:
-		var half := 96
-		var vs := PackedVector3Array(); var ids := PackedInt32Array()
-		var w := half * 2 + 1
-		for z in w: for x in w: vs.append(Vector3(x - half, level, z - half))
-		for z in w - 1:
-			for x in w - 1:
-				var gx := x - half; var gz := z - half
-				if level > 0 and gx >= -46 and gx < 46 and gz >= -46 and gz < 46: continue
-				var i := z * w + x
-				if (gx + gz) % 2 == 0: ids.append_array([i, i + 1, i + w + 1, i, i + w + 1, i + w])
-				else: ids.append_array([i, i + 1, i + w, i + 1, i + w + 1, i + w])
-		var arr := []; arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_INDEX] = ids
-		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = m
-		mi.custom_aabb = AABB(Vector3(-5000, -50, -5000), Vector3(10000, 1200, 10000))
-		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		if level > 2: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
+		var cell := pow(2.0, level)
+		for pz in 4: for px in 4:
+			if level > 0 and px in [1, 2] and pz in [1, 2]: continue
+			var x0: int = cuts[px]; var z0: int = cuts[pz]; var w: int = cuts[px + 1] - x0 + 1; var h: int = cuts[pz + 1] - z0 + 1; var key := Vector2i(w, h); var vs := PackedVector3Array(); vs.resize(w * h); var i := 0
+			for z in h: for x in w: vs[i] = Vector3(x + x0, level, z + z0); i += 1
+			if not known.has(key):      # every piece begins at an even corner, so one list will do for all of the same size
+				var ids := PackedInt32Array()
+				for z in h - 1: for x in w - 1:
+					i = z * w + x
+					if (x + z) % 2 == 0: ids.append_array([i, i + 1, i + w + 1, i, i + w + 1, i + w])
+					else: ids.append_array([i, i + 1, i + w, i + 1, i + w + 1, i + w])
+				known[key] = ids
+			var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_INDEX] = known[key]
+			var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = m
+			mi.custom_aabb = AABB(Vector3(x0 - 3, 0, z0 - 3) * cell + Vector3.UP * low, Vector3((w + 5) * cell, high - low, (h + 5) * cell))
+			mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			if level > 2: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			eye.add_child(mi)
+var eye: Node3D
+var low := 0.0
+var high := 0.0
 
 func _make_ground_body() -> void:
-	# sixteen by sixteen pieces: small ones are quick to search
+	# sixteen by sixteen pieces: small ones are quick to search. The body joins the world last, or it is worked out anew for every piece
 	var body := StaticBody3D.new(); body.name = "Ground"; body.collision_layer = 1
-	add_child(body)
-	var c := 128
+	var c := 128; height_img = height_img.duplicate(); height_img.adjust_bcs(1.0 / step, 1.0, 1.0)
 	for cz in 16:
 		for cx in 16:
 			var s := HeightMapShape3D.new()
 			s.map_width = c + 1; s.map_depth = c + 1
-			var data := PackedFloat32Array(); data.resize((c + 1) * (c + 1))
-			for z in c + 1:
-				var row := heights.slice((cz * c + z) * n + cx * c, (cz * c + z) * n + cx * c + c + 1)
-				for x in c + 1: data[z * (c + 1) + x] = row[x] / step
-			s.map_data = data
+			s.map_data = height_img.get_region(Rect2i(cx * c, cz * c, c + 1, c + 1)).get_data().to_float32_array()
 			var cs := CollisionShape3D.new(); cs.shape = s
 			cs.scale = Vector3.ONE * step
 			cs.position = Vector3((cx * c + c * .5) * step - (n - 1) * step * .5, 0, (cz * c + c * .5) * step - (n - 1) * step * .5)
 			body.add_child(cs)
+	add_child(body); height_img = null
 
 func _make_sky() -> void:
 	env = Environment.new()
@@ -188,7 +187,9 @@ func _process(dt: float) -> void:
 	if water == null: return
 	var cam := get_viewport().get_camera_3d()
 	if cam:
-		RenderingServer.global_shader_parameter_set("g_cam", cam.get_global_transform_interpolated().origin)
+		var at := cam.get_global_transform_interpolated().origin; RenderingServer.global_shader_parameter_set("g_cam", at)
+		if eye: eye.position = Vector3(at.x, 0, at.z)
+		if flora: flora.follow(at)
 		if shade_n % 6 == 0:
 			var o := cam.global_position; var t := smoothstep(.15, .8, flora.canopy(o.x, o.z)) if flora and o.y < height(o.x, o.z) + 14.0 else 0.0
 			if t < .7 and is_inside_tree():

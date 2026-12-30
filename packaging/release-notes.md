@@ -10,7 +10,8 @@ New in 1.1.0, from the first player's notes:
 - **Gliding** is quicker, forwards and down, and two small jets show that you are doing it.
 - **Railings** on the giants stop you now.
 - **Burr's sounds** are new: kicks, landings, steps, rolling, braking.
-- **Repaired:** arrows on the magnet roads that melted into lines, torn rocks hanging in the air, a leg of Marrow's that could throw the wheel off, and many unfinished corners on the giants.
+- **Rolling over things:** the wheel goes over kerbs instead of being thrown up or stopped dead, keeps its nose after a knock, and rocks and fallen trunks are solid. The camera no longer jolts behind trees.
+- **Repaired:** arrows on the magnet roads that melted into lines, torn rocks and loose parts hanging in the air, holes between a sleeping giant's leg and the ground, a leg of Marrow's that could throw the wheel off, messages over messages, and many unfinished corners on the giants.
 
 Five giants used to walk this valley and carry its weather, until somebody asked them to be quiet. You are Burr, a small courier machine on two legs that folds into a wheel. Drive up them, wake them, and bring the weather back.
 

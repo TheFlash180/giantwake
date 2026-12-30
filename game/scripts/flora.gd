@@ -280,7 +280,7 @@ func _stones() -> void:
 				if not cells[key].has(v): cells[key][v] = []
 				var tf := Transform3D(b, Vector3(x, y, z) - up * s * k[10] * 1.5); var low: bool = not k[5] and not fern      # small stones and fallen trunks: solid too, all but the smallest, and none where giants and runs go
 				if low and is_open(x, z): continue
-				cells[key][v].append(tf); if not low or s > .7: solid.append([v, tf])
+				cells[key][v].append(tf); if not low or s > .85: solid.append([v, tf])
 		var mats := []
 		for m in ms: mats.append(null if fern else (skin if own else rock_mat(m, k[8], k[9])))
 		for key in cells:

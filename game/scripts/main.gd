@@ -165,7 +165,7 @@ var _was_on := false
 func _meet(id: String, g: Giant) -> void:
 	Game.add("met", id); hud.title(id, Story.TITLES[id], 3.5)
 	if cam.auto > 0.0 and pl.ride == null: cam.glance = g.pos + Vector3.UP * lerpf(g.rest, g.stand, g.rise); cam.glance_t = 4.4
-	if Game.S.awake.is_empty(): get_tree().create_timer(6.0, false).timeout.connect(func(): if playing(): hud.note(goal_text()))
+	if Game.S.awake.is_empty(): get_tree().create_timer(6.0, false).timeout.connect(func(): if playing() and not hud.cine: hud.note(goal_text()))
 
 func _teach() -> void:
 	var o := pl.global_position; var S: Dictionary = Game.S
@@ -245,9 +245,9 @@ func after_wake(id: String) -> void:
 	if id == "widow" and not finale.ready_to_go(): hud.title("The night", "The last road waits for all five", 5.5)
 	else: hud.title(g[0], "", 5.5, g[1])
 	retune(); Game.save_game(); cam.snap()
-	if Story.TRY.has(id) and not finale.ready_to_go(): get_tree().create_timer(17.0, false).timeout.connect(func(): if playing() and runs.on < 0: hud.note(Story.TRY[id][0], Story.TRY[id][1]))
+	if Story.TRY.has(id) and not finale.ready_to_go(): get_tree().create_timer(17.0, false).timeout.connect(func(): if playing() and not hud.cine and runs.on < 0: hud.note(Story.TRY[id][0], Story.TRY[id][1]))
 	if finale.ready_to_go(): finale.call_all()
-	else: get_tree().create_timer(9.0, false).timeout.connect(func(): if playing(): hud.note(goal_text()))
+	else: get_tree().create_timer(9.0, false).timeout.connect(func(): if playing() and not hud.cine: hud.note(goal_text()))
 
 func spark_total() -> int:
 	var n := valley.spots.size(); for l: Level in levels.values(): for g in l.bodies: for k: String in g.marks: if k.begins_with("spark_"): n += 1

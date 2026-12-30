@@ -11,7 +11,7 @@ func run() -> void:
 	if not Game.has("start"):
 		awake(["marrow"])
 		for li in Yard.LINES.size(): await line(y, li)
-		await board(y.boards[0], 0); await board(y.boards[1], 1); await vents(y)
+		await tail(y); await board(y.boards[0], 0); await board(y.boards[1], 1); await vents(y)
 		check(got() == 10, "their sparks: still hanging %s" % [left().map(func(i): return [i, near.get(i)])])
 	await first_walk()
 
@@ -30,6 +30,23 @@ func line(y: Yard, li: int) -> void:
 		t += t0
 		if not ok: worst = "stopped at post %d, %s from it, %.0f m" % [q.i, h.global_position - p.global_position, h.global_position.distance_to(p.global_position)]; print("    at ", p.global_position, " vel ", p.vel, " aim ", p.aim, " ground ", p.grounded, " wheel ", p.wheel, " eye ", m.cam.eye(), " ", -m.cam.view.z, " ray ", p._ray(p.global_position + Vector3.UP * .4, h.global_position)); break
 	p.ctl.fake = {}; check(worst == "", "line %d: %d posts in %.0f s %s" % [li, l.size(), t, worst]); await secs(1.0)
+
+## up the line behind Marrow as she walks, and over the rail
+func tail(y: Yard) -> void:
+	if y.tail == null: return
+	var g: Giant = m.giants.marrow; var s0 := g.s; g.rise = 1.0; g.speed = g.top_speed; await secs(3.0); check(y.tail.visible, "Marrow trails her line")
+	for n in 3:
+		g.place(500.0 + n * 430.0); await secs(1.5); var h0: Vector3 = y.rungs[0].global_position; var back := g.hull.now.basis.z.slide(Vector3.UP).normalized(); p.put(m.ground(h0.x + back.x * 9, h0.z + back.z * 9, 1.0), -back); var t := 0.0; var i := 0; var held := false
+		while t < 20.0 and i < 3:
+			var h: Node3D = y.rungs[i]; var d := h.global_position - p.global_position; m.cam.yaw = atan2(-d.x, -d.z); m.cam.pitch = asin(clampf(d.normalized().y, -1, 1)) * .8; m.cam._view(); m.cam.cam.global_position = p.global_position + m.cam.view.z * 5.0
+			p.ctl.fake = {"wish": d.slide(Vector3.UP).limit_length(1.0)}
+			if p.rope == h: p.ctl.fake["tether"] = 1.0; held = true
+			elif held: held = false; i += 1
+			elif p.aim == h: p.ctl.fake["tether"] = 1.0
+			await tick(); t += 1.0 / 60
+		for k in 90: p.ctl.fake = {"wish": (g.hull.now * Vector3(0, 12.5, 32) - p.global_position).slide(Vector3.UP).limit_length(1.0)}; await tick()
+		p.ctl.fake = {}; await secs(.4); var q := g.hull.now.affine_inverse() * p.global_position; check(i == 3 and p.grounded and p.ride and q.y > 8.0, "up her line in %.1f s, standing at %s" % [t, q.round()])
+	g.rise = 0.0; g.speed = 0.0; g.place(s0)
 
 func board(b: Dictionary, k: int) -> void:
 	for can in [false, true]:

@@ -27,7 +27,7 @@ const HINTS := {
 	"climb": "Hold {roll} and drive straight up the road on its leg. The wheel sticks.", "mag": "Keep {roll} held: on these roads the wheel holds to walls and ceilings too", "clamps": "Three rusted clamps keep it asleep. The marks show where.", "kick": "{kick} kick the clamp until its lamps go out", "pull": "Hold {tether} at a ring, then pull away until the pin comes out", "drive": "Hold {roll} and push into the roller. It winds the clamp open.", "toll": "The jaws open when the bell rings. {kick} kick it then.", "force": "{kick} kick it loose. It is slow without the right tool.",
 	"mite": "Rust mites throw you off. {kick} kick them, or hit them at full speed.", "heart": "Go in through the open gate, to the heart",
 	"recall": "A lamp remembers you. {recall} comes back to it after a fall.", "use": "{use} read", "spark": "A lost spark. Gather enough and Burr learns something new.", "hook": "{tether} swing to the blue hook", "map": "{map} map", "water": "A fast wheel runs over water",
-	"vent": "{jump} jump, then hold it: the warm air lifts the sail", "pins": "Both pins, one straight after the other: {kick} {kick}",
+	"tail": "A line hangs from her stern: {tether} hook after hook takes you up", "vent": "{jump} jump, then hold it: the warm air lifts the sail", "pins": "Both pins, one straight after the other: {kick} {kick}",
 }
 ## x, z, words
 const STONES := [

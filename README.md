@@ -8,7 +8,7 @@ You are Burr, a small courier machine that runs on two legs and folds into a whe
 - Full controller support (Xbox, PlayStation, Switch and most others), or keyboard and mouse. Every button can be changed.
 - One player, no account, nothing collected. It plays offline. When it starts it asks its download page if there is a newer version, and can update itself; Options, Play, *New versions* turns that off.
 
-**To play:** download `Giantwake-Setup.exe` from [Releases](../../releases) and run it. It needs no administrator. Windows may say the maker is unknown, because a signing certificate costs money: choose *More info*, then *Run anyway*.
+**To play:** [download Giantwake for Windows](https://github.com/TheFlash180/giantwake/releases/latest/download/Giantwake-Setup.exe) and run it. It needs no administrator. **[How to install it, step by step](docs/INSTALL.md)**, with the Windows warning explained, controls, updates, removing it, and Linux.
 
 **A computer that should do:** 4 processor cores, 8 GB of memory, 1 GB of disk, a graphics card with 2 GB (GTX 1050 or better) that speaks Vulkan or DirectX 12. The game picks its own picture quality and lowers it by itself if things get slow.
 

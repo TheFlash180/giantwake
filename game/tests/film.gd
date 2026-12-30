@@ -25,6 +25,7 @@ func _do(k: String, v: String) -> void:
 			m.burr.look_at_p = m.burr.to_global(Vector3(0, .5, -6)); if o[2] != 9.0: m.burr.mood = o[2]
 			await _t(.35)
 		"wait": await _t(float(v))
+		"turn": p.put(p.global_position, p.face.rotated(Vector3.UP, deg_to_rad(float(v)))); m.hud.visible = false; await _t(.5)      # for a picture of its face, without words
 		"bench":      # a view of the speed test: bench:giant,.5,2   or the whole of it, hurried, and its report: bench:all
 			if v == "all":
 				get_viewport().disable_3d = false; m.menu.open("bench"); m.speed_test(); m.bench.hurry = .4

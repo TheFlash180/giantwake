@@ -56,6 +56,7 @@ var last_normal := Vector3.UP
 var run_shape: CollisionShape3D
 var wheel_shape: CollisionShape3D
 var wind_lift := 0.0
+var airy: MovingPart = null    # the air that lifts belongs to this one, and walks with it
 var jump_held := false
 var steer_lean := 0.0
 var safe_t := 0.0
@@ -291,7 +292,7 @@ func _stand_on(dt: float) -> void:
 
 func _air_ride(dt: float) -> void:
 	# in the air close to a giant you keep moving with it; far away you do not
-	if ride and global_position.distance_to(ride.now.origin) > (95.0 if ride.giant and ride.giant.id == "widow" else 55.0):      # her needle stands far out: a hop there is still a hop on her
+	if ride and ride != airy and global_position.distance_to(ride.now.origin) > (95.0 if ride.giant and ride.giant.id == "widow" else 55.0):      # her needle stands far out: a hop there is still a hop on her
 		_swap(null, dt)
 
 # --- as a wheel, on ordinary ground ---------------------------------------------
@@ -459,9 +460,10 @@ func _tether(dt: float) -> void:
 	var part := _part_of(rope)
 	if part != ride: _swap(part, dt)
 	var a: Vector3 = (part.seen * part.now.affine_inverse() * rope.global_position) if part else rope.global_position
-	if not hold or global_position.distance_to(a) < 1.6:
+	var pulled := rope.has_meta("ride")      # a rope that hauls Burr up by itself: hang on
+	if not hold or global_position.distance_to(a) < 1.6 and not pulled:
 		rope = null; tethered.emit(false); vel += Vector3.UP * 4.5; hops = air_hops; air_t = 0.0; return
-	rope_len = maxf(1.2, rope_len - 15.0 * dt)
+	rope_len = maxf(2.0 if pulled else 1.2, rope_len - 15.0 * dt)
 	vel.y -= GRAV * .75 * dt
 	vel += _wish(ctl.move()) * 16.0 * dt
 	var to := a - global_position; var d := to.length(); var n := to / d

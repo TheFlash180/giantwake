@@ -34,7 +34,7 @@ func _ready() -> void:
 	var w := main.WAY as Vector3; var s := main.ground(Game.world.start.x, Game.world.start.y) as Vector3; fallen = main.ground(s.x + w.x * 14.0, s.z + w.z * 14.0)      # one has come down across the way out of the hollow
 	var ax := w.cross(Vector3.UP).normalized(); var e0: Vector3 = fallen - ax * 7.5; var e1: Vector3 = fallen + ax * 7.5; e0.y = Game.world.height(e0.x, e0.z) + .1; e1.y = Game.world.height(e1.x, e1.z) + .5; var mid := fallen.y + .5 - (e0.y + e1.y) * .5; e0.y += mid; e1.y += mid
 	var up := (e1 - e0).normalized(); var ft := Transform3D(Basis(w, up, w.cross(up)).orthonormalized(), e0); _add("post", ft, 500.0); _solid("post", ft)
-	lit = 99.0 if Game.is_awake("marrow") else 0.0; _lamps(); _tail(); all_hooks = rungs + posts.map(func(q): return q.hook)
+	lit = 99.0 if Game.is_awake("marrow") else 0.0; _lamps(); _tail(); lifts = Lifts.new(main, self); add_child(lifts); all_hooks = rungs + posts.map(func(q): return q.hook)
 
 func _add(n: String, t: Transform3D, far: float, g: ShaderMaterial = null, mat: ShaderMaterial = null) -> MeshInstance3D:
 	var m := Props.make(n, g, mat); add_child(m); m.global_transform = t; m.visibility_range_end = far; m.visibility_range_end_margin = 20.0; return m
@@ -59,6 +59,7 @@ const TAIL_Z := 46.0
 var tail: Node3D
 var rungs := []
 var all_hooks := []
+var lifts: Lifts
 func _tail() -> void:
 	var g: Giant = main.giants.get("marrow"); if g == null: return
 	tail = Node3D.new(); g.hull.add_child(tail); var mat := Props.hull_mat()
@@ -90,7 +91,8 @@ func try_line(o: Vector3) -> bool: return not swung and Game.is_awake("marrow") 
 func known() -> Array:
 	var out := []; var p: Player = Game.player
 	if p.can_tether: for q in posts: out.append([q.at, 0])
-	for b in boards: if p.strong and b.pins.size() == 1 or p.charge_max > 1.0: out.append([b.at, 1])
+	for b in boards: if b.has("on"): continue      # it walks: no place on the map
+	else: if p.strong and b.pins.size() == 1 or p.charge_max > 1.0: out.append([b.at, 1])
 	if p.can_glide: for v in vents: out.append([v.at, 1])
 	return out
 
@@ -115,7 +117,7 @@ func _physics_process(dt: float) -> void:
 	var o := p.global_position; p.wind_lift = 0.0
 	if tail:
 		if not tail.visible and Game.is_awake("marrow") and not main.busy(): _tail_out()
-		if tail.visible and p.can_tether and p.ride == null and p.grounded and rungs[0].global_position.distance_to(o) < 60.0: main.hint("tail", 6.0)
+		if tail.visible and p.can_tether and p.ride == null and p.grounded and p.rope == null and rungs[0].global_position.distance_to(o) < 60.0: main.hint("tail", 6.0)
 	for h: Node3D in all_hooks:
 		swung = swung or p.rope == h; var pw := 1.6 if p.aim == h or p.rope == h else (.05 if not p.can_tether else 1.2 if h in rungs else .4)
 		if h.get_meta("pw", -1.0) != pw: h.set_meta("pw", pw); h.get_meta("glow").set_shader_parameter("power", pw)
@@ -125,7 +127,8 @@ func _physics_process(dt: float) -> void:
 			p.wind_lift = 15.0 * (1.0 - smoothstep(v.high - 12.0, v.high + 2.0, d.y)) * (1.0 - smoothstep(5.0, 7.5, r)) + 2.0
 			if p.can_glide: main.hint("vent", 6.0)
 			elif not v.said and p.grounded: v.said = true; main.hud.note("Warm air", "It would lift a sail")
-	for b in boards: _boarding(b, p, dt)
+	lifts.step(dt, p)
+	for b in boards: if not b.has("on") or lifts.on[b.on].live: _boarding(b, p, dt)
 	if fly.size(): _flying(p, dt)
 
 func _boarding(b: Dictionary, p: Player, dt: float) -> void:
@@ -154,4 +157,7 @@ func _flying(p: Player, dt: float) -> void:
 	if t < 0.0: p.global_position = (fly.from as Vector3).lerp(seat, smoothstep(-.75, -.25, t)) + Vector3.UP * sin(PI * smoothstep(-.75, -.25, t)) * 1.2; p.face = b.f; p._basis(); return
 	if t - dt < 0.0: b.busy = 3.0; Sound.play("clamp_break", b.at, 0, 1.2, 26); Fx.burst("dust", b.at, Vector3.UP, 2.0); main.cam.shake = .5; p.ctl.rumble(1.0, 1.0, .35); main.burr.mood = 1.0
 	var was := p.global_position; p.global_position = _arc(b, minf(t, b.T)); p.vel = (p.global_position - was) / dt; p.face = b.f; p.air_t = t; p.spin += dt * 9.0; p._basis()
-	if t >= b.T - .12: fly = {}; p.frozen = false; p.vel = p.vel.limit_length(30.0); p.hops = p.air_hops; p.charge = p.charge_max
+	if t >= b.T - .12:
+		fly = {}; p.frozen = false; p.vel = p.vel.limit_length(30.0)
+		if b.has("on"): p.ride = lifts.on[b.on].g.hull; p.vel = Vector3.DOWN * 5.0      # set down on a deck that walks
+		p.hops = p.air_hops; p.charge = p.charge_max

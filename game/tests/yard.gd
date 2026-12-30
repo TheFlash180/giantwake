@@ -8,11 +8,13 @@ func left() -> Array: return range(Yard.FIRST_SPARK, 40).filter(func(i): return 
 func run() -> void:
 	var y: Yard = m.yard; m.weather.set_process(false); Game.world.set_lake(Game.world.water_y)
 	check(m.valley.spots.size() == 40, "forty sparks in the valley"); check(not Game.has("full") or m.spark_total() == 80, "%d in all" % m.spark_total())
+	if Game.has("lifts"): await lifts(y); return
 	if not Game.has("start"):
 		awake(["marrow"])
 		for li in Yard.LINES.size(): await line(y, li)
 		await tail(y); await board(y.boards[0], 0); await board(y.boards[1], 1); await vents(y)
 		check(got() == 10, "their sparks: still hanging %s" % [left().map(func(i): return [i, near.get(i)])])
+		await lifts(y)
 	await first_walk()
 
 func line(y: Yard, li: int) -> void:
@@ -47,6 +49,44 @@ func tail(y: Yard) -> void:
 		for k in 90: p.ctl.fake = {"wish": (g.hull.now * Vector3(0, 12.5, 32) - p.global_position).slide(Vector3.UP).limit_length(1.0)}; await tick()
 		p.ctl.fake = {}; await secs(.4); var q := g.hull.now.affine_inverse() * p.global_position; check(i == 3 and p.grounded and p.ride and q.y > 8.0, "up her line in %.1f s, standing at %s" % [t, q.round()])
 	g.rise = 0.0; g.speed = 0.0; g.place(s0)
+
+## the quick ways up the other four, each from three places on its walk
+func lifts(y: Yard) -> void:
+	awake(["marrow", "thresher", "heron", "wether", "widow"]); var saw: Dictionary = Game.S.times.duplicate(true)
+	for id in y.lifts.on:
+		var first: Giant = m.levels[id].first; var g: Giant = y.lifts.on[id].g; var d: Dictionary = y.lifts.on[id]; var s0 := first.s
+		first.rise = 1.0; first.speed = first.top_speed; for b in m.levels[id].bodies: b.turning = 1.0
+		for n in 3:
+			for b in m.levels[id].bodies: b.place(first.s + (first.route_len * .31 if b == first else 0.0) - b.lag)
+			p.put(m.ground(g.pos.x + 60, g.pos.z, 1.0), Vector3.FORWARD); await secs(2.0); var t := 0.0; var fast := 0.0; var o := low(id, d); var side := (o - g.pos).slide(Vector3.UP).normalized(); var back := g.hull.now.basis.z.slide(Vector3.UP).normalized()
+			var a := o + (back if id == "thresher" else side) * 14.0; p.put(m.ground(a.x, a.z, 1.0), -side); p.charge = 1.0; await secs(.4); var up := false; var done := false; var t0 := 0.0
+			while t < 40.0 and not done:
+				var q := g.hull.now.affine_inverse() * p.global_position; var f := {}; o = low(id, d); var to := (o - p.global_position).slide(Vector3.UP)
+				match id:
+					"thresher": f["wish"] = to.limit_length(1.0); if to.length() < 2.0 and p.kick_t <= 0.0: f["kick!"] = true
+					"heron":
+						up = up or q.y > 5.0; f["jump"] = 1.0 if q.y < 40.0 else 0.0; f["wish"] = ((g.hull.now * Vector3(13, 0, -12) - p.global_position).slide(Vector3.UP) if up else to).limit_length(4.0) / 4.0
+						if up and q.x < 14.5: f.erase("jump")
+						if p.grounded and not up and to.length() < 5.0: f["jump!"] = true
+					"wether":
+						var h: Vector3 = d.hook.global_position; var e := h - p.global_position; m.cam.yaw = atan2(-e.x, -e.z); m.cam.pitch = asin(clampf(e.normalized().y, -1, 1)) * .8; m.cam._view(); m.cam.cam.global_position = p.global_position + m.cam.view.z * 5.0
+						f["wish"] = to.limit_length(1.0) if p.rope == null and not up else Vector3.ZERO; up = up or p.rope != null
+						if p.rope or not up and p.aim == d.hook and to.length() < 9.0: f["tether"] = 1.0
+					"widow":
+						f["wish"] = to.limit_length(1.5) / 1.5; up = up or d.k > 0.0 and p.ride == d.solid
+						if up and d.k > 20.0 and d.v == 0.0: f["wish"] = (g.hull.now * Vector3(-9, 0, 28.5) - p.global_position).slide(Vector3.UP).limit_length(1.0)
+				if Game.has("say") and int(t * 60) % 12 == 0: print("%.1f %s" % [t, q.round()], " rope ", p.rope, " up ", d.get("up"), " vel ", p.vel.round(), " to ", roundi(to.length()), " aim ", p.aim)
+				p.ctl.fake = f; await tick(); t += 1.0 / 60; fast = maxf(fast, p.vel.length() if p.ride else 0.0)
+				t0 = t0 + 1.0 / 60 if p.grounded and p.ride == g.hull and q.y > 2.0 else 0.0; done = t0 > .3
+			p.ctl.fake = {}; await secs(1.5); var e2 := g.hull.now.affine_inverse() * p.global_position; check(done and p.grounded and p.ride == g.hull and m.runs.climb == "", "up %s in %.1f s (%.0f m/s at most), standing at %s" % [id, t, fast, e2.round()])
+		first.rise = 0.0; first.speed = 0.0; for b in m.levels[id].bodies: b.place(s0 - b.lag)
+	check(Game.S.times == saw, "and none of it counts as a climb")
+func low(id: String, d: Dictionary) -> Vector3:
+	match id:
+		"thresher": return d.board.pins[0].at
+		"heron": var h: Vector3 = d.g.hull.now * Lifts.AIR; return m.ground(h.x, h.z)
+		"wether": var w: Vector3 = d.g.hull.now * Lifts.ROPE; return m.ground(w.x, w.z)
+	return d.solid.now.origin
 
 func board(b: Dictionary, k: int) -> void:
 	for can in [false, true]:

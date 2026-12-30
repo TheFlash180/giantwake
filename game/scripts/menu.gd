@@ -235,7 +235,7 @@ func _p_options() -> void:
 			for a in ctl.LABELS:
 				var p := ctl.pad
 				if p and ctl.code(a, 2) < 0: continue
-				var b := _b(s, ctl.LABELS[a], func(): pass, 26); _say(b, how); var c: int = ctl.code(a, 2 if p else 0); var k2: int = 0 if p else ctl.code(a, 1); var l := Ui.label(ctl.pad_name(c) if p else ctl.key_name(c) + ("  or  " + ctl.key_name(k2) if k2 else ""), 24, Ui.AMBER); l.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE); l.offset_right = -24; l.grow_horizontal = Control.GROW_DIRECTION_BEGIN; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; b.add_child(l)
+				var b := _b(s, ctl.LABELS[a], func(): pass, 26); _say(b, how); var c: int = ctl.code(a, 2 if p else 0); var k2: int = 0 if p else ctl.code(a, 1); var l := Ui.label(ctl.pad_name(c) + (" press" if c in [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK] and ctl.kind != "ps" else "") if p else ctl.key_name(c) + ("  or  " + ctl.key_name(k2) if k2 else ""), 24, Ui.AMBER); l.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE); l.offset_right = -24; l.grow_horizontal = Control.GROW_DIRECTION_BEGIN; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; b.add_child(l)
 				b.pressed.connect(func(): l.text = ("press a button   (%s: leave it)" % ctl.pad_name(JOY_BUTTON_START)) if p else "press a key   (Esc: leave it)"; _wait_catch(a, p))
 			_b(s, "Reset all keys and buttons", func(): ctl.reset_binds(); _build(), 26)
 	if tab < 4: _say(_b(s, "Reset this page", _reset.bind(keys_.duplicate()), 26), "")

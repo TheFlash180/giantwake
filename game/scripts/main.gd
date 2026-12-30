@@ -53,6 +53,7 @@ func _ready() -> void:
 		if Game.has("shot") and not Game.has("levels") or Game.has("bake"): continue
 		var lv := Level.new(id, self, b); levels[id] = lv; add_child(lv)
 		for g in b: g.place((giants[id] as Giant).s - g.lag)
+	yard.lifts.build()
 	gfx = Gfx.new(); gfx.main = self; add_child(gfx); apply_play(); apply_gifts(); apply_paint(); boot.to(1.0); await get_tree().process_frame
 	pl.put(ground(w.start.x, w.start.y, 1.0), WAY); pl.set_perch(pl.global_transform, null)
 	Game.changed.connect(_changed); pl.recalled.connect(func(): _was_on = pl.ride != null; if not runs.fair: runs.drop_climb())

@@ -2,6 +2,7 @@ extends Node3D
 ## Puts the game together: loads the valley, runs the title, the journey and the end.
 
 var ctl: Controls
+var feel: Feel
 var cam: CamRig
 var pl: Player
 var burr: Burr
@@ -48,7 +49,7 @@ func _ready() -> void:
 	fx = Fx.new(); add_child(fx); weather = Weather.new(w); weather.main = self; add_child(weather); weather.set_process(not Game.has("shot") and not Game.has("bake")); w.set_mood(World.MOODS[Game.opt("mood", "still")])
 	for k in ["grow", "wet", "wind", "snow"]: if Game.has(k): RenderingServer.global_shader_parameter_set("g_" + k, float(Game.opt(k)))
 	await _giants(boot)
-	ctl = Controls.new(); add_child(ctl); pl = Player.new(); pl.ctl = ctl; add_child(pl); cam = CamRig.new(pl, ctl); add_child(cam); burr = Burr.new(pl); pl.add_child(burr); add_child(BurrSound.new(self))
+	ctl = Controls.new(); add_child(ctl); pl = Player.new(); pl.ctl = ctl; add_child(pl); cam = CamRig.new(pl, ctl); add_child(cam); feel = Feel.new(pl, ctl); add_child(feel); burr = Burr.new(pl); pl.add_child(burr); add_child(BurrSound.new(self))
 	hud = Hud.new(self); add_child(hud); menu = Menu.new(self); add_child(menu); runs = Runs.new(self); add_child(runs); yard = Yard.new(self); add_child(yard); valley = Valley.new(self); add_child(valley); rest = Rest.new(self); add_child(rest); finale = Finale.new(self); add_child(finale); life = Life.new(self); add_child(life)
 	for id in Game.ORDER:
 		if not giants.has(id): continue

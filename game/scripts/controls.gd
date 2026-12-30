@@ -116,7 +116,14 @@ func _drop_catch() -> void: catching = ""; caught.emit(0, false)
 
 func rumble(weak: float, strong: float, t: float) -> void:
 	var k: float = Game.set_.rumble
+	knock = Time.get_ticks_msec() + int(t * 1000.0)
 	if pad and k > 0.0: Input.start_joy_vibration(device, clampf(weak * k, 0, 1), clampf(strong * k, 0, 1), t)
+## the road under the wheel: quieter than any knock, and never in the way of one
+func hum(weak: float, strong: float, t: float) -> void:
+	if Time.get_ticks_msec() < knock: return
+	hums += 1; var k: float = Game.set_.rumble; if pad and k > 0.0: Input.start_joy_vibration(device, clampf(weak * k, 0, 1), clampf(strong * k, 0, 1), t)
+var knock := 0
+var hums := 0
 
 const PADS := {
 	"xbox": {0: "A", 1: "B", 2: "X", 3: "Y", 4: "View", 6: "Menu", 7: "LS", 8: "RS", 9: "LB", 10: "RB", 11: "Up", 12: "Down", 13: "Left", 14: "Right", 104: "LT", 105: "RT"},

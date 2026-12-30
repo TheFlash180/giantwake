@@ -11,6 +11,7 @@ func flat() -> Array:      # the most level straight in the valley
 func speed() -> float: return p.vel.length()
 func start(gas: float, t: float) -> void: go(0.0); p.put(m.ground(at.x, at.z, 1.0), dir); p.vel = Vector3.ZERO; await secs(.5); go(gas); await secs(t)
 var at: Vector3
+var scares := 0
 var dir: Vector3
 func run() -> void:
 	p.ctl.pad = true; var f := flat(); at = f[0]; dir = f[1]
@@ -22,6 +23,9 @@ func run() -> void:
 	check(t < 1.1 and p.wheel, "the brake: from %.0f m/s to a stop in %.2f s, still a wheel" % [v0, t])
 	await secs(1.0); check(p.wheel and speed() < .3, "and it stays put while it is held")
 	await start(1.0, 4.0); v0 = speed(); go(1.0, 0.0, 1.0); await secs(1.2); check(speed() < 6.0, "the brake beats the throttle: %.1f m/s" % speed())
+	var fe: Feel = m.feel; await start(1.0, 3.0); var h1 := p.ctl.hums; await secs(.5); check(fe.now.y > .03 and fe.now.y < .3 and fe.edge == 0.0 and p.ctl.hums > h1, "earth is felt under the wheel, lightly: %s" % str(fe.now.snappedf(.01)))
+	p.ctl.rumble(1, 1, .3); h1 = p.ctl.hums; for i in 9: await tick()
+	check(p.ctl.hums == h1, "a knock is not talked over"); go(0.0, 0.0, 1.0); await secs(1.5); check(fe.now == Vector2.ZERO, "standing still: nothing")
 	for q in [[.25, 2.0, 14.0], [1.0, 45.0, 100.0]]:
 		await start(1.0, 3.5); var h0 := p.vel.normalized(); go(1.0, q[0]); await secs(1.0); var a := absf(rad_to_deg(h0.slide(Vector3.UP).signed_angle_to(p.vel.slide(Vector3.UP), Vector3.UP)))
 		check(a > q[1] and a < q[2], "stick at %.2f for a second at %.0f m/s: turned %.0f degrees" % [q[0], speed(), a])
@@ -32,10 +36,19 @@ func run() -> void:
 	while t < 12.0 and up_ < 18.0:
 		var w := (l.parts[4][0] as MovingPart).now.origin - p.global_position
 		if p.mag and p.ride: var q := p.ride.now.affine_inverse() * p.global_position; w = p.ride.now.basis * Vector3(-q.x * .35, 0, 1); wob = maxf(wob, absf(q.x)) if p.global_position.y > l.at.y + 6.0 else 0.0
-		w = (w - p.up * w.dot(p.up)).normalized(); go(.75, clampf(-p.face.signed_angle_to(w, p.up) * 1.6, -1, 1)); await tick(); t += 1.0 / 60; up_ = maxf(up_, p.global_position.y - l.at.y)
+		w = (w - p.up * w.dot(p.up)).normalized(); go(.75, clampf(-p.face.signed_angle_to(w, p.up) * 1.6, -1, 1)); await tick(); t += 1.0 / 60; up_ = maxf(up_, p.global_position.y - l.at.y); if fe.edge > 0.0 and p.mag and up_ > 5.0: scares += 1
 		if up_ > 9.0 and not held and p.up.y < .6:
 			held = true; go(0.0, 0.0, 1.0); await secs(1.0); var y1 := p.global_position.y; await secs(1.0); check(p.mag and absf(p.global_position.y - y1) < .3, "the brake holds it on the wall (slipped %.2f m)" % absf(p.global_position.y - y1))
-	check(up_ >= 18.0 and held, "up the leg at three quarters: %.0f m in %.1f s, at most %.1f m off the middle" % [up_, t, wob])
+	var calm := scares; check(up_ >= 18.0 and held, "up the leg at three quarters: %.0f m in %.1f s, at most %.1f m off the middle" % [up_, t, wob])
+	var hue := Vector2.ZERO; var warn := 0.0; t = 0.0
+	go(0.0); p.put(m.ground(b.x, b.z, 1.0), -out); var off := false
+	while t < 12.0 and not (off and not p.mag):
+		var w := (l.parts[4][0] as MovingPart).now.origin - p.global_position
+		if p.mag and p.ride: var q := p.ride.now.affine_inverse() * p.global_position; w = p.ride.now.basis * Vector3(-q.x * .35, 0, 1)
+		off = off or p.mag and p.global_position.y > l.at.y + 6.0; w = (w - p.up * w.dot(p.up)).normalized(); go(.75, .35 if off else clampf(-p.face.signed_angle_to(w, p.up) * 1.6, -1, 1)); await tick(); t += 1.0 / 60
+		if off and p.mag: if fe.edge > 0.0: warn += 1.0 / 60
+		if off and p.mag and fe.edge == 0.0 and hue == Vector2.ZERO: hue = fe.now
+	check(calm == 0, "no false alarm on the middle of the road (%d)" % calm); check(hue.x > hue.y, "a magnet road purrs: %s" % str(hue.snappedf(.01))); check(warn > .2 and off and not p.mag, "steered over the side: the edge is felt %.2f s before the wheel is off" % warn)
 	# the sail
 	p.can_glide = true; p.put(m.ground(at.x, at.z, 60.0), dir); p.vel = dir * 4.0; p.ctl.fake = {"jump": 1.0, "wish": dir}; await secs(2.5); var y2 := p.global_position; await secs(2.0); var d := p.global_position - y2
 	check(p.gliding and -d.y / 2.0 > 3.5 and d.slide(Vector3.UP).length() / 2.0 > 17.0, "the sail: %.1f m/s forward, %.1f down" % [d.slide(Vector3.UP).length() / 2.0, -d.y / 2.0])

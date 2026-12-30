@@ -2,7 +2,7 @@
 import bpy,os,mathutils
 RAW=os.environ.get('RAW','/opt/raw'); OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../game/assets/models')
 #            triangles, height in metres (None keeps the size), split into parts?
-JOBS={'namaqualand_boulder_02':(5000,2.2,0),'boulder_01':(4000,1.6,0),'mountainside':(9000,None,0),'namaqualand_cliff_01':(8000,None,0),'rock_moss_set_01':(9000,None,1),'rock_face_02':(6000,None,0),'dead_tree_trunk_02':(4000,None,0),'fern_02':(6000,None,1),'shrub_03':(6000,None,1)}
+JOBS={'namaqualand_boulder_02':(5000,2.2,0),'rock_moss_set_01':(9000,None,1),'dead_tree_trunk_02':(4000,None,0),'fern_02':(6000,None,1),'shrub_03':(6000,None,1)}
 for name,(tri,hgt,parts) in JOBS.items():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=f'{RAW}/{name}/{name}.gltf')

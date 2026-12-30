@@ -7,9 +7,9 @@ uniform float seed = 0.0;
 void fragment() {
 	float y = UV.y, t = TIME * 5.0 + seed;
 	float n = noise2(vec2(UV.x * 7.0 + seed, y * 4.0 - t * 2.0)) * .6 + noise2(vec2(UV.x * 15.0, y * 9.0 - t * 4.0)) * .4;
-	float body = smoothstep(1.0, .15, y + (n - .5) * .7) * smoothstep(0.0, .05, y);
-	float rim = pow(abs(dot(normalize(NORMAL), VIEW)), 1.6);                        // soft at the sides, as a round flame is
-	vec3 c = mix(vec3(.30, .62, 1.0) * 2.2, vec3(1.0, .50, .14) * 2.6, smoothstep(.05, .55, y + (n - .5) * .25));
-	c = mix(c, vec3(1.0, .93, .8) * 3.4, smoothstep(.35, .0, y) * rim * .7);
-	ALBEDO = c; ALPHA = body * rim * power;
+	float body = smoothstep(.95, .05, y + (n - .5) * .9) * smoothstep(0.0, .05, y);
+	float rim = pow(abs(dot(normalize(NORMAL), VIEW)), 2.2);                        // soft at the sides, as a round flame is
+	vec3 c = mix(vec3(.16, .42, 1.0) * .8, vec3(1.0, .40, .08) * 1.0, smoothstep(.08, .5, y + (n - .5) * .3));
+	c = mix(c, vec3(1.0, .82, .55) * 1.3, smoothstep(.3, .0, y) * rim * .6) * (.6 + n * .8);
+	ALBEDO = c; ALPHA = body * rim * power * .8;
 }

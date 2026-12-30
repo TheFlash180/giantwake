@@ -196,16 +196,14 @@ func _carry() -> void:
 	var b := ride.carry.basis.orthonormalized()
 	global_position = ride.carry * global_position
 	vel = b * vel; face = b * face; up = (b * up).normalized()
-	if not mag: up = Vector3.UP
+	if not mag and lost_mag <= 0.0: up = Vector3.UP      # over a gap it still pulls towards the road
 	if cam: cam.carried(b)
 
 var steering := 1.0             # the option: how quickly the wheel answers to the side
 var turn_v := 0.0               # how fast it is turning now, radians a second
-## the wheel's turn towards where the stick points: gently for a little, at full rate for a lot, and never all at once
+## with keys the wheel turns towards where they point
 func _turn(ang: float, rate: float, dt: float) -> float:
-	rate *= clampf(sqrt(steering), .75, 1.4); var want := clampf(ang * 3.4 * steering, -rate, rate) if absf(ang) < 1.3 else signf(ang) * rate
-	turn_v = move_toward(turn_v, want, (16.0 if absf(want) > absf(turn_v) else 34.0) * dt)
-	return clampf(turn_v * dt, -absf(ang), absf(ang)) if signf(turn_v) == signf(ang) else turn_v * dt
+	rate *= clampf(sqrt(steering), .75, 1.4); return clampf(ang, -rate * dt, rate * dt)
 
 var driving := false            # a controller has the wheel: the trigger is the speed, the stick only steers
 var brake := 0.0
@@ -458,6 +456,7 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 		var ahead := _ray(global_position, global_position + f * (R + m.length()), L_SOLID)
 		if ahead and ahead.normal.dot(up) < .5:
 			if ahead.collider.collision_layer & L_MAG and _is_mag(ahead): _lean_to(ahead); continue
+			if Game.has("trace"): print("HIT ", ahead.collider, " ", ahead.collider.get_path(), " ", ahead.position)
 			vel -= ahead.normal * vel.dot(ahead.normal) * 1.2; landed.emit(6.0); m = Vector3.ZERO
 		global_position += m
 		var h := _ray(global_position + up * .15, global_position - up * (R + .55), L_MAG)
@@ -479,6 +478,10 @@ func _mag_float(dt: float) -> void:
 	if buffer > 0.0: lost_mag = 0.0; up = Vector3.UP; _jumps(dt); return
 	vel -= up * 48.0 * dt
 	var c := move_and_collide(vel * dt)
+	if c and c.get_collider().collision_layer & L_MAG and vel.length() > 1.0:      # the next piece of road begins a little higher: over its lip
+		var f := vel.slide(up).normalized(); var h := _ray(global_position + up * .5 + f * (R + .25), global_position - up * (R + .3) + f * (R + .25), L_MAG)
+		if h and h.normal.dot(up) > .55: vel = vel.slide(up); _lean_to(h); mag = true; lost_mag = 0.0; if h.collider != ride: _swap(h.collider, dt)
+		if mag: return
 	if c and not (c.get_collider().collision_layer & L_MAG): vel = vel.slide(c.get_normal()); lost_mag = minf(lost_mag, .1)
 	elif c and lost_mag < .33: vel = vel.slide(c.get_normal()); move_and_collide(c.get_remainder().slide(c.get_normal()))   # hanging on the edge of a road: slip along it
 	if lost_mag <= 0.0: up = Vector3.UP; _air_ride(dt)

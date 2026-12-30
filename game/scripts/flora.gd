@@ -275,6 +275,7 @@ func _stones() -> void:
 				var up := Vector3.UP.lerp(nn, .75).normalized(); var side := up.cross(Vector3(cos(rng.randf() * TAU), 0, sin(rng.randf() * TAU))).normalized()
 				var b := Basis(side, up, side.cross(up)).scaled(Vector3.ONE * s)
 				var key := Vector2i(int(floor(x / CELL)), int(floor(z / CELL))); var v := rng.randi() % ms.size()
+				if k[5] and (is_open(x + 5.5 * s, z) or is_open(x - 5.5 * s, z) or is_open(x, z + 5.5 * s) or is_open(x, z - 5.5 * s)) and k[0] == "crags": continue      # all of it off the roads and out of the giants' way
 				if not cells.has(key): cells[key] = {}
 				if not cells[key].has(v): cells[key][v] = []
 				var tf := Transform3D(b, Vector3(x, y, z) - up * s * k[10] * 1.5)

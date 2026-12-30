@@ -360,7 +360,7 @@ parts=[hull,cx,thigh,shin,foot_,tongue('tongue',tint=1),disc]+bells
 SP['sundisc']=dict(p=[float(x) for x in SUN],axis=[1,0,0],amp=.12,freq=.35)
 ROUTES=dict(
   up=[[-18.1,2.4,-3.4],['hop',[-18.1,2.2,-7.6]],['walk',[-18.6,2.2,-9.4]],['walk',[-16.6,2.2,-11.6]],['walk',[-16.4,2.5,-16]],['back','saddle_front']],
-  a=[[0,FC+.3,-19],['walk',[0,FC,-23]],['hop',[0,FC,-26]],['walk',[0,FC,-29]],['hop',[0,FC,-32]],['walk',[0,FC,-33.8]],['hop',[0,FC,-36.6]],['walk',[0,HT,-41]],['walk',[-1.6,HT,-51]],['walk',[-5.0,HT,-54.0]],['road','horn_left'],['walk',[lx[0],lx[1],lx[2]+4]]],
+  a=[[0,FC+.3,-19],['walk',[0,FC,-23]],['hop',[0,FC,-26]],['walk',[0,FC,-29]],['hop',[0,FC,-32]],['walk',[0,FC,-33.8]],['hop',[0,FC,-36.6]],['walk',[0,HT,-41]],['walk',[-1.6,HT,-51]],['walk',[-4.6,HT,-54.4]],['walk',[-5.0,HT,-53.0]],['road','horn_left'],['walk',[lx[0],lx[1],lx[2]+4]]],
   a_right=[[5.0,HT+.3,-54.0],['road','horn_right'],['walk',[rx[0],rx[1],rx[2]+4]]],
   b=[[0,F0+.3,-7.2],['walk',[-9.0,F0,-4.8]],['walk',[-11.6,F0,-1.4]],['walk',[-15.4,F0,3.2]],['road','tower_west'],['walk',[-6.2,F1,TZ+4.6]],['walk',[-1.6,F1,TZ+6.2]],['road','mast'],['walk',[3.6,MT-.3,MZ+4.0]],['walk',[3.6,MT-.3,MZ+1.8]],['hop',[2.4,F2,TZ+4]],['walk',[0,F2,TZ+1.5]]],
   c=[[18.1,2.4,-3.4],['hop',[18.1,2.2,1.6]],['road','under'],['walk',P1.tolist()],['walk',(P1+A([-1.2,0,-2.6])).tolist()],['line','anchor_belly1'],['hop',P2.tolist()],['walk',(P2+A([-1.6,0,.8])).tolist()],['line','anchor_belly2'],['hop',(P3+A([1.8,0,-.6])).tolist()]],

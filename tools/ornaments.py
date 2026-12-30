@@ -191,8 +191,30 @@ def wedge(p,a,b,out,drop,layer=5,tint=0):
     if np.cross(q[1]-q[0],q[2]-q[0])@n<0: q=q[::-1]
     p.quad(*q,n=n,layer=layer,tint=tint); p.solid([q[i] for i in (0,1,2,0,2,3)])
     for u,v in ((a,c),(b,d)): m=unit(np.cross(v-u,(0,1,0))); m=m if m@(u-(a+b)/2)>0 else -m; w=A([u[0],v[1],u[2]]); t=[u,v,w]; t=t if np.cross(t[1]-t[0],t[2]-t[0])@m>0 else t[::-1]; p.tris(t,[m]*3,layer=2)
+def ways(routes,marks,step=2.4):
+    """the routes to the clamps as points for tests/ways.gd: [x,y,z,mode,near?,part?,waiting place?]"""
+    f=lambda q:[round(float(v),3) for v in q]; out={}
+    for k,rt in routes.items():
+        w=[f(rt[0])]
+        for s in rt[1:]:
+            m=s[0]
+            if m in ('road','back','part'):
+                r=ROADS[s[1]]; P,N=A(r['p'],float),A(r['n'],float)
+                if m=='back': P,N=P[::-1],N[::-1]
+                if m=='part': j=int(len(P)*s[2]); P,N=P[:j],N[:j]
+                Q=P+N*.56; i=next((i for i in range(len(P)) if np.linalg.norm(Q[i]-Q[0])>1.2),len(P)-1); at,n0,ls=None,N[i],0.
+                while i<len(P):
+                    if at is not None: ls+=np.linalg.norm(Q[i]-Q[i-1])
+                    if at is None or ls>=step or N[i]@n0<.90 or i==len(P)-1: w.append(f(Q[i])+['r',1.0 if N[i]@n0<.93 else 1.6,r['on']]); at,n0,ls=i,N[i],0.
+                    i+=1
+            elif m=='until': w.append(f(s[2])+['u',s[4],s[1],f(s[3])])
+            elif m=='line': w[-1][4]=.4; w.append(f(marks[s[1]]['p'])+['t',2.2])
+            elif m in ('walk','hop','roll'): w.append(f(s[1])+[dict(walk='w',hop='s',roll='r')[m],1.6 if m=='roll' else .7]+([s[2]] if len(s)>2 else []))
+            else: raise ValueError(m)
+        out[k]=w
+    return out
 def finish(out,parts,extra):
-    extra['roads']=ROADS; verify(parts,extra); shade(parts,rays=8 if FAST else 40); write_glb(out,parts,extra)
+    extra['roads']=ROADS; extra['ways']=ways(extra['routes'],parts[0].marks); verify(parts,extra); shade(parts,rays=8 if FAST else 40); write_glb(out,parts,extra)
     for p in parts: print('  ',p.name,sum(len(x) for k in p.m for x in p.m[k][0])//3,end='')
     print()
 def merge(to,frm,off):

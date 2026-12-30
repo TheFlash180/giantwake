@@ -45,10 +45,13 @@ func _ready() -> void:
 		var ok := true
 		for s in spots: if s.distance_to(q[1]) < 235.0: ok = false; break
 		if ok: spots.append(q[1])
+	var yard: Dictionary = main.yard.spark_spots()      # ten of them hang where the oilers' things lead
+	for i in yard: if i < spots.size(): spots[i] = yard[i] - Vector3.UP * _up(i)
 	for i in spots.size():
 		var key := "valley/%d" % i
-		if not key in Game.S.sparks: sparks.append(main.make_spark(self, Transform3D(Basis.IDENTITY, spots[i] + Vector3.UP * (1.1 if i % 3 else 3.6)), key))
+		if not key in Game.S.sparks: sparks.append(main.make_spark(self, Transform3D(Basis.IDENTITY, spots[i] + Vector3.UP * _up(i)), key)); if i in yard: sparks[-1].r2 = 10.0     # taken in passing, on a rope or a sail
 
+func _up(i: int) -> float: return 1.1 if i % 3 else 3.6
 func known() -> Array:
 	var o := []
 	for s in sparks:

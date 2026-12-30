@@ -1,15 +1,16 @@
 class_name Props
-## Small models from props.glb, sharing one material per set of paints.
+## Small models from props.glb and yard.glb, sharing one material per set of paints.
 
 static var meshes := {}
 static var solids := {}
 static var mats := {}
 
-static func _load() -> void:
-	var sc: Node = load("res://assets/models/props.glb").instantiate()
+static func _load() -> void: for f in ["models/props", "yard/yard"]: _pack("res://assets/" + f)
+static func _pack(dir: String) -> void:
+	var sc: Node = load(dir + ".glb").instantiate()
 	for m in sc.find_children("*", "MeshInstance3D", true, false): meshes[String(m.name)] = m.mesh
 	sc.free()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/props.json")); var blob := FileAccess.get_file_as_bytes("res://assets/models/props.solid").to_float32_array()
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + ".json")); var blob := FileAccess.get_file_as_bytes(dir + ".solid").to_float32_array()
 	for k in d.parts:
 		if not d.parts[k].has("col"): continue
 		var r: Array = d.parts[k].col; var f := blob.slice(int(r[0]), int(r[0]) + int(r[1])); var v := PackedVector3Array(); v.resize(f.size() / 3)

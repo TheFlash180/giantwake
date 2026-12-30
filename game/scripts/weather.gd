@@ -20,7 +20,7 @@ var fast := true
 const DUSK := {elev = 7.0, azim = 238.0, energy = .55, color = Color(.75, .72, .95), zenith = Color(.10, .13, .24), horizon = Color(.42, .38, .46), glow = Color(.55, .36, .42), lit = Color(.46, .44, .54), dark = Color(.17, .18, .26), cover = .5, fog = .0009, fogc = Color(.28, .29, .38), vol = .002, stars = .45, aurora = .12, amb = 1.25, exp = 1.35, sat = .95, bright = 1.0}
 
 ## the morning a new journey begins in: what stands in it is only a shape
-const MIST := {elev = 16.0, azim = 60.0, energy = .55, color = Color(1.0, .88, .74), zenith = Color(.44, .47, .49), horizon = Color(.58, .58, .56), glow = Color(.72, .62, .50), lit = Color(.62, .62, .60), dark = Color(.50, .51, .51), cover = .97, fog = .0125, fogc = Color(.47, .48, .47), vol = .006, stars = 0.0, aurora = 0.0, amb = .8, exp = 1.05, sat = .70, bright = 1.0}
+const MIST := {elev = 16.0, azim = 60.0, energy = .55, color = Color(1.0, .88, .74), zenith = Color(.44, .47, .49), horizon = Color(.58, .58, .56), glow = Color(.72, .62, .50), lit = Color(.62, .62, .60), dark = Color(.50, .51, .51), cover = .97, fog = .0068, fogc = Color(.47, .48, .47), vol = .003, stars = 0.0, aurora = 0.0, amb = .8, exp = 1.05, sat = .70, bright = 1.0}
 func mist(on: bool) -> void: take({"mood": MIST} if on else {}); force_k = 1.0 if on else 0.0; fast = true; tick = 0.0
 
 func _init(world: World) -> void: w = world

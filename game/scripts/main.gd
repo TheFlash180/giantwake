@@ -14,7 +14,7 @@ var runs: Runs
 var valley: Valley
 var finale: Finale
 var photo_on := false
-var phase := "load"               # load, title, intro, play, end
+var phase := "load"               # load, title, intro, play, end, leave
 var levels := {}
 var giants := {}
 var clock := 0.0
@@ -32,7 +32,7 @@ const BODIES := {  # one body, or several in a line: [model, metres behind the f
 }
 
 func _ready() -> void:
-	Game.main = self; Engine.time_scale = 1.0; get_tree().paused = false
+	Game.main = self; Game.player = null; Engine.time_scale = 1.0; get_tree().paused = false
 	var boot := Boot.new(); add_child(boot); await get_tree().process_frame
 	var t := Time.get_ticks_msec(); var w := World.new(); w.name = "World"; add_child(w); w.progress.connect(boot.to); await w.build()
 	if Game.testing: print("world ms ", Time.get_ticks_msec() - t)
@@ -49,7 +49,7 @@ func _ready() -> void:
 		for g in b: g.place((giants[id] as Giant).s - g.lag)
 	gfx = Gfx.new(); gfx.main = self; add_child(gfx); apply_play(); apply_gifts(); apply_paint(); boot.to(1.0); await get_tree().process_frame
 	pl.put(ground(w.start.x, w.start.y, 1.0), Vector3(-.2, 0, -1)); pl.set_perch(pl.global_transform, null)
-	Game.changed.connect(_changed)
+	Game.changed.connect(_changed); pl.recalled.connect(func(): _was_on = pl.ride != null; if not runs.fair: runs.drop_climb())
 	if Game.has("test"): boot.queue_free(); phase = "play"; add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return
 	if Game.has("bake"): boot.queue_free(); _bake(); return
 	if Game.has("shot"): boot.queue_free(); phase = "play"; hud.visible = Game.has("hud"); _shot(); return
@@ -76,6 +76,10 @@ func _giants(boot: Boot) -> void:
 			boot.to(.8 + .04 * i); await get_tree().process_frame
 		if first: giants[id] = first
 
+## Alt-Tab, or a click outside the window: the game waits
+func _notification(w: int) -> void:
+	if w == NOTIFICATION_APPLICATION_FOCUS_OUT and not Game.testing and not Game.has("proof") and menu and playing(): menu.open("pause")
+
 # --- the title -----------------------------------------------------------------------
 func title() -> void:
 	phase = "title"; pl.frozen = true; hud.hidden = true; cam.held = _title_cam; Sound.tune("menu", 2.0); hud.black.modulate.a = 1.0; hud.fade(0.0, 2.5); menu.open("title")
@@ -89,7 +93,8 @@ func begin(_x := false) -> void:
 	phase = "intro"; menu.close(); Sound.tune("", 2.0); await hud.fade(1.0, 1.0).finished
 	if Game.started(): _resume()
 	else: await _intro()
-	phase = "play"; pl.frozen = false; cam.held = Callable(); cam.snap(); hud.hidden = false; hud.cinema(false); hud.fade(0.0, 1.2); retune(); Game.dirty = true
+	phase = "play"; pl.frozen = false; cam.held = Callable(); cam.snap(); hud.hidden = false; hud.cinema(false); hud.fade(0.0, 1.2); retune(); Game.dirty = true; _was_on = pl.ride != null
+	if finale.ready_to_go() and not Game.S.ended: hud.note("The Round", "The five are waiting. Choose it on the map")
 	if not Game.started(): hint("move", 1.0)
 
 func _resume() -> void:
@@ -106,10 +111,12 @@ func _intro() -> void:
 	var t0 := clock; cam.held = func(c: Camera3D, _d: float): var k := clock - t0; var a := -.4 + k * .06; var o := pl.global_position; c.fov = 40; c.look_at_from_position(o + Vector3(sin(a) * 3.2, .35 + k * .05, -cos(a) * 3.2), o + Vector3.UP * .1)
 	hud.fade(0.0, 2.4); Sound.play("bark", pl.global_position, -8, .8); await wait(3.4); pl.wheel = false; Sound.play("unfold"); burr.mood = 1.0; await wait(1.4); Sound.play("bark"); await wait(2.4); skip_ok = false; hud.hush()
 
+signal never
 ## waits, unless the player holds the button to skip
 func wait(s: float) -> void:
 	var t := 0.0
 	while t < s:
+		if phase == "leave" or not is_inside_tree(): await never      # the scene ends here: the player has left
 		await get_tree().process_frame; t += get_process_delta_time()
 		if skip_ok and (ctl.held("jump") or ctl.held("use")): held_t += get_process_delta_time()
 		else: held_t = 0.0
@@ -121,7 +128,12 @@ func can_skip() -> bool:
 
 func playing() -> bool: return phase == "play" and not menu.is_open() and not photo_on
 func quit() -> void: Game.dirty = true; Game.save_game(); Game.save_options(); get_tree().quit()
-func restart() -> void: menu.close(); Game.save_game(); Sound.tune("", .5); get_tree().paused = false; await hud.fade(1.0, .5).finished; get_tree().reload_current_scene()
+func restart() -> void:
+	if phase == "leave": return
+	phase = "leave"; menu.close(); Game.save_game(); Sound.tune("", .5); get_tree().paused = false; await hud.fade(1.0, .5).finished; Sound.cut(); get_tree().reload_current_scene()
+## a scene is running: no travelling away from it
+func busy() -> bool: return going or finale.on or levels.values().any(func(l): return l.waking)
+var going := false
 func pause_world(on: bool) -> void: get_tree().paused = on
 
 # --- every picture --------------------------------------------------------------------
@@ -154,7 +166,7 @@ func _teach() -> void:
 		if fall_top - o.y > 13.0 and pl.perch_on: hud.prompt("recall", "Back to the last lamp"); held_t += get_process_delta_time(); if held_t > 9.0: fall_top = -1e9; held_t = 0.0
 		elif fall_top - o.y <= 13.0: fall_top = -1e9
 	for id in levels:
-		if not Game.is_awake(id): for c in levels[id].clamps: if c.hits < 3 and o.distance_to(levels[id].world_at(c.g, c.t, c.on).origin) < 9.0: hint("kick", 8.0)
+		if not hinted.has("kick") and not Game.is_awake(id): for c in levels[id].clamps: if c.hits < 3 and o.distance_to(levels[id].world_at(c.g, c.t, c.on).origin) < 9.0: hint("kick", 8.0)
 	if pl.aim and S.awake.size() == 1: hint("hook", 7.0)
 	if Game.is_awake("marrow") and Game.world.depth(o) > -.5 and pl.ride == null: hint("water", 6.0)
 	if S.stones.size() == 1: hint("map", 6.0)
@@ -196,11 +208,14 @@ func _changed(what: String) -> void:
 		var n: int = Game.S.sparks.size(); hud.sparks(n); hint("spark", 6.0); check_paints(); apply_gifts()
 		for g in Game.GIFTS: if g[0] == n: Sound.play("spark_all"); hud.title(g[2].split(":")[0], g[2].split(":")[1].strip_edges() if ":" in g[2] else "", 3.0); apply_paint()
 
-func touched_perch() -> void: hint("recall", 6.0)
+func touched_perch() -> void: hint("recall", 6.0); runs.fair = true
 
 func after_wake(id: String) -> void:
-	apply_gifts(); var g: Array = Story.GIFT[id]; Sound.play("medal"); hud.title(g[0], "", 5.5, g[1]); retune(); Game.save_game(); cam.snap()
-	if id == "widow": finale.call_all()
+	apply_gifts(); var g: Array = Story.GIFT[id]; Sound.play("medal")
+	if id == "widow" and not finale.ready_to_go(): hud.title("The night", "The last road waits for all five", 5.5)
+	else: hud.title(g[0], "", 5.5, g[1])
+	retune(); Game.save_game(); cam.snap()
+	if finale.ready_to_go(): finale.call_all()
 
 func spark_total() -> int:
 	var n := valley.spots.size(); for l: Level in levels.values(): for g in l.bodies: for k: String in g.marks: if k.begins_with("spark_"): n += 1
@@ -246,18 +261,19 @@ func goals() -> Array:
 	return out
 
 func travel_spots() -> Array:
-	var out := []
+	var out := []; if busy(): return out
 	for i in valley.stones.size(): var s: Dictionary = valley.stones[i]; if s.read: out.append({name = "Waystone %d" % (i + 1), at = s.at, stone = i})
 	for id in levels: if Game.is_awake(id): out.append({name = id.capitalize() + "'s heart", at = giants[id].pos, giant = id})
 	if finale.ready_to_go(): out.append({name = "The Round", at = Vector3(-60, 0, 180), round = true})
 	return out
 
 func travel(q: Dictionary) -> void:
+	if busy(): return
 	if q.has("round"): finale.begin(); return
-	runs.stop(false); pl.frozen = true; await hud.fade(1.0, .35).finished
+	going = true; runs.stop(false); pl.frozen = true; await hud.fade(1.0, .35).finished
 	if q.has("stone"): var s: Dictionary = valley.stones[q.stone]; pl.put(s.at + s.f * 2.6 + Vector3.UP, -s.f)
 	else: var l: Level = levels[q.giant]; var t: Transform3D = l.world_at(l.gate.g, l.gate.t); pl.put(t.origin + t.basis.z * 3.5 + Vector3.UP, -t.basis.z, l.gate.g.hull); _was_on = true
-	pl.set_perch(pl.global_transform, pl.ride); weather.fast = true; pl.frozen = false; await get_tree().create_timer(.2).timeout; hud.fade(0.0, .5)
+	pl.set_perch(pl.global_transform, pl.ride); weather.fast = true; pl.frozen = false; going = false; await get_tree().create_timer(.2).timeout; hud.fade(0.0, .5)
 
 func known_sparks() -> Array: return valley.known()
 

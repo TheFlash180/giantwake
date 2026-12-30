@@ -21,6 +21,13 @@ const DUSK := {elev = 7.0, azim = 238.0, energy = .55, color = Color(.75, .72, .
 
 func _init(world: World) -> void: w = world
 
+## a scene gives the sky back, slowly
+var letting: Tween
+func let_go() -> void: letting = create_tween(); letting.tween_property(self, "force_k", 0.0, 8.0); letting.tween_callback(func(): force = {})
+func take(m: Dictionary) -> void:
+	if letting: letting.kill()
+	force = m
+
 func _has(id: String) -> bool: return Game.is_awake(id)
 
 func base() -> Dictionary:

@@ -55,8 +55,10 @@ func begin(i: int) -> void:
 func _light() -> void: for k in hoops.size(): hoops[k].get_meta("glow").set_shader_parameter("power", 2.2 if k == next - 1 else (.5 if k == next else .12)); hoops[k].visible = k >= next - 1
 
 func stop(say := true) -> void:
+	drop_climb()
 	if on < 0: return
 	for h in hoops: h.queue_free()
+	start_nodes[on].get_meta("glow").set_shader_parameter("power", .5)
 	hoops.clear(); on = -1; ghost_node.visible = false; (Game.player as Player).frozen = false; main.hud.time_l.text = ""; main.retune()
 	if say: main.hud.note("Run given up")
 
@@ -67,7 +69,7 @@ func _physics_process(dt: float) -> void:
 	if on < 0:
 		for i in list.size():
 			var o: Vector3 = list[i].pts[0]; var d := p.global_position.distance_to(o + Vector3.UP * 1.2); start_nodes[i].visible = d < 700.0
-			if d < 5.0 and p.grounded: main.prompt("use", "Run: " + list[i].name); if p.ctl.hit("use"): begin(i)
+			if d < 5.0 and p.grounded and not main.busy(): main.prompt("use", "Run: " + list[i].name); if p.ctl.hit("use"): begin(i)
 		return
 	if count > 0.0:
 		var c0 := ceilf(count); count -= dt; main.hud.time_l.text = str(int(ceilf(maxf(count, 0.0)))) if count > 0.0 else "Go"
@@ -90,12 +92,14 @@ func _physics_process(dt: float) -> void:
 func _finish() -> void:
 	var i := on; var k := "run%d" % i; var tm := snappedf(t, .01); var old: float = Game.S.times.get(k, 0.0); var m := medal(i, tm); Sound.play("medal"); var g0 := golds()
 	var best := old == 0.0 or tm < old
-	if best: Game.S.times[k] = tm; Game.S.ghosts[k] = Array(rec); Game.dirty = true; Game.changed.emit("medal"); Game.save_game()
+	if best: Game.S.times[k] = tm; Game.S.ghosts[k] = Array(rec); Game.ghost_text = ""; Game.dirty = true; Game.changed.emit("medal"); Game.save_game()
 	var p := par(i); var need := "" if m == 3 else "   %s at %s" % [["Bronze", "Silver", "Gold"][m], Ui.clock(p[2 - m])]
 	stop(false); main.hud.title(Ui.clock(tm), ("Gold" if m == 3 else ["Finished", "Bronze", "Silver"][m]) + need, 3.5); main.hud.split_l.text = "New best" if best and old > 0.0 else ""; get_tree().create_timer(4.0).timeout.connect(func(): main.hud.split_l.text = ""); if golds() > g0: main.check_paints()
 
 # --- up a giant, from the first touch of its leg to the heart
-func start_climb(id: String) -> void: climb = id; climb_t = 0.0
+func start_climb(id: String) -> void: climb = id; climb_t = 0.0; fair = false
+var fair := false               # a lamp was lit on this climb: going back to an older one would be a short cut
+func drop_climb() -> void: if climb != "": climb = ""; main.hud.time_l.text = ""
 func _climbing(dt: float, p: Player) -> void:
 	climb_t += dt; var lv: Level = main.levels.get(climb); var tt := lv.world_at(lv.heart.g, lv.heart.t).origin if lv else Vector3.INF
 	if on < 0: main.hud.time_l.text = Ui.clock(climb_t) if climb_t > 1.0 else ""

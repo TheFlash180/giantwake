@@ -25,8 +25,11 @@ func _ready() -> void:
 	var m := ShaderMaterial.new(); m.shader = sh; shade.material = m; root.add_child(shade)
 	body = Control.new(); body.set_anchors_preset(Control.PRESET_FULL_RECT); body.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(body)
 	foot = HBoxContainer.new(); foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); foot.offset_top = -92; foot.offset_left = 110; foot.add_theme_constant_override("separation", 12); root.add_child(foot)
-	ctl.device_changed.connect(func(): if page != "": _foot(); _mouse())
+	ctl.device_changed.connect(func(): if page != "": _foot(); _mouse(); if page == "options" and tab == 3 and ctl.catching == "": _again.call_deferred())
 	ctl.caught.connect(func(_c, _p): if page == "options": _build())
+	root.resized.connect(func(): if page != "": _again.call_deferred())
+
+func _again() -> void: if page != "": _keep(); _build()
 
 func is_open() -> bool: return page != ""
 
@@ -39,7 +42,7 @@ func open(p: String, forget := false) -> void:
 	else: stack.clear()
 	if page != "" and not forget: stack.append(page)
 	if page == "" and p != "title": Sound.play("ui_open"); Sound.muffle(true)
-	page = p; tab = remember.get(p + "_tab", 0); main.pause_world(p != "title" or main.phase != "title"); root.visible = true; _build(); _mouse()
+	page = p; tab = remember.get(p + "_tab", 0); main.pause_world(main.phase != "title"); main.hud.root.visible = main.phase == "title"; root.visible = true; _build(); _mouse()
 
 func _keep() -> void:
 	var f := get_viewport().gui_get_focus_owner(); if f and body.is_ancestor_of(f): remember[page + str(tab)] = f.get_meta("n", 0)
@@ -53,6 +56,7 @@ func back() -> void:
 func close() -> void:
 	page = ""; stack.clear(); root.visible = false; Sound.muffle(false); main.pause_world(false); _mouse(); Game.save_options()
 	for a in ["jump", "kick", "recall", "use"]: Input.action_release(a)
+	ctl.deafen()
 
 func _input(e: InputEvent) -> void:
 	if page == "" or ctl.catching != "" or main.photo_on: return
@@ -182,7 +186,8 @@ func _p_options() -> void:
 			_b(s, "Put them all back", func(): ctl.reset_binds(); _build(), 26)
 
 func _wait_catch(a: String, p: bool) -> void:
-	await get_tree().create_timer(.25, true).timeout; _keep(); ctl.catching_pad = p; ctl.catching = a
+	await get_tree().create_timer(.25, true).timeout
+	if page == "options" and tab == 3 and ctl.catching == "": _keep(); ctl.catching_pad = p; ctl.catching = a   # still on this page?
 
 # --- the map ---------------------------------------------------------------------------
 func _p_map() -> void:
@@ -194,7 +199,7 @@ func _p_map() -> void:
 		b.draw.connect(func(): var c := b.size * .5; var f := b.has_focus(); b.draw_arc(c, 13 if f else 8, 0, TAU, 28, Ui.AMBER if f else Color(Ui.PALE, .9), 3 if f else 2, true); b.draw_circle(c, 3.5, Ui.AMBER if f else Ui.PALE))
 		b.focus_entered.connect(func(): Sound.play("ui_move", Vector3.INF, -6); info.text = q.name; sub.text = "Select to go there"; b.queue_redraw()); b.focus_exited.connect(b.queue_redraw); b.pressed.connect(func(): Sound.play("ui_ok"); close(); main.travel(q)); body.add_child(b)
 		var d: float = (Game.player.global_position - q.at).length(); if d < near: near = d; remember["map0"] = b.get_meta("n")
-	if spots.is_empty(): sub.text = "Read a waystone to travel to it"
+	if spots.is_empty() and not main.busy(): sub.text = "Read a waystone to travel to it"
 
 class MapView extends Control:
 	var menu: Menu

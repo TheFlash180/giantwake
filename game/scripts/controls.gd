@@ -19,11 +19,13 @@ var mouse := Vector2.ZERO   # since last read
 var fake := {}              # tests press buttons here
 var catching := ""          # waiting for a new key for this action
 var catching_pad := false
+var deaf := Vector2i(-9, -9)   # the button that closed a menu must not also do something in the game
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; bind()
 	Input.joy_connection_changed.connect(func(_d, on):
 		_detect()
+		if not on and catching != "" and catching_pad: _drop_catch()
 		if not on and Game.main and Game.main.playing(): Game.main.menu.open("pause"))   # the controller fell asleep
 	_detect(); if not Input.get_connected_joypads().is_empty(): pad = true
 
@@ -41,7 +43,9 @@ func bind() -> void:
 		elif p >= 0: var j := InputEventJoypadButton.new(); j.button_index = p as JoyButton; j.device = -1; InputMap.action_add_event(a, j)
 	_axis("left", JOY_AXIS_LEFT_X, -1); _axis("right", JOY_AXIS_LEFT_X, 1); _axis("fwd", JOY_AXIS_LEFT_Y, -1); _axis("back", JOY_AXIS_LEFT_Y, 1)
 	for q in [["look_l", JOY_AXIS_RIGHT_X, -1, KEY_LEFT], ["look_r", JOY_AXIS_RIGHT_X, 1, KEY_RIGHT], ["look_u", JOY_AXIS_RIGHT_Y, -1, KEY_UP], ["look_d", JOY_AXIS_RIGHT_Y, 1, KEY_DOWN]]:
-		if not InputMap.has_action(q[0]): InputMap.add_action(q[0], .14); _axis(q[0], q[1], q[2]); _key(q[0], q[3])
+		if InputMap.has_action(q[0]): InputMap.action_erase_events(q[0])
+		else: InputMap.add_action(q[0], .14)
+		_axis(q[0], q[1], q[2]); if not DEFAULT.keys().any(func(a): return code(a, 0) == q[3]): _key(q[0], q[3])   # arrows used for walking do not turn the camera as well
 	for q in [["tab_l", JOY_BUTTON_LEFT_SHOULDER, KEY_Q], ["tab_r", JOY_BUTTON_RIGHT_SHOULDER, KEY_E]]:
 		if not InputMap.has_action(q[0]): InputMap.add_action(q[0]); _key(q[0], q[2]); var j := InputEventJoypadButton.new(); j.button_index = q[1]; j.device = -1; InputMap.action_add_event(q[0], j)
 	# the engine itself gives menus no A or B
@@ -59,7 +63,10 @@ func _axis(a: String, ax: int, v: float) -> void:
 ## give an action a new key or button; whatever had it before gets the old one
 func rebind(a: String, c: int, on_pad: bool) -> void:
 	var o: Dictionary = Game.set_.pads if on_pad else Game.set_.keys; var col := 2 if on_pad else 0; var old := code(a, col)
-	for b in DEFAULT: if b != a and code(b, col) == c: o[b] = old
+	for b in DEFAULT:
+		if b == a: continue
+		if code(b, col) == c: o[b] = old
+		elif not on_pad and code(b, 1) == c: o[b] = code(b, 0)   # it was the other's second key: that one goes
 	o[a] = c; Game.save_options(); bind()
 func reset_binds() -> void: Game.set_.keys = {}; Game.set_.pads = {}; Game.save_options(); bind()
 
@@ -77,16 +84,17 @@ func _set_pad(on: bool) -> void:
 func _input(e: InputEvent) -> void:
 	if catching != "" and e.is_pressed() and not e.is_echo():
 		var c := 0; var ok := false
-		if e is InputEventKey and e.physical_keycode == KEY_ESCAPE: get_viewport().set_input_as_handled(); catching = ""; caught.emit(0, false); return
-		if catching_pad and e is InputEventJoypadButton: c = e.button_index; ok = c != JOY_BUTTON_START
+		if e is InputEventKey and e.physical_keycode == KEY_ESCAPE: get_viewport().set_input_as_handled(); _drop_catch(); return
+		if e is InputEventJoypadButton and e.button_index == JOY_BUTTON_START: get_viewport().set_input_as_handled(); _drop_catch(); return
+		if catching_pad and e is InputEventJoypadButton: c = e.button_index; ok = true
 		elif catching_pad and e is InputEventJoypadMotion and e.axis >= JOY_AXIS_TRIGGER_LEFT and e.axis_value > .6: c = 100 + e.axis; ok = true
-		elif not catching_pad and e is InputEventKey: c = e.physical_keycode; ok = true
+		elif not catching_pad and e is InputEventKey: c = e.physical_keycode; ok = c != 0
 		elif not catching_pad and e is InputEventMouseButton and e.button_index < 4 or (not catching_pad and e is InputEventMouseButton and e.button_index > 7): c = -e.button_index; ok = true
 		get_viewport().set_input_as_handled()
 		if ok: var a := catching; catching = ""; rebind(a, c, catching_pad); caught.emit(c, catching_pad)
 		return
 	if e is InputEventMouseMotion:
-		mouse += e.relative
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: mouse += e.relative
 		if e.relative.length() > 3.0: _set_pad(false)
 	elif e is InputEventKey or e is InputEventMouseButton: _set_pad(false)
 	elif e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > .35):
@@ -102,7 +110,9 @@ func strength(a: String) -> float: return float(fake[a]) if fake.has(a) else Inp
 func held(a: String) -> bool: return bool(fake[a]) if fake.has(a) else Input.is_action_pressed(a)
 func hit(a: String) -> bool:
 	if fake.has(a + "!"): fake.erase(a + "!"); return true
-	return Input.is_action_just_pressed(a)
+	return Input.is_action_just_pressed(a) and Engine.get_process_frames() > deaf.x and Engine.get_physics_frames() > deaf.y
+func deafen() -> void: deaf = Vector2i(Engine.get_process_frames() + 1, Engine.get_physics_frames() + 1)
+func _drop_catch() -> void: catching = ""; caught.emit(0, false)
 
 func rumble(weak: float, strong: float, t: float) -> void:
 	var k: float = Game.set_.rumble

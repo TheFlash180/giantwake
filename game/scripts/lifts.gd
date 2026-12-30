@@ -60,8 +60,8 @@ func _thresher(d: Dictionary) -> void:
 	yard.boards.append(d.board)
 
 func _heron(d: Dictionary) -> void:
-	var p := Fx.it._burst(150, 6.4, Fx.it.puff, Color(.95, .92, .84, .20), Vector2(1.4, 3.6), Vector2(12.0, 14.0), 2.0, Vector3.ZERO, 0.0, false); p.one_shot = false; p.explosiveness = 0.0; p.preprocess = 6.0; p.local_coords = true; p.top_level = true
-	var m: ParticleProcessMaterial = p.process_material; m.emission_sphere_radius = 3.5; p.visibility_aabb = AABB(Vector3(-12, -4, -12), Vector3(24, 110, 24)); p.visibility_range_end = FAR; d.root.add_child(p); d.air = p; _beads(d, 34, Color(.72, 1.0, .86), .2)
+	var p := Fx.it._burst(150, 6.4, Fx.it.puff, Color(.95, .92, .84, .34), Vector2(1.4, 3.6), Vector2(12.0, 14.0), 2.0, Vector3.ZERO, 0.0, false); p.one_shot = false; p.explosiveness = 0.0; p.preprocess = 6.0; p.local_coords = true; p.top_level = true
+	var m: ParticleProcessMaterial = p.process_material; m.emission_sphere_radius = 3.5; p.visibility_aabb = AABB(Vector3(-12, -4, -12), Vector3(24, 110, 24)); p.visibility_range_end = FAR; d.root.add_child(p); d.air = p; _beads(d, 84, Color(.72, 1.0, .86), .34)
 
 func _wether(d: Dictionary) -> void:
 	for z in [-.5, .5]: _span(_rod(d.root, .22), Vector3(-12.5, 11.2, ROPE.z + z), ROPE + Vector3(-1.0, .8, z))
@@ -97,7 +97,8 @@ func _go_thresher(d: Dictionary, _dt: float, p: Player) -> void:
 func _go_heron(d: Dictionary, _dt: float, p: Player) -> void:
 	var top: Vector3 = d.g.hull.now * AIR; var y := _low(top); var foot := Vector3(top.x, y, top.z); d.air.global_transform = Transform3D(Basis.IDENTITY, foot + Vector3.UP)
 	var mm: MultiMesh = d.beads.multimesh; var n := mm.instance_count; d.beads.global_transform = Transform3D(Basis.IDENTITY, foot)
-	for i in n: var k := fposmod(i / float(n) + clock * .06, 1.0); var a := k * TAU * 4.0 + clock * .5; mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * sin(k * PI) ** .4), Vector3(cos(a) * 5.0, k * (top.y - y), sin(a) * 5.0)))
+	# two threads winding up
+	for i in n: var k := fposmod(i / float(n) + clock * .06, 1.0); var a := k * TAU * 3.0 + clock * .5 + PI * (i % 2); mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * sin(k * PI) ** .4), Vector3(cos(a) * 5.0, k * (top.y - y), sin(a) * 5.0)))
 	var q := p.global_position - top; var r := Vector2(q.x, q.z).length(); _say("draught", foot, p, 40.0)
 	if r > AIR_R + 1.5 or q.y > 8.0 or p.rope or main.busy(): return
 	p.wind_lift = maxf(p.wind_lift, 15.0 * (1.0 - smoothstep(-5.0, 5.0, q.y)) * (1.0 - smoothstep(AIR_R - 1.0, AIR_R + 1.5, r)) + 1.8)

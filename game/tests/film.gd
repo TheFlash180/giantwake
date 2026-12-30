@@ -97,7 +97,7 @@ func _do(k: String, v: String) -> void:
 			await _t(.6)
 		"tail": var tr: Vector3 = m.yard.rungs[0].global_position; var tb: Vector3 = m.giants.marrow.hull.now.basis.z.slide(Vector3.UP).normalized(); p.put(m.ground(tr.x + tb.x * float(v), tr.z + tb.z * float(v), .7), -tb); m.cam.pitch = .25; m.weather.fast = true; await _t(.6)
 		"lift":      # beside a giant's quick way up: lift:heron,18
-			var lq := v.split(","); var ld: Dictionary = m.yard.lifts.on[lq[0]]; var lo: Vector3 = ld.board.at if ld.has("board") else ld.solid.now.origin if ld.has("solid") else ld.g.hull.now * (Lifts.AIR if ld.has("air") else Lifts.ROPE); var la: Vector3 = (lo - (ld.g.pos as Vector3)).slide(Vector3.UP).normalized(); if lq.size() > 2: la = la.rotated(Vector3.UP, float(lq[2]))
+			var lq := v.split(","); var ld: Dictionary = m.yard.lifts.on[lq[0]]; p.put(m.ground(ld.g.pos.x + 70, ld.g.pos.z, .7), Vector3.FORWARD); await _t(.3); var lo: Vector3 = ld.board.at if ld.has("board") else ld.solid.now.origin if ld.has("solid") else ld.g.hull.now * (Lifts.AIR if ld.has("air") else Lifts.ROPE); var la: Vector3 = (lo - (ld.g.pos as Vector3)).slide(Vector3.UP).normalized(); if lq.size() > 2: la = la.rotated(Vector3.UP, float(lq[2]))
 			p.put(m.ground(lo.x + la.x * float(lq[1]), lo.z + la.z * float(lq[1]), .7), -la); m.cam.pitch = .3; m.weather.fast = true; await _t(.7); p.put(m.ground(lo.x + la.x * float(lq[1]), lo.z + la.z * float(lq[1]), .7), -la); m.cam.pitch = .3; await _t(.1)
 		"stone": var sv: Dictionary = m.valley.stones[int(v)]; var so: Vector3 = sv.at + (sv.f as Vector3) * 7.0; p.put(m.ground(so.x, so.z, .7), -sv.f); m.weather.fast = true; await _t(1.2)
 

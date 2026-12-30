@@ -301,7 +301,8 @@ const ACROSS := 6                 # so it bends and twists softly
 # --- the end --------------------------------------------------------------------------
 var end_t := 0.0
 func _end() -> void:
-	ending = true; end_t = 0.0; bead_mm.hide(); hooks[0].node.hide(); hooks[0].node.remove_from_group("anchor"); main.hud.note("The Round", "%d of %d lights gathered" % [got, beads.size()]); var p: Player = Game.player; var best: float = Game.S.times.get("round", 0.0)
+	ending = true; end_t = 0.0; bead_mm.hide(); for q in gates.slice(0, -1): q.node.hide()
+	 hooks[0].node.hide(); hooks[0].node.remove_from_group("anchor"); main.hud.note("The Round", "%d of %d lights gathered" % [got, beads.size()]); var p: Player = Game.player; var best: float = Game.S.times.get("round", 0.0)
 	if best == 0.0 or t < best: Game.S.times["round"] = t
 	Game.S.ended = true; Game.save_game(); p.ctl.rumble(1, 1, .8); Sound.tune("end", 2.0); Sound.play("wake"); main.phase = "end"; main.hud.cinema(true); main.cam.held = _film
 	Fx.burst("boom", p.global_position, Vector3.UP, 2.5); await main.wait(1.6 if not Game.testing else .1); p.frozen = true; p.to_legs(); main.burr.mood = 1.0
@@ -318,7 +319,7 @@ func _end() -> void:
 ## the ending: Burr, then each giant going by as it calls, then all of them over the water
 const BURR := 5.0
 const EACH := 3.0
-const SHOTS := {"widow": [62.0, 58.0, 4.0, 58.0, 52.0], "thresher": [96.0, 46.0, 5.0, 34.0, 46.0], "heron": [88.0, 62.0, 4.0, 74.0, 58.0], "marrow": [128.0, 62.0, 6.0, 34.0, 46.0], "wether": [118.0, -62.0, 8.0, 48.0, 50.0]}      # ahead, aside, up, look at, lens
+const SHOTS := {"widow": [62.0, 58.0, 4.0, 58.0, 52.0], "thresher": [96.0, 46.0, 5.0, 34.0, 46.0], "heron": [92.0, 64.0, 4.0, 90.0, 64.0], "marrow": [128.0, 62.0, 6.0, 34.0, 46.0], "wether": [118.0, -62.0, 8.0, 48.0, 50.0]}      # ahead, aside, up, look at, lens
 func _film(c: Camera3D, _dt: float) -> void:
 	var p: Vector3 = Game.player.global_position; var turn := int((end_t - BURR) / EACH)
 	if end_t >= BURR and turn < walkers.size():

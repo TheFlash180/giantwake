@@ -32,7 +32,9 @@ func _init(player: Player, controls: Controls) -> void: p = player; ctl = contro
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	cam = Camera3D.new(); cam.far = 7000; cam.near = .08; cam.fov = fov; add_child(cam); cam.current = true
-	p.landed.connect(func(s): if s > 9.0: shake = maxf(shake, clampf((s - 9.0) / 60.0, 0, .3)))
+	p.landed.connect(func(s):
+		if s > 9.0: shake = maxf(shake, clampf((s - 9.0) / 60.0, 0, .3))
+		if s > 5.0: dip_v -= clampf((s - 3.0) * .2, 0, 4.5))
 	p.kicked.connect(func(): kick = 1.0)
 	var sh := SphereShape3D.new(); sh.radius = .22; q2.shape = sh; q2.collision_mask = 1; q2.exclude = [p.get_rid()]; q3.collision_mask = 1; q3.exclude = q2.exclude; snap()
 
@@ -123,9 +125,15 @@ func _process(dt: float) -> void:
 	var look := Basis(view.x, -maxf(0.0, _lift - .3) * 1.05) * view      # from high up it looks down at Burr
 	cam.global_transform = Transform3D(look * Basis(Vector3.FORWARD, p.steer_lean * -.05 * (1.0 if p.wheel else 0.0) + sin(clock * 41.0) * s * .03), target + (back * dist + side) * _near + off)
 	if Game.main and Game.main.burr: Game.main.burr.show_by(smoothstep(.9, 2.0, dist * _near))      # against a wall: look past Burr, not at its tyre
+	dip_v += (-dip * 130.0 - dip_v * 15.0) * minf(dt, .03); dip = clampf(dip + dip_v * minf(dt, .03), -.4, .2)      # it goes down with a landing, and comes back
+	if absf(dip) > .004 and shake_scale > 0.0:
+		var a := cam.global_position; var b := a + frame.y * dip * shake_scale
+		if ss.intersect_ray(PhysicsRayQueryParameters3D.create(a, b + (b - a).normalized() * .2, 1, [p.get_rid()])).is_empty(): cam.global_position = b
 	var gf := Game.world.height(cam.global_position.x, cam.global_position.z) + .35
 	if cam.global_position.y < gf: cam.global_position.y = gf
 	cam.fov = lerpf(cam.fov, fov + (clampf(sp - 9.0, 0, 30) * .62 + kick * 7.0) * rush, 1.0 - exp(-6.0 * dt))
+var dip := 0.0
+var dip_v := 0.0
 var _near := 1.0
 var _lift := 0.0
 var round_to := 0.0

@@ -56,6 +56,11 @@ func _do(k: String, v: String) -> void:
 			if o[0] == "sit": B.alone = float(o[1]); await _t(1.6)
 			elif o[0] == "cold": Fx.it.snow_want = 1.0; await _t(float(o[1])); print("cold ", B.cold, " snow ", Fx.it.snow_want)
 			else: B.act = o[0]; B.act_t = 0.0; B._drip = 0; await _t(float(o[1]))
+		"drop":      # as a wheel from <metres>, then <steps> after it is down
+			var dv := v.split_floats(","); p.ctl.fake["roll"] = .4; p.put(p.global_position + Vector3.UP * dv[0], p.face); while p.grounded: await get_tree().physics_frame
+			while not p.grounded: await get_tree().physics_frame
+			for i in int(dv[1]): await get_tree().physics_frame
+			print("squash ", m.burr.squash, " dip ", m.cam.dip); get_tree().paused = true
 		"trouble": Trouble.found = true; Trouble.early = int(v); m.menu.open("title", true); await _t(.5)      # after a crash
 		"toast": Updates._tell(); await _t(.6)
 		"warm": get_viewport().disable_3d = false; for i in int(v): await get_tree().process_frame
@@ -106,9 +111,10 @@ func _do(k: String, v: String) -> void:
 			else: p.ctl.fake.erase("wish")
 		"key": p.ctl.fake[v + "!"] = true; await _t(.05)
 		"hold": p.ctl.fake[v] = 1.0
+		"on_again": get_tree().paused = false
 		"free": p.ctl.fake.erase(v)
 		"run": m.runs.begin(int(v))
-		"look": var y := v.split_floats(","); m.cam.yaw = y[0]; m.cam.pitch = y[1]; m.cam.idle = 0.0; m.cam._view()
+		"turn": var y := v.split_floats(","); m.cam.yaw = y[0]; m.cam.pitch = y[1]; m.cam.idle = 0.0; m.cam._view()
 		"eye":      # a free camera: from x,z,up to x,z,up (metres over the ground or the water), and how wide
 			var y2 := v.split_floats(","); var w2 := Game.world; var a2 := Vector3(y2[0], maxf(w2.height(y2[0], y2[1]), w2.lake_y) + y2[2], y2[1]); var b2 := Vector3(y2[3], maxf(w2.height(y2[3], y2[4]), w2.lake_y) + y2[5], y2[4])
 			m.hud.visible = false; m.cam.held = func(c: Camera3D, _d: float): c.fov = y2[6] if y2.size() > 6 else 50.0; c.look_at_from_position(a2, b2)

@@ -13,7 +13,10 @@ var now := Vector2.ZERO         # what is felt: the quick motor, the heavy one
 var due := 0.0
 var spark := 0.0
 
-func _init(player: Player, controls: Controls) -> void: p = player; ctl = controls
+func _init(player: Player, controls: Controls) -> void: p = player; ctl = controls; p.landed.connect(_down)
+
+## coming down: a tap for a hop, a thump for a long fall
+func _down(v: float) -> void: if v > 4.0: ctl.rumble(clampf(v / 45.0, .08, .5), clampf((v - 2.0) / 26.0, .08, 1.0), .07 + clampf(v / 200.0, 0, .15))
 
 func _physics_process(dt: float) -> void:
 	due -= dt; spark -= dt; if due > 0.0: return

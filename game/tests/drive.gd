@@ -31,6 +31,12 @@ func run() -> void:
 		check(a > q[1] and a < q[2], "stick at %.2f for a second at %.0f m/s: turned %.0f degrees" % [q[0], speed(), a])
 	await start(1.0, 3.0); go(0.0); await secs(.6); check(p.wheel, "off the trigger at speed: it rolls on, %.0f m/s" % speed()); await secs(9.0); check(not p.wheel, "and stands up once it is slow")
 	go(0.0, 1.0); p.put(m.ground(at.x, at.z, 1.0), dir); go(.2, 1.0); await secs(.2); var y0 := p.face; await secs(.7); check(rad_to_deg(y0.angle_to(p.face)) > 60.0, "turns on the spot when slow: %.0f degrees" % rad_to_deg(y0.angle_to(p.face)))
+	# landings: the same fall, on the flat, and along a slope
+	var got2 := [0.0]; var cb := func(v: float): got2[0] = maxf(got2[0], v)
+	m.cam.dip = 0.0; p.landed.connect(cb); go(0.0); p.put(m.ground(at.x, at.z, 9.0), dir); go(.5); var low := 0.0; var give := 0.0
+	for i in 150: await tick(); low = minf(low, m.cam.dip); give = minf(give, m.burr.squash)
+	check(got2[0] > 12.0 and low < -.05 and give < -.05, "down on the flat: a blow of %.0f m/s, the view dips %.2f m, the tyre gives %.2f" % [got2[0], -low, -give]); await secs(1.0); check(absf(m.cam.dip) < .01, "and the view is back")
+	p.ground_n = Vector3(0, 1, 1).normalized(); check(p._blow(Vector3(0, -20, 20), 20.0) < .1 and p._blow(Vector3(0, -20, 0), 20.0) < 15.0 and p._blow(Vector3(0, -5, -30), 5.0) <= 9.0, "along a slope it is a touch, against one no more than a knock"); p.landed.disconnect(cb)
 	# up a leg by hand: a driver who only has the stick and the triggers
 	var g: Giant = m.giants.marrow; var l := g.legs[0]; Game.S.met.append("marrow"); var out: Vector3 = -(l.parts[0][0] as MovingPart).now.basis.z; out.y = 0; out = out.normalized(); var b := l.at + out * 26.0; p.put(m.ground(b.x, b.z, 1.0), -out); var up_ := 0.0; t = 0.0; var held := false; var wob := 0.0
 	while t < 12.0 and up_ < 18.0:

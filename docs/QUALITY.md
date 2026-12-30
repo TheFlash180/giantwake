@@ -20,7 +20,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - Find what the 5 ms on the card is spent on (grass, trees, shadows, fog, giants), and halve the dearest.
    - Even pictures: find why 1 in 100 is late, and warm up whatever is still made ready during play.
    - **Gate:** steady 60 on a GTX 1060 / RX 580 class card at 1080p, Low or Medium; steady 60 on a laptop with an RTX 3050 on Medium or better; 1 picture in 100 no later than 1.3 times the usual; no hitch over 50 ms after the first minute. Needs reports from at least three different computers.
-2. **The feel of driving and climbing.** Owner's and friends' notes on 1.2.0, then tune. Built, not yet judged by anyone: a warning near a road's edge, and a hum per kind of ground. Still to do: better landings.
+2. **The feel of driving and climbing.** Owner's and friends' notes on 1.2.0, then tune. Built, not yet judged by anyone: a warning near a road's edge, and a hum per kind of ground. Landings too: the tyre gives, the view dips, and along a slope it is a touch, not a crash.
    - **Gate:** four of five new players get up Marrow without help and without calling the driving annoying.
 3. **The known faults** in the table above, then a second full hunt by fresh eyes with pictures of every place on every giant.
    - **Gate:** two hunts in a row find nothing a player would notice.

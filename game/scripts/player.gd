@@ -340,7 +340,7 @@ func _jumps(_dt: float) -> void:
 		hops -= 1; vel.y = maxf(vel.y, 0.0) * .3 + HOP; buffer = 0.0; hopped.emit(true); air_t = 0.0
 
 func _slide(dt: float, snap: float) -> void:
-	var was := grounded; var fall := -vel.dot(Vector3.UP)
+	var was := grounded; var fall := -vel.dot(Vector3.UP); var into := vel
 	up_direction = Vector3.UP
 	floor_snap_length = snap if was and vel.y <= .5 else 0.0
 	velocity = vel; move_and_slide(); var after := velocity
@@ -352,7 +352,7 @@ func _slide(dt: float, snap: float) -> void:
 		vel = after if ride == null else vel
 		if ride: vel = Vector3(after.x, after.y, after.z)
 		coyote = .12; hops = air_hops; air_t = 0.0; gliding = false
-		if not was: _soft(fall); landed.emit(fall); if fall > 14.0: ctl.rumble(.3, clampf(fall / 40.0, 0, 1), .15)
+		if not was: _soft(fall); landed.emit(_blow(into, fall))
 	else:
 		vel = after; coyote = maxf(0.0, coyote - dt); air_t += dt
 		_air_ride(dt)
@@ -378,6 +378,9 @@ func _step_up(dt: float) -> bool:
 ## what the wheel met is the edge of something low with a level top
 func _edge(at: Vector3, n: Vector3) -> bool:
 	var o := at + Vector3(vel.x, 0, vel.z).normalized() * .08; var h := _ray(o + Vector3.UP * .4, o - Vector3.UP * .15); return not h.is_empty() and h.normal.dot(ground_n) > .96 and h.normal.dot(n) < .95
+
+## how hard a landing is: what goes into the ground, not what goes along it. Down a slope it is a touch, against one it is a knock
+func _blow(into: Vector3, fall: float) -> float: return clampf(-into.dot(ground_n), 0.0, maxf(fall, 0.0) + 4.0)
 
 func _soft(fall: float) -> void:
 	if soft and wheel and fall > 12.0: vel += face * minf((fall - 12.0) * .55, 14.0)
@@ -459,7 +462,7 @@ func _wheel_move(wish: Vector3, dt: float) -> void:
 			var cc := c.get_collider(); _swap(MovingPart.under(cc), dt)
 		else:
 			var hit := -vel.dot(cn); vel -= cn * vel.dot(cn) * (1.12 if driving else 1.25); bump = .4
-			if hit > 9.0: ctl.rumble(.4, .8, .18); landed.emit(hit)
+			if hit > 9.0: landed.emit(hit); ctl.rumble(.4, .8, .18)
 		left = left - cn * left.dot(cn)
 	if not got and was and vel.dot(ground_n) < 2.0:
 		# stay down over small bumps, let real jumps fly
@@ -470,7 +473,7 @@ func _wheel_move(wish: Vector3, dt: float) -> void:
 			var s2 := vel.length(); vel = (vel - h.normal * vel.dot(h.normal)).normalized() * s2
 	if got:
 		grounded = true; coyote = .12; hops = air_hops; air_t = 0.0
-		if not was and into.length() > 1.0: _soft(fall); landed.emit(fall)
+		if not was and into.length() > 1.0: _soft(fall); landed.emit(_blow(into, fall))
 	else: coyote = maxf(0.0, coyote - dt); air_t += dt; _air_ride(dt)
 	spin += vel.length() * dt / R
 

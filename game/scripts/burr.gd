@@ -103,6 +103,7 @@ func _process(dt: float) -> void:
 	lean = lean.lerp(want, 1.0 - exp(-9.0 * dt))
 	_idle(dt, t); if absf(about) > .001: t = Transform3D(t.basis * Basis(Vector3.UP, about), t.origin)
 	global_transform = t
+	if f > 0.0 and absf(squash) > .003: var g := squash * .7 * f; global_transform = Transform3D(t.basis * Basis.from_scale(Vector3(1.0 - g * .3, 1.0 + g, 1.0 - g * .3)), t.origin + up * p.R * g)      # the tyre gives, and stays on the ground
 	var h := lerpf(.30 + squash * .9, 0.0, f); var bob := 0.0
 	if p.grounded and not p.wheel: bob = absf(sin(walk * PI)) * .07 * minf(run, 1.0) + sin(clock * 1.7) * .012 * (1.0 - minf(run, 1.0))
 	core.position = Vector3(0, h + bob + crouch, 0)

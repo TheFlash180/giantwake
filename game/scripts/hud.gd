@@ -125,7 +125,9 @@ func hush() -> void: _words().tween_property(words, "modulate:a", 0.0, .4)
 func sparks(n: int) -> void: count_l.text = str(n); count_t = 3.0
 
 func cinema(on: bool) -> void:
-	cine = on; if on: hint_t = 0.0; hint_age = 99.0; queue.clear()
+	cine = on; if on: hint_t = 0.0; hint_age = 99.0; queue.clear(); if note_tw: note_tw.kill()
+	if on: note_box.modulate.a = 0.0; if big_tw: big_tw.kill()
+	if on: big.modulate.a = 0.0      # nothing said a moment ago hangs over the scene
 
 func fade(to: float, secs := .5) -> Tween:
 	if clearing: clearing.kill()       # only a fade to clear is ever cut short: others are waited for

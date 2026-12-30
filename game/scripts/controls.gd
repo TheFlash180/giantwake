@@ -129,8 +129,8 @@ func key_name(c: int) -> String:
 	return {KEY_ESCAPE: "Esc", KEY_CTRL: "Ctrl"}.get(c, OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(c as Key) if DisplayServer.get_name() != "headless" else c as Key))
 func pad_name(c: int) -> String: return PADS[kind].get(c, "Button %d" % c)
 func name_of(a: String) -> String:
-	if a == "move": return "LS" if pad else "WASD" if Game.set_.keys.is_empty() else "%s %s %s %s" % [key_name(code("fwd", 0)), key_name(code("left", 0)), key_name(code("back", 0)), key_name(code("right", 0))]
-	if a == "look": return "RS" if pad else "Mouse"
+	if a == "move": return ("LS" if kind == "xbox" else "L stick") if pad else "WASD" if Game.set_.keys.is_empty() else "%s %s %s %s" % [key_name(code("fwd", 0)), key_name(code("left", 0)), key_name(code("back", 0)), key_name(code("right", 0))]
+	if a == "look": return ("RS" if kind == "xbox" else "R stick") if pad else "Mouse"
 	if a == "back_": return pad_name(1) if pad else "Esc"
 	if a == "ok_": return pad_name(0) if pad else "Enter"
 	if a == "tab_l": return pad_name(9) if pad else "Q"

@@ -52,4 +52,5 @@ void fragment() {
 	AO = mix(.45, 1.0, tip); AO_LIGHT_AFFECT = .5;
 	BACKLIGHT = col * 1.3 * tip;
 	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);
+	{ vec4 q9 = air((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; BACKLIGHT *= 1.0 - q9.a; EMISSION = q9.rgb * q9.a; }
 }

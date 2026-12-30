@@ -88,4 +88,5 @@ void fragment() {
 	if (lit > 0.0) { ALBEDO = vec3(.05, .03, .01); EMISSION = vec3(1.0, .56, .16) * lit * (1.0 + night); ROUGHNESS = .1; }
 	else { ALBEDO = c; ROUGHNESS = r; METALLIC = m; SPECULAR = .45; AO = ao; AO_LIGHT_AFFECT = .25; }
 	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);
+	{ vec4 q9 = air((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; EMISSION = EMISSION * (1.0 - q9.a * .5) + q9.rgb * q9.a; }
 }

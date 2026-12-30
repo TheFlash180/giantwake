@@ -19,6 +19,9 @@ const FALL_MAX := 42.0
 const WHEEL_TOP := 27.0
 const WHEEL_ACC := 17.0
 const MAG_TOP := 25.0
+const GLIDE := 19.5             # how fast the sail carries, and how fast it sinks
+const SINK := 4.4
+const BRAKE := 38.0             # from full speed to nothing in under a second
 const KICK := 13.0
 const L_SOLID := 1
 const L_MAG := 4
@@ -38,7 +41,9 @@ var hops := 1
 var charge := 1.0              # what a kick costs
 var charge_max := 1.0
 var kick_t := 0.0
-var gliding := false
+signal gliding_changed(on: bool)
+var gliding := false:
+	set(v): if v != gliding: gliding = v; gliding_changed.emit(v)
 var can_glide := false
 var can_tether := false
 var rope: Node3D = null
@@ -123,11 +128,23 @@ func _physics_process(dt: float) -> void:
 	if frozen:      # a scene has Burr: nothing goes on by itself
 		if rope or grip: let_go()
 		gliding = false; aim = null; _carry(); return
-	var mv := ctl.move(); var wish := _wish(mv)
-	var want_wheel := ctl.strength("roll") > .25
-	if Game.set_.roll_toggle and ctl.fake.is_empty():
-		if ctl.hit("roll"): latch = not latch
+	var mv := ctl.move(); var gas := ctl.strength("roll"); var lt := ctl.strength("brake")
+	driving = ctl.pad and not ctl.fake.has("wish")
+	var want_wheel := gas > (.06 if wheel else .15)
+	if Game.set_.roll_toggle and ctl.fake.is_empty():      # press once: a wheel until the next press (on a controller a quick tap, as a long pull is the throttle)
+		if ctl.hit("roll"): latch_new = not latch; latch = true if driving else not latch; press_t = 0.0
+		press_t += dt
+		if driving and Input.is_action_just_released("roll") and press_t < .22 and not latch_new: latch = false
 		want_wheel = latch
+	# the brake keeps it a wheel, and so does rolling on: on the ground until it is slow, on a magnet road for a moment
+	var has_rope := rope != null or (aim != null and not mag and (not grounded or vel.length() < 4.0))
+	brake = clampf((lt - .08) / .87, 0.0, 1.0) if wheel and not has_rope else 0.0
+	if gas > .06: coast = .3
+	elif driving and wheel and grounded and not mag and vel.length() > 6.0: coast = .12
+	else: coast -= dt
+	if wheel and (brake > 0.0 and grounded or driving and coast > 0.0): want_wheel = true
+	var wish := _drive(mv, gas) if driving and wheel else _wish(mv)
+	if not wheel or (not driving and wish.length() < .1): turn_v = 0.0
 	if want_wheel != wheel: _shift(want_wheel)
 	buffer = .15 if ctl.hit("jump") else maxf(0.0, buffer - dt)
 	jump_held = ctl.held("jump"); mag_off -= dt
@@ -182,6 +199,31 @@ func _carry() -> void:
 	if not mag: up = Vector3.UP
 	if cam: cam.carried(b)
 
+var steering := 1.0             # the option: how quickly the wheel answers to the side
+var turn_v := 0.0               # how fast it is turning now, radians a second
+## the wheel's turn towards where the stick points: gently for a little, at full rate for a lot, and never all at once
+func _turn(ang: float, rate: float, dt: float) -> float:
+	rate *= clampf(sqrt(steering), .75, 1.4); var want := clampf(ang * 3.4 * steering, -rate, rate) if absf(ang) < 1.3 else signf(ang) * rate
+	turn_v = move_toward(turn_v, want, (16.0 if absf(want) > absf(turn_v) else 34.0) * dt)
+	return clampf(turn_v * dt, -absf(ang), absf(ang)) if signf(turn_v) == signf(ang) else turn_v * dt
+
+var driving := false            # a controller has the wheel: the trigger is the speed, the stick only steers
+var brake := 0.0
+var coast := 0.0
+var latch_new := false
+var press_t := 0.0
+var side_in := 0.0
+## straight on, as fast as the trigger says; the stick turns the way ahead
+func _drive(mv: Vector2, gas: float) -> Vector3:
+	side_in = signf(mv.x) * pow(minf(absf(mv.x), 1.0), 1.7)
+	var h := face - up * face.dot(up); h = h.normalized() if h.length() > .05 else Vector3.ZERO
+	if not grounded and not mag: return (h * gas + h.cross(up) * side_in * .8).limit_length(1.0)
+	return h * (0.0 if gas < .06 else maxf(.12, clampf((gas - .06) / .86, 0.0, 1.0)))
+## the stick's own turn, eased in and out
+func _steer(rate: float, dt: float) -> float:
+	var want := -side_in * rate * .82 * steering
+	turn_v = move_toward(turn_v, want, (11.0 if absf(want) > absf(turn_v) else 26.0) * dt); return turn_v * dt
+
 func _wish(mv: Vector2) -> Vector3:
 	if ctl.fake.has("wish"): var w: Vector3 = ctl.fake.wish; return (w - up * w.dot(up)).limit_length(1.0)
 	if mv.length() < .01: return Vector3.ZERO
@@ -224,6 +266,7 @@ func _run_move(wish: Vector3, dt: float) -> void:
 		else: flat = flat.move_toward(wish * top, RUN_ACC * dt)
 	else:
 		var keep := maxf(flat.length(), top)
+		if gliding: keep = maxf(top, move_toward(flat.length(), GLIDE * clampf(.45 + wish.length() * .55, 0, 1), 14.0 * dt))      # the jets push: it picks up to its own pace, whatever the jump was
 		flat += wish * (30.0 if gliding else 34.0) * dt
 		if flat.length() > keep: flat = flat.normalized() * keep
 		if wish.length() < .1: flat = flat.move_toward(Vector3.ZERO, 5.0 * dt)
@@ -231,7 +274,7 @@ func _run_move(wish: Vector3, dt: float) -> void:
 	gliding = can_glide and not grounded and jump_held and air_t > .28 and vy < 1.0 + wind_lift
 	var g := GRAV * (1.0 if (jump_held and vy > 0.0) or vy < 0.0 else 1.9)
 	if absf(vy) < 1.6 and jump_held: g *= .6
-	if gliding: vy = move_toward(vy, -2.1 + wind_lift, 46.0 * dt); hops = 0 if hops == 0 else hops
+	if gliding: vy = move_toward(vy, lerpf(-SINK, -2.1, clampf(wind_lift * .5, 0, 1)) + wind_lift, 46.0 * dt); hops = 0 if hops == 0 else hops
 	else: vy = maxf(vy - g * dt, -FALL_MAX)
 	if grounded and vy < 0.0: vy = -2.0
 	vel = Vector3(flat.x, vy, flat.z)
@@ -303,20 +346,24 @@ func _wheel_move(wish: Vector3, dt: float) -> void:
 		var v := vel - n * vel.dot(n); var sp := v.length()
 		var dir := v / sp if sp > .5 else face
 		var w := wish - n * wish.dot(n)
+		if driving: var r2 := _steer(lerpf(4.0, 1.5, clampf(sp / 30.0, 0, 1)), dt); v = v.rotated(n, r2); dir = dir.rotated(n, r2); w = w.rotated(n, r2); face = face.rotated(Vector3.UP, r2); steer_lean = lerpf(steer_lean, side_in * -clampf(sp / 16.0, 0, 1), 1.0 - exp(-7.0 * dt))
 		v += (Vector3.DOWN - n * Vector3.DOWN.dot(n)) * GRAV * .8 * dt    # hills pull
 		if w.length() > .1:
 			var wd := w.normalized(); var dot := dir.dot(wd)
 			if sp < 3.0 or dot > -.55:
 				# steer: turn the speed, sharper when slow
 				var rate := lerpf(4.6, 1.75, clampf(sp / 32.0, 0, 1))
-				var ang := dir.signed_angle_to(wd, n); var turn := clampf(ang, -rate * dt, rate * dt)
+				var ang := dir.signed_angle_to(wd, n); var turn := 0.0 if driving else _turn(ang, rate, dt)
 				v = v.rotated(n, turn); dir = dir.rotated(n, turn)
-				steer_lean = lerpf(steer_lean, clampf(ang * 1.4, -1, 1) * clampf(sp / 16.0, 0, 1), 1.0 - exp(-7.0 * dt))
-				if sp < WHEEL_TOP: v += dir * WHEEL_ACC * w.length() * (1.0 - .55 * sp / WHEEL_TOP) * dt
+				if not driving: steer_lean = lerpf(steer_lean, clampf(ang * 1.4, -1, 1) * clampf(sp / 16.0, 0, 1), 1.0 - exp(-7.0 * dt))
+				var aim_sp := WHEEL_TOP * w.length()      # half a trigger is half the speed
+				if sp < aim_sp: v += dir * minf(WHEEL_ACC * (lerpf(.55, 1.0, w.length()) if driving else w.length()) * (1.0 - .55 * sp / WHEEL_TOP) * dt, aim_sp - sp + .05)
+				elif driving and sp < WHEEL_TOP + 1.0: v = v.move_toward(dir * aim_sp, 5.0 * dt)
 			else: v = v.move_toward(Vector3.ZERO, 34.0 * dt)
-		else: steer_lean = lerpf(steer_lean, 0.0, 1.0 - exp(-7.0 * dt))
+		elif not driving: steer_lean = lerpf(steer_lean, 0.0, 1.0 - exp(-7.0 * dt))
+		if brake > 0.0: v = v.move_toward(Vector3.ZERO, BRAKE * brake * dt)
 		sp = v.length()
-		var drag := .25 + (sp - WHEEL_TOP) * .16 if sp > WHEEL_TOP else (.35 if w.length() > .1 else 2.2)
+		var drag := .25 + (sp - WHEEL_TOP) * .16 if sp > WHEEL_TOP else (.35 if w.length() > .1 else (3.2 if driving else 2.2))
 		v = v.move_toward(Vector3.ZERO, drag * dt)
 		vel = v
 		if v.length() > .6: face = v.normalized()
@@ -383,16 +430,22 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 		landed.emit(hard); ctl.rumble(.25, .35, .08); global_position = h.position + up * R
 	var sp := vel.length(); var dir := vel / sp if sp > .5 else (face - up * face.dot(up)).normalized()
 	var w := wish - up * wish.dot(up)
+	if driving: var r2 := _steer(lerpf(4.2, 1.9, clampf(sp / 28.0, 0, 1)), dt); vel = vel.rotated(up, r2); dir = dir.rotated(up, r2); w = w.rotated(up, r2); face = face.rotated(up, r2); steer_lean = lerpf(steer_lean, side_in * -clampf(sp / 16.0, 0, 1), 1.0 - exp(-7.0 * dt))
 	if w.length() > .1:
 		var wd := w.normalized(); var rate := lerpf(5.2, 2.3, clampf(sp / 30.0, 0, 1))
 		if sp < 3.0 or dir.dot(wd) > -.6:
-			var ang := dir.signed_angle_to(wd, up); var turn := clampf(ang, -rate * dt, rate * dt)
+			var ang := dir.signed_angle_to(wd, up); var turn := 0.0 if driving else _turn(ang, rate, dt)
 			vel = vel.rotated(up, turn); dir = dir.rotated(up, turn)
-			steer_lean = lerpf(steer_lean, clampf(ang * 1.2, -1, 1) * clampf(sp / 16.0, 0, 1), 1.0 - exp(-7.0 * dt))
-			if sp < mag_top: vel += dir * 21.0 * w.length() * (1.0 - .5 * sp / mag_top) * dt
+			if not driving: steer_lean = lerpf(steer_lean, clampf(ang * 1.2, -1, 1) * clampf(sp / 16.0, 0, 1), 1.0 - exp(-7.0 * dt))
+			var aim_sp := mag_top * w.length()
+			if sp < aim_sp: vel += dir * minf(21.0 * (lerpf(.6, 1.0, w.length()) if driving else w.length()) * (1.0 - .5 * sp / mag_top) * dt, aim_sp - sp + GRAV * .22 * dt)
+			elif driving: vel = vel.move_toward(dir * aim_sp, 9.0 * dt)
 		else: vel = vel.move_toward(Vector3.ZERO, 38.0 * dt)
-	else: vel = vel.move_toward(Vector3.ZERO, 6.0 * dt); steer_lean = lerpf(steer_lean, 0.0, 1.0 - exp(-7.0 * dt))
-	vel += (Vector3.DOWN - up * Vector3.DOWN.dot(up)) * GRAV * .22 * dt
+	else:
+		vel = vel.move_toward(Vector3.ZERO, 6.0 * dt)
+		if not driving: steer_lean = lerpf(steer_lean, 0.0, 1.0 - exp(-7.0 * dt))
+	if brake > 0.0: vel = vel.move_toward(Vector3.ZERO, BRAKE * brake * dt)
+	if brake < .3 or vel.length() > .5: vel += (Vector3.DOWN - up * Vector3.DOWN.dot(up)) * GRAV * .22 * dt      # a held brake holds, even on a wall
 	if vel.length() > mag_top: vel = vel.move_toward(vel.normalized() * mag_top, (4.0 + (vel.length() - mag_top) * .5) * dt)
 	if buffer > 0.0:
 		buffer = 0.0; hopped.emit(false); mag = false; grounded = false; air_t = 0.0; hops = air_hops
@@ -445,7 +498,7 @@ func _lean_to(h: Dictionary) -> void:
 func _tether(dt: float) -> void:
 	if not can_tether: aim = null; return
 	aim = null if rope else _find_anchor()
-	var hold := ctl.strength("tether") > .3
+	var hold := ctl.strength("tether") > .3 or (ctl.pad and ctl.strength("brake") > .3 and brake == 0.0)      # on legs and in the air the brake finger throws the rope
 	if rope == null:
 		if hold and aim and not _was_hold:
 			grip = null; rope = aim; rope_len = global_position.distance_to(rope.global_position); haul = rope.has_meta("pull"); ctl.rumble(.3, .1, .08); tug = 0.0; strain = 0.0; slack = 9.0
@@ -465,7 +518,7 @@ func _tether(dt: float) -> void:
 		rope = null; tethered.emit(false); vel += Vector3.UP * 4.5; hops = air_hops; air_t = 0.0; return
 	rope_len = maxf(2.0 if pulled else 1.2, rope_len - 15.0 * dt)
 	vel.y -= GRAV * .75 * dt
-	vel += _wish(ctl.move()) * 16.0 * dt
+	vel += _wish(ctl.move()) * 16.0 * dt      # leaning into the swing
 	var to := a - global_position; var d := to.length(); var n := to / d
 	if d > rope_len:
 		var out := -vel.dot(n); if out > -14.0: vel += n * (out + minf((d - rope_len) / dt * .35 + 8.0, 22.0))
@@ -492,7 +545,7 @@ func _taut(wish: Vector3, dt: float) -> void:
 func take(c: Clamp) -> void: grip = c; _swap(c.on, get_physics_process_delta_time()); vel = Vector3.ZERO
 func let_go() -> void:
 	var had := rope != null; rope = null; haul = false; strain = 0.0; grip = null; if had: tethered.emit(false)
-func wish_now() -> Vector3: return _wish(ctl.move())
+func wish_now() -> Vector3: return _drive(ctl.move(), ctl.strength("roll")) if driving and wheel else _wish(ctl.move())
 func _wind(dt: float) -> void:
 	var s := grip.on.seen * grip.seat(grip.side); vel = Vector3.ZERO; global_position = global_position.lerp(s.origin, 1.0 - exp(-18.0 * dt)); up = s.basis.y if mag or s.basis.y.y < .6 else Vector3.UP; face = -s.basis.z
 	grounded = true; ground_n = up; coyote = .12; hops = air_hops; air_t = 0.0; steer_lean = lerpf(steer_lean, 0.0, 1.0 - exp(-7.0 * dt)); spin += Clamp.WIND * dt * 9.0

@@ -247,10 +247,15 @@ func rock_mat(mesh: Mesh, grey: float, moss: float, tint := Color.WHITE) -> Shad
 
 func _stones() -> void:
 	var M := "res://assets/models/"
+	var rocks := {}; var root: Node = load(M + "crags.glb").instantiate(); for c in root.find_children("crag_*", "MeshInstance3D", true, false): rocks[str(c.name)] = c.mesh
+	root.free(); var skin := ShaderMaterial.new(); skin.shader = load("res://shaders/crag.gdshader"); skin.set_shader_parameter("tex_a", load("res://assets/tex/ground_a.webp")); skin.set_shader_parameter("tex_n", load("res://assets/tex/ground_n.webp"))
 	# file, spacing, smallest, largest, seen to, solid, where (0 open ground, 1 slopes, 2 forest floor), chance, grey, moss, sunk
-	for k in [["namaqualand_boulder_02", 46.0, .5, 1.9, 420.0, true, 0, .34, .75, .75, .25], ["boulder_01", 34.0, .4, 1.7, 300.0, true, 0, .3, .5, .7, .2], ["rock_moss_set_01", 15.0, .35, 1.1, 170.0, false, 0, .28, .3, .6, .2],
-			["mountainside", 74.0, .8, 2.3, 900.0, true, 1, .8, .7, .6, .3], ["namaqualand_cliff_01", 58.0, .8, 2.4, 800.0, true, 1, .7, .8, .6, .3], ["dead_tree_trunk_02", 24.0, .8, 1.7, 160.0, false, 2, .35, .2, .55, .12], ["fern_02", 3.4, .8, 1.7, 46.0, false, 2, .5, 0.0, 0.0, .02]]:
-		var ms := _meshes_in(M + k[0] + ".glb"); var cells := {}; var sp: float = k[1]; var cnt := int(2700.0 / sp); var solid := []
+	for k in [["namaqualand_boulder_02", 46.0, .5, 1.9, 420.0, true, 0, .34, .75, .75, .25], ["stones", 34.0, .4, 1.7, 300.0, true, 0, .3, .5, .7, .2], ["rock_moss_set_01", 15.0, .35, 1.1, 170.0, false, 0, .28, .3, .6, .2],
+			["crags", 74.0, .8, 2.3, 900.0, true, 1, .8, .7, .6, .3], ["crags", 58.0, .8, 2.4, 800.0, true, 1, .7, .8, .6, .3], ["dead_tree_trunk_02", 24.0, .8, 1.7, 160.0, false, 2, .35, .2, .55, .12], ["fern_02", 3.4, .8, 1.7, 46.0, false, 2, .5, 0.0, 0.0, .02]]:
+		var own: bool = k[0] == "crags" or k[0] == "stones"; var ms := []; var names := []      # our own stones are all in one file
+		if own: for m in rocks: if m.begins_with("crag_s") == (k[0] == "stones"): ms.append(rocks[m]); names.append(m)
+		if not own: ms = _meshes_in(M + k[0] + ".glb"); names = [k[0]]
+		var cells := {}; var sp: float = k[1]; var cnt := int(2700.0 / sp); var solid := []
 		if k[0] == "fern_02": cnt = int(2500.0 / sp)
 		var fern: bool = k[0] == "fern_02"; var woods := PackedByteArray(); var bw := cnt / 4 + 1
 		if fern:      # half a million places to ask about, most of them in the open: look at blocks of sixteen first
@@ -275,21 +280,24 @@ func _stones() -> void:
 				var tf := Transform3D(b, Vector3(x, y, z) - up * s * k[10] * 1.5)
 				cells[key][v].append(tf); solid.append([v, tf])
 		var mats := []
-		for m in ms: mats.append(null if fern else rock_mat(m, k[8], k[9]))
-		if k[0] == "boulder_01" and ResourceLoader.exists("res://assets/world/boulder_01.res"): ms = [load("res://assets/world/boulder_01.res")]      # the same one, with lighter forms for far away
+		for m in ms: mats.append(null if fern else (skin if own else rock_mat(m, k[8], k[9])))
 		for key in cells:
 			for v in cells[key]: stone_nodes.append([_multi(ms[v], cells[key][v], [0.0, k[4]], not fern, mats[v]), k[4], k[5]])
-		if k[5]: _solid(k[0], ms, solid)
+		if k[5]: _solid(names, ms, solid)
 
 var stone_nodes := []
 ## how fine the stones are, and how far the small ones and the ferns are seen
 func stone_detail(bias: float, far: float) -> void:
 	for q in stone_nodes: q[0].lod_bias = bias; q[0].visibility_range_end = q[1] if q[2] else q[1] * far
 
-func _solid(n: String, ms: Array, list: Array) -> void:
-	var shapes := []; var f := "res://assets/world/%s.solid" % n       # from tools/bake_stones.gd
-	if FileAccess.file_exists(f): var s := ConvexPolygonShape3D.new(); s.points = FileAccess.get_file_as_bytes(f).to_vector3_array(); shapes.append(s)
-	else: for m in ms: shapes.append(m.create_convex_shape(true, true))
+func _solid(names: Array, ms: Array, list: Array) -> void:
+	var shapes := []
+	for i in ms.size():
+		var f := "res://assets/world/%s.solid" % names[mini(i, names.size() - 1)]       # from tools/bake_stones.gd
+		if not FileAccess.file_exists(f): shapes.append(ms[i].create_convex_shape(true, true)); continue
+		var pts := FileAccess.get_file_as_bytes(f).to_vector3_array()
+		if names[0].begins_with("crag"): var t := ConcavePolygonShape3D.new(); t.set_faces(pts); shapes.append(t)
+		else: var s := ConvexPolygonShape3D.new(); s.points = pts; shapes.append(s)
 	var body := StaticBody3D.new(); body.collision_layer = 1
 	for it in list:
 		var t: Transform3D = it[1]

@@ -33,7 +33,9 @@ func _rope() -> void:
 func _process(dt: float) -> void:
 	var v := p.vel.length(); var roll := p.wheel and p.grounded and v > .8; var k := clampf(v / 26.0, 0, 1.3); var metal := p.ride != null
 	Sound.loop("roll_mag", (.12 + k * .5) if p.mag else 0.0, .55 + k * .75); Sound.loop("roll_metal", .6 if p.grip else ((.1 + k * .45) if roll and metal and not p.mag else 0.0), .7 + p.grip.w * .25 if p.grip else .6 + k * .7); Sound.loop("roll_dirt", (.1 + k * .5) if roll and not metal and not p.skimming else 0.0, .6 + k * .6)
-	Sound.loop("river", k * .8 if p.skimming else 0.0, 1.4); Sound.loop("glide", .5 if p.gliding else 0.0); Sound.loop("tether_reel", (.5 if not p.haul else p.strain * .7) if p.rope else 0.0, 1.0 if not p.haul else .45 + p.strain * .5)
+	Sound.loop("river", k * .8 if p.skimming else 0.0, 1.4); Sound.loop("glide", .45 + clampf(v / 20.0, 0, 1) * .35 if p.gliding else 0.0, .9 + clampf(v / 20.0, 0, 1) * .2); Sound.loop("tether_reel", (.5 if not p.haul else p.strain * .7) if p.rope else 0.0, 1.0 if not p.haul else .45 + p.strain * .5)
+	var br := p.brake * clampf(v / 14.0, 0, 1) if roll else 0.0; Sound.loop("brake", br * .6, .75 + k * .4)
+	if br > .25 and fmod(m.clock, .06) < dt: Fx.burst("sparks" if metal else "puff", p.global_position - p.up * .5, p.up * .5 - p.vel.normalized(), .35 if metal else .7)
 	if p.skimming and fmod(m.clock, .12) < dt: Fx.burst("splash", p.global_position - Vector3.UP * .5, Vector3.UP - p.vel.normalized(), .6)
 	if p.mag != mag_was: mag_was = p.mag; Sound.play("mag_on" if p.mag else "mag_off", Vector3.INF, -4)
 	var r := p.charge >= .98; if r and not was_ready: Sound.play("ready", Vector3.INF, -9)

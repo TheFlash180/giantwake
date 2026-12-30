@@ -37,6 +37,13 @@ func _do(k: String, v: String) -> void:
 		"foot": var lg: Giant.Leg = m.giants[v].legs[0]; var fo: Vector3 = (lg.parts[4][0] as MovingPart).now.origin; var away: Vector3 = (fo - m.giants[v].pos).slide(Vector3.UP).normalized(); var fa := fo + away * 14.0; p.put(m.ground(fa.x, fa.z, .7), -away); m.weather.fast = true; p.ctl.fake["wish"] = -away; await _t(.3); p.ctl.fake.erase("wish")
 		"solve": for c in m.levels[v].clamps: if c.hits < 3: c.hits = 3; m.levels[v]._snap(c, p.global_position); await _t(1.0)
 		"wake": m.levels[v].wake()
+		"chair":      # everything done, and Burr in front of the keeper's chair
+			Game.S.awake = Game.ORDER.duplicate(); Game.S.ended = true; Game.S.met = Game.ORDER.duplicate(); m.apply_gifts()
+			for i in 40: Game.S.sparks.append("valley/%d" % i)
+			for id in Game.ORDER: Game.S.times["climb_" + id] = 60.0; for i in 8: Game.S.sparks.append("%s/0/spark_%d" % [id, i])
+			for i in 15: Game.S.stones.append("stone%d" % i)
+			for i in 10: Game.S.times["run%d" % i] = m.runs.par(i)[2] - .1
+			var ch: Vector3 = m.rest.chair.origin; var cq: Vector3 = ch + (ch - m.valley.stones[14].at).slide(Vector3.UP).normalized() * 1.8; p.put(m.ground(cq.x, cq.z, .7), ch - cq); await _t(2.0)
 		"wt":
 			while m.levels.values().any(func(l): return l.waking and l.wt < float(v)): await _t(.1)
 		"awake":

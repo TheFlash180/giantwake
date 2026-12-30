@@ -17,6 +17,11 @@ var flash := 0.0
 var thunder_in := 9.0
 var here := ""                    # whose weather Burr stands in
 var fast := true
+const RAINS := 250.0               # so long it rains round Marrow, then the sun comes through for so long
+const CLEARS := 80.0
+var rain_t := 0.0
+var dry := 0.0
+var bow_now := 0.0
 const DUSK := {elev = 7.0, azim = 238.0, energy = .55, color = Color(.75, .72, .95), zenith = Color(.10, .13, .24), horizon = Color(.42, .38, .46), glow = Color(.55, .36, .42), lit = Color(.46, .44, .54), dark = Color(.17, .18, .26), cover = .5, fog = .0009, fogc = Color(.28, .29, .38), vol = .002, stars = .45, aurora = .12, amb = 1.25, exp = 1.35, sat = .95, bright = 1.0}
 
 ## the morning a new journey begins in: what stands in it is only a shape
@@ -57,6 +62,7 @@ func _process(dt: float) -> void:
 	var p: Node3D = Game.player
 	if p == null: return
 	var m := base(); var rainy := 0.0; var snowy := 0.0; here = ""; var o := p.global_position; var best := .25
+	rain_t = fposmod(rain_t + step, RAINS + CLEARS) if _has("marrow") else 0.0; dry = smoothstep(RAINS, RAINS + 14.0, rain_t) * smoothstep(RAINS + CLEARS, RAINS + CLEARS - 14.0, rain_t); var bow := 0.0
 	var windy := .15 + (.55 if _has("heron") else 0.0) + (.1 if _has("marrow") else 0.0)
 	for id in main.giants:
 		var g: Giant = main.giants[id]
@@ -66,7 +72,7 @@ func _process(dt: float) -> void:
 		if k > best: best = k; here = id
 		if Game.is_awake(id):
 			match id:
-				"marrow": m = World.mix_mood(m, World.MOODS.rain, k * .92); rainy = k
+				"marrow": bow = k * dry * (1.0 - force_k) * (1.0 - clampf(float(m.stars), 0.0, 1.0)); m = World.mix_mood(m, World.MOODS.rain, k * .92 * (1.0 - .82 * dry)); rainy = k * (1.0 - .93 * dry)
 				"heron": windy += k * .4
 				"wether": m = World.mix_mood(m, World.MOODS.gold, k * .9)
 				"widow": m = World.mix_mood(m, World.MOODS.night, k); snowy = k * .8
@@ -87,6 +93,7 @@ func _process(dt: float) -> void:
 	w.set_lake(move_toward(w.lake_y, lake, step * .32) if not fast else lake)
 	fast = false
 	for kv in [["g_grow", grow], ["g_wet", wet], ["g_wind", wind], ["g_snow", snow]]: RenderingServer.global_shader_parameter_set(kv[0], kv[1])
+	bow_now = lerpf(bow_now, bow, a); w.sky_mat.set_shader_parameter("bow", bow_now)
 	var s := shown
 	if flash > 0.0: s = shown.duplicate(); var fl: float = flash * Game.set_.flashes; s.exp += fl * 1.3; s.lit = Color(1, 1, 1).lerp(shown.lit, 1.0 - fl)
 	w.set_mood(s); w.water_mat.set_shader_parameter("rain", rainy)

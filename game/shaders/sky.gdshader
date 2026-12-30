@@ -12,6 +12,7 @@ uniform float aurora = 0.0;
 uniform vec2 drift = vec2(0.0);
 uniform float t = 0.0;
 uniform float bright = 1.0;
+uniform float bow = 0.0;          // a rainbow, while the sun comes through Marrow's rain
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 float n2(vec2 p) { return texture(noise_tex, p).r; }
 float dens(vec2 p) {
@@ -50,5 +51,10 @@ void sky() {
 			c = mix(c, k, a * smoothstep(.0, .06, d.y));
 		}
 	} else c = mix(horizon, ground, smoothstep(0.0, -.25, d.y));
+	if (bow > .01 && d.y > -.02) {
+		float x = (acos(clamp(-dot(d, L), -1.0, 1.0)) - .90) / .055;        // wider than a real one, so it stands above the mountains
+		vec3 band = vec3(exp(-pow((x - .85) * 3.4, 2.0)) + .25 * exp(-pow((x - .02) * 5.0, 2.0)), exp(-pow((x - .5) * 3.4, 2.0)), exp(-pow((x - .18) * 3.4, 2.0)));
+		c += (band * .30 + .035 * smoothstep(1.0, -1.0, x)) * bow * smoothstep(-.02, .10, d.y);
+	}
 	COLOR = c * bright;
 }

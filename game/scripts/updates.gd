@@ -200,7 +200,9 @@ func _install(back: bool) -> void:
 	gone = true; if back: _put(DIR + "tried", new_.version)
 	_start(ProjectSettings.globalize_path(_whole()), ["/UPDATE", "/RUN"] if back else ["/S", "/UPDATE"])
 func _start(exe: String, a: Array) -> void:
-	ran.append([exe, a]); if not Game.testing: OS.create_process(exe, PackedStringArray(a))
+	ran.append([exe, a]); if starts(): OS.create_process(exe, PackedStringArray(a))
+## the copy that fetches after closing counts as a test (it must not touch a journey), but it does start the installer
+func starts() -> bool: return Game.has("fetch") or not Game.testing
 
 ## the game without a window, after the player has left: fetch the rest, start the installer, go. An hour is enough.
 func _after() -> void:

@@ -3,6 +3,8 @@
 New in 1.2.0:
 
 - **Updates by themselves:** the game says in a corner when there is a new version. *Update now* closes it, updates and opens it again. *Update when I close the game* does it after you leave. *Options, Play, New versions* sets it to ask, to happen by itself, or never. This version still has to be installed by hand, over the old one.
+- **Speed test:** *Options, Picture, Speed test*, from the first screen. A minute and a half of the same views for everybody. *Open the folder* then shows `speed_test.txt`, which helps to make the game faster on computers like yours. It is never sent by itself.
+- **The woods** are lighter and open below, so you can see where you drive, and trees no longer change shape all at once as you come near.
 
 New in 1.1.0, from the first player's notes:
 

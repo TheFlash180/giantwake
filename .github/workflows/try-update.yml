@@ -8,7 +8,7 @@ permissions: { contents: read, actions: read }
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with: { path: repo }
@@ -30,6 +30,14 @@ jobs:
           Start-Process "$d\Giantwake.exe" -ArgumentList '--headless','--audio-driver','Dummy','--','--fetch','--feed=http://127.0.0.1:18473/latest.json'
           foreach ($i in 1..30) { Start-Sleep 4; Now $i; if ((Get-Content "$d\LICENCES.txt" -TotalCount 1 -ErrorAction SilentlyContinue) -ne 'old') { break } }
           Get-ChildItem "$env:APPDATA\Godot\app_userdata\Giantwake\logs" | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content
+          "== the game open: update now, and update on closing"
+          New-Item -ItemType Directory proof -Force | Out-Null
+          foreach ($how in 'close') {
+            Get-Process Giantwake* -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2; Remove-Item $u -Recurse -ErrorAction SilentlyContinue; Old
+            Start-Process "$d\Giantwake.exe" -ArgumentList '--audio-driver','Dummy','--',"--proof=$PWD\proof","--update=$how",'--feed=http://127.0.0.1:18473/latest.json'
+            foreach ($i in 1..40) { Start-Sleep 10; Now "$how $i"; if ((Get-Content "$d\LICENCES.txt" -TotalCount 1 -ErrorAction SilentlyContinue) -ne 'old') { Start-Sleep 5; Now 'after'; break } }
+            Get-Content "proof\$how.txt" -ErrorAction SilentlyContinue
+          }
           "== with its bar, and the game opened again after it"
           Get-Process Giantwake* -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2; Old
           Start-Process .\Giantwake-Setup.exe -ArgumentList '/UPDATE','/RUN'; foreach ($i in 1..15) { Start-Sleep 4; Now $i; if ((Get-Content "$d\LICENCES.txt" -TotalCount 1 -ErrorAction SilentlyContinue) -ne 'old') { Start-Sleep 5; Now 'after'; break } }

@@ -17,12 +17,15 @@ All tests: `tools/test.sh <name> [--giants=heron,...] [--bare]`; `tools/check.sh
 ## Release
 The "Build" action (`.github/workflows/build.yml`) makes the installer, then installs, plays, saves and removes it on a real Windows machine. With release = yes it publishes. 0.x versions are marked as early copies.
 
+- `scripts/bench.gd` is the speed test (Options, Picture, from the title): four views in four qualities, then what each thing costs; writes `speed_test.txt`. `tools/film.sh x title wait:1 bench:all snap:a` runs it here (slow), `bench:forest,.5,2` shows one view.
+- The action "Try the update" tries only the update on Windows, with the installer of a finished Build run: minutes, with a log of each step.
 - `scripts/gauge.gd` writes `speed.txt` beside the save on the player's computer: pictures a second per place, long hitches. Ask the owner for it before tuning speed.
 
 ## Can't be judged on the build machine
 Speed on a real graphics card, sound, music, how the controls feel, rumble. No person has played it with a controller yet, unless the owner has said so.
 
 ## Things learnt
+- `Game.testing` is also true for `--fetch` (the copy that finishes a download after closing), so what it must do needs `Updates.starts()`. A test can't see such a switch, because it is marked the same way: only the real Windows run did.
 - `tools/film.sh` turns the 3D picture off while waiting (`disable_3d`), because turning the whole render loop off stalls the software driver.
 - Physics sees a moved body one step late; `MovingPart` keeps seen, now and carry.
 - Magnet roads need collision layer 1|4.

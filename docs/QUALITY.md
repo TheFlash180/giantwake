@@ -38,4 +38,4 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - **Gate:** the whole game with one hand's fewest buttons, and with sound off, without losing anything.
 
 ## What testers are asked
-`speed.txt` (Options, Picture, Speed report), then five questions: Where did you stop, and why? What annoyed you? When did you smile? How did the driving feel, 1 to 5? Would you play on tomorrow?
+`speed_test.txt` (Options, Picture, Speed test, from the first screen) and `speed.txt` (the same folder), then five questions: Where did you stop, and why? What annoyed you? When did you smile? How did the driving feel, 1 to 5? Would you play on tomorrow?

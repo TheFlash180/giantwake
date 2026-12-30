@@ -28,7 +28,7 @@ func _update(dir: String, out: PackedStringArray) -> void:
 	var how := Game.opt("update"); var u := Updates; var t := Time.get_ticks_msec()
 	while u.state != u.FOUND and Time.get_ticks_msec() - t < 240000: await get_tree().process_frame
 	out.append("version %s, found %s, state %d" % [u.mine(), u.new_.get("version", "nothing"), u.state]); await _snap(dir, how + "_toast", 3.0)
-	m.menu.open("update"); await _snap(dir, how + "_page", 1.0); u.begin(how); t = Time.get_ticks_msec()
+	m.menu.open("update"); await _snap(dir, how + "_page", 1.0); get_viewport().disable_3d = true; u.begin(how); t = Time.get_ticks_msec()      # without the picture: that machine needs five seconds for each
 	if how == "close":      # leave halfway: the rest has to come after the game is gone
 		m.menu.back(); while u._have() == 0 and Time.get_ticks_msec() - t < 240000: await get_tree().process_frame
 		out.append("closing with %d of %d MB here" % [u._have() / 1048576, u.new_.size / 1048576])

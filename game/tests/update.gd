@@ -40,6 +40,7 @@ func run() -> void:
 	u._exit_tree(); check(u.ran.size() == 1 and u.ran[0][0].ends_with("Giantwake-99.0.0.exe") and u.ran[0][1] == ["/S", "/UPDATE"], "put in quietly on closing: %s" % str(u.ran))
 	# it did not go in: the next start still has it
 	await fresh(); await u.look(); check(u.state == u.READY and u.plan == "close", "still there at the next start")
+	check(not u.starts(), "a test starts nothing"); Game.opts["fetch"] = ""; check(u.starts(), "the copy that fetches after closing starts the installer"); Game.opts.erase("fetch")
 	u.begin("now"); check(u.plan == "close" and u.ran.is_empty(), "back in play: 'now' waits for closing")
 	u.later(); u._exit_tree(); check(u.ran.is_empty(), "not now: closing puts nothing in")
 	# damaged, cut off, no connection

@@ -3,8 +3,8 @@
 New in 1.2.1:
 
 - **Burr stands on the ground:** each foot feels for the slope, step or deck under it, and the knees bend to reach.
-- **The camera** no longer squeezes up to Burr in tight corners. It rises and looks down, or drifts to the side with room.
-- **If the game ever stops by itself,** the next start offers a small file, `trouble.txt`, to send to whoever gave you the game. It is never sent by itself, and your name is not in it.
+- **The camera finds room:** it no longer squeezes up to Burr in tight corners. It rises and looks down, or drifts to the side with room.
+- **A report after a crash:** if the game ever stops by itself, the next start offers a small file, `trouble.txt`, to send to whoever gave you the game. It is never sent by itself, and your name is not in it.
 - **Wether's feathers** no longer lie over its roads.
 
 New in 1.2.0:

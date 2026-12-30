@@ -70,6 +70,7 @@ func _keep() -> void:
 
 func back() -> void:
 	if page == "title": return
+	if main.bench: main.bench.stop = true
 	Sound.play("ui_back"); _keep()
 	if stack.is_empty(): close()
 	else: page = stack.pop_back(); tab = remember.get(page + "_tab", 0); _build(); _mouse()
@@ -200,6 +201,18 @@ func _p_update() -> void:
 			v.add_child(Ui.label(u.last_fail + " What has arrived is kept.", 27, Ui.PALE)); v.add_child(Ui.gap(10))
 			_b(v, "Try again", func(): u.begin(u.plan if u.plan != "" else "now"), 36); _b(v, "Open the download page", func(): OS.shell_open(u.HOME + "/latest")); _b(v, "Not now", func(): u.later(); back())
 
+## the speed test: what it is, then only a thin bar while it runs, then what came out
+func _p_bench() -> void:
+	if main.bench:
+		var w := _col(110, _hh() - 210, 620); var l := Ui.label("Speed test", 27, Ui.PALE); var bar := ColorRect.new(); bar.color = Color(Ui.PALE, .14); bar.custom_minimum_size = Vector2(620, 6); bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; var k := ColorRect.new(); k.color = Ui.AMBER; k.size = Vector2(0, 6); bar.add_child(k)
+		w.add_child(l); w.add_child(Ui.gap(8)); w.add_child(bar); w.add_child(Ui.gap(8)); _b(w, "Stop", back, 26)
+		var t := Timer.new(); t.wait_time = .5; t.autostart = true; t.timeout.connect(func(): if main.bench: k.size.x = 620.0 * main.bench.done); bar.add_child(t); return
+	var v := _col(110, _hh() * .13, 900); _head(v, "Speed test"); var go := func(): main.speed_test()
+	if main.benched.is_empty():
+		v.add_child(Ui.label("Four views in all four qualities, then one view again and again with one thing left out. It takes about a minute and a half. Leave the game alone meanwhile.", 27, Color(Ui.PALE, .88))); v.add_child(Ui.gap(22)); _b(v, "Start", go, 36); _b(v, "Back", back); return
+	for r in main.benched: _info(v, r[0] + (" (chosen now)" if r[0] == Gfx.NAMES[main.gfx.level] else ""), "%d pictures a second, slowest 1 in 100: %d" % [r[1], roundi(1000.0 / maxf(r[2], .01))], true)
+	v.add_child(Ui.gap(16)); _say(_b(v, "Open the folder with the report", main.gauge.show_folder, 32), "The file speed_test.txt says it all in full. Send it along with what you think of the game: it is never sent by itself."); _b(v, "Once more", go, 28); _b(v, "Back", back, 28)
+
 func _p_credits() -> void:
 	var v := _col(110, 110, 1200); _head(v, "Credits")
 	for l in Story.ENDING.slice(7): v.add_child(Ui.label(l, 28, Ui.PALE) if l != "" else Ui.gap(14))
@@ -256,6 +269,8 @@ func _p_options() -> void:
 			_pick(s, "Window", "window", [0, 2, 1], ["Borderless", "Exclusive", "Window"], g.apply); _pick(s, "V-Sync", "vsync", [1, 0], yn, g.apply); _pick(s, "Frame rate limit", "fps", [0, 30, 40, 60, 90, 120, 144, 165, 240], ["No limit", "30", "40", "60", "90", "120", "144", "165", "240"], g.apply)
 			_slide(s, "Field of view", "fov", 56, 110, 2, main.apply_play, "°"); _slide(s, "Brightness", "bright", .7, 1.4, .05, main.apply_play); _pick(s, "Show the frame rate", "timer", on, yn)
 			_say(_b(s, "Speed report", main.gauge.show_folder, 26), "Opens the folder with speed.txt: how smoothly the game ran here, and where it did not. It is never sent anywhere.")
+			var bt := _b(s, "Speed test", open.bind("bench"), 26); bt.disabled = main.phase != "title"; _say(bt, "A minute and a half of the same views for everybody, in every quality. It shows what this computer can do.")
+			if bt.disabled: bt.text = "Speed test (from the first screen)"
 		1:
 			for k in [["Everything", "master"], ["Music", "music"], ["Effects", "effects"], ["Giants", "voices"]]: _slide(s, k[0], k[1], 0, 1, .05, Sound.volumes)
 			_pick(s, "Sound when the game is behind another window", "back_sound", on, yn)

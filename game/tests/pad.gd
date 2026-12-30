@@ -25,6 +25,12 @@ func run() -> void:
 		elif pg == "credits": check(at() != null, pg)
 		else: await walk(pg)
 		await press(JOY_BUTTON_B); await secs(.1); check(m.menu.page == "title", pg + " left with B")
+	# the speed test, all of it, and stopped half way
+	m.menu.open("options"); m.menu.tab = 0; m.menu._build(); await secs(.2); m.menu.open("bench"); await secs(.3); await walk("bench"); var q0: int = m.gfx.level; var near := func() -> int: return 1 if Game.world.flora == null else Game.world.flora.grass.filter(func(n): return n.visible).size()
+	m.speed_test(); await secs(.1); check(m.bench != null and at() != null, "the speed test runs, and can be stopped"); while m.bench: await get_tree().process_frame
+	await secs(.3); check(m.benched.size() == 4 and m.menu.page == "bench", "it has four results"); await walk("bench, done"); check(m.gfx.level == q0 and Game.world.sun.shadow_enabled and Game.world.water.visible and m.giants.values().all(func(g): return g.visible) and near.call() > 0, "everything is back as it was")
+	m.speed_test(); await secs(.3); await press(JOY_BUTTON_B); while m.bench: await get_tree().process_frame
+	check(m.menu.page == "options" and m.gfx.level == q0 and Game.world.sun.shadow_enabled, "B stops it"); m.menu.open("title", true); await secs(.2)
 	# a new version: the line in the menu, and its page in every state
 	var u := Updates; u.new_ = {"version": "9.0.0", "size": 250000000, "notes": ["One", "Two", "Three", "Four", "Five", "Six", "Seven"]}; u.last_fail = "No connection."
 	for tx in [1.0, 1.4]:

@@ -79,26 +79,31 @@ func follow(at: Vector3) -> void:
 			if mi.visible: var e := room + 2.0; var y := w.span(x[0] - e, x[1] + e, z[0] - e, z[1] + e); mi.custom_aabb = AABB(Vector3(x[0] - e, y.x, z[0] - e), Vector3(x[1] - x[0] + e * 2.0, y.y - y.x, z[1] - z[0] + e * 2.0))
 
 var tree_nodes := []
+var tree_mats := [[], [], []]
+var wide := 50.0                # how far a tree can stand from the middle of its cell
+## near and far: where a tree of its own hands over to its coarser self, over some metres. A cell stays as long as one tree in it may be seen
 func tree_reach(a: float, b: float) -> void:
+	a *= .8; b *= .85; var bands := [Vector4(-2, -1, a - 12.0, a), Vector4(a - 12.0, a, b - 28.0, b), Vector4(b - 28.0, b, 1e7, 2e7)]
+	for l in 3: for m in tree_mats[l]: m.set_shader_parameter("band", bands[l])
 	for t in tree_nodes:
 		var m: MultiMeshInstance3D = t[0]
-		if t[1] == 0: m.visibility_range_end = a
-		elif t[1] == 1: m.visibility_range_begin = a; m.visibility_range_end = b; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if b > 150.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		elif t[1] == 2: m.visibility_range_begin = b
-		else: m.visibility_range_begin = b + t[2]
+		if t[1] == 0: m.visibility_range_end = a + wide
+		elif t[1] == 1: m.visibility_range_begin = maxf(a - 12.0 - wide, 0.0); m.visibility_range_end = b + wide; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if b > 130.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif t[1] == 2: m.visibility_range_begin = b - 28.0 - wide
+		else: m.visibility_range_begin = b + wide + t[2]
 
 # --- trees ---------------------------------------------------------------------
 func _fir(sd: int, h: float, whorls: int, per: int, cards: ShaderMaterial, bark: ShaderMaterial) -> ArrayMesh:
 	var r := RandomNumberGenerator.new(); r.seed = sd
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in whorls:
-		var k := (i + r.randf() * .5) / whorls; var y := h * lerpf(.12, .97, pow(k, .92))
+		var k := (i + r.randf() * .5) / whorls; var y := h * lerpf(.21, .97, pow(k, .92))
 		var ln := h * .27 * pow(1.0 - k, .72) + h * .035; var cnt := maxi(3, int(round(per * lerpf(1.0, .55, k))))
 		var off := r.randf() * TAU
 		for j in cnt:
 			var a := off + TAU * j / cnt + r.randf_range(-.25, .25)
 			var l := ln * r.randf_range(.78, 1.12); var dir := Vector3(cos(a), 0, sin(a)); var side := Vector3(-dir.z, 0, dir.x).rotated(dir, r.randf_range(-.45, .45))
-			var droop := lerpf(-.42, .55, k) + r.randf_range(-.1, .1); var o := Vector3(0, y, 0)
+			var droop := lerpf(-.34, .55, k) + r.randf_range(-.1, .1); var o := Vector3(0, y, 0)
 			var mid := o + (dir + Vector3(0, droop * .6, 0)) * l * .5; var end := o + (dir + Vector3(0, droop - .08, 0)) * l
 			var hw := l * .42; var cu := float(r.randi() % 3) / 3.0
 			var pts := [o - side * hw, o + side * hw, mid + side * hw, mid - side * hw, end + side * hw, end - side * hw]
@@ -107,7 +112,7 @@ func _fir(sd: int, h: float, whorls: int, per: int, cards: ShaderMaterial, bark:
 				var p: Vector3 = pts[t]
 				st.set_uv(Vector2(cu + uu[t] / 3.0, vv[t] * .985)); st.set_color(Color(sh[t] * lerpf(.72, 1.0, k), 1.0 - vv[t], 0))
 				st.set_normal((Vector3(p.x, 0, p.z).normalized() * .75 + Vector3(0, .75, 0) + dir * .1).normalized()); st.add_vertex(p)
-	st.set_material(cards)
+	st.set_material(cards); st.index()
 	var mesh := st.commit()
 	st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# height, thickness, how far the roots spread: the foot goes down into the ground, so it also meets a slope
@@ -119,7 +124,7 @@ func _fir(sd: int, h: float, whorls: int, per: int, cards: ShaderMaterial, bark:
 				var g: Array = rings[c[0]]; var a2: float = TAU * c[1] / n; var rad: float = h * .0165 * g[1] * (1.0 + g[2] * cos(a2 * 4.0 + sd)); var out := Vector3(cos(a2), .25 * g[2], sin(a2)).normalized()
 				q.append([Vector3(cos(a2) * rad, g[0], sin(a2) * rad), out, Vector2(float(c[1]) / n, g[0])])
 			for t in [0, 2, 1, 0, 3, 2]: st.set_normal(q[t][1]); st.set_uv(q[t][2]); st.set_color(Color.WHITE); st.add_vertex(q[t][0])
-	st.generate_tangents(); st.set_material(bark); st.commit(mesh)
+	st.index(); st.generate_tangents(); st.set_material(bark); st.commit(mesh)
 	return mesh
 
 func _cross(h: float, mat: ShaderMaterial, idx: int) -> ArrayMesh:
@@ -169,6 +174,7 @@ func _trees() -> void:
 	_clear()
 	var lods := [tree_meshes(0), tree_meshes(1)]
 	if ResourceLoader.exists("res://assets/tex/firfar_a.png"): lods.append(tree_meshes(2))
+	for l in lods.size(): for q: ArrayMesh in lods[l]: for i in q.get_surface_count(): tree_mats[l].append(q.surface_get_material(i))
 	var gl := FastNoiseLite.new(); gl.seed = 5; gl.frequency = .016; gl.fractal_octaves = 2; leaf.resize(160000)
 	var cells := {}; var sp := 7.6; var cnt := int(3000.0 / sp); var total := 0
 	for j in cnt:
@@ -195,8 +201,11 @@ func _trees() -> void:
 		for v in 3:
 			var list: Array = cells[key][v]
 			if list.is_empty(): continue
+			var fit := 0.0
 			for l in lods.size():
 				var mi := _multi(lods[l][v], list, ranges[l], l < 2); tree_nodes.append([mi, l])
+				if l == 1: var c := mi.position + mi.get_aabb().get_center(); for t: Transform3D in list: fit = maxf(fit, c.distance_to(t.origin + Vector3(0, tree_h[v] * .5, 0)))
+				wide = maxf(wide if tree_nodes.size() > 3 else 0.0, fit + 2.0)
 				if l < 2: continue
 				var bk := Vector3i(key.x >> 2, v, key.y >> 2)
 				if not blocks.has(bk): blocks[bk] = [[], []]
@@ -206,7 +215,8 @@ func _trees() -> void:
 		var far := _multi(lods[2][bk.y], blocks[bk][1], [ranges[2][0] + 200.0, 0.0], false); var o := far.position + far.get_aabb().get_center(); var room := 0.0
 		for mi in blocks[bk][0]: room = maxf(room, o.distance_to(mi.position + mi.get_aabb().get_center())); mi.visibility_parent = mi.get_path_to(far)
 		tree_nodes.append([far, 3, room + 1.0])
-	if Game.testing: print("trees ", total, " in ", cells.size(), " cells")
+	tree_reach(75.0, 210.0)
+	if Game.testing: print("a cell reaches ", wide); print("trees ", total, " in ", cells.size(), " cells")
 
 func _multi(mesh: Mesh, list: Array, rg: Array, shadows: bool, mat: Material = null) -> MultiMeshInstance3D:
 	# keep every cell near the origin of its own node, so its distance is measured from its middle

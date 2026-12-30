@@ -23,6 +23,9 @@ float veil(vec3 p, vec2 px) {
 	float d = distance(p, a + ab * k); float f = min(smoothstep(.75, 1.5, d), smoothstep(1.3, 2.6, distance(p, a)));
 	return step(fract(52.9829 * fract(dot(floor(px), vec2(.06711, .00584)))), f * 1.001);      // an even pattern: loose dots look like dirt
 }
+// one tree hands over to its coarser self dot by dot, by its own distance: x how much of it is there, y how much of it has gone again
+vec2 handover(vec3 o, vec4 band) { float d = distance(o, g_cam); return vec2(smoothstep(band.x, band.y, d), smoothstep(band.z, band.w, d)); }
+bool gone(vec2 h, vec2 px) { float n = fract(52.9829 * fract(dot(floor(px), vec2(.00584, .06711)))); return n >= h.x * 1.001 || n < h.y; }
 float noise2(vec2 p) {
 	vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y);

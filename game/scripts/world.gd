@@ -190,6 +190,8 @@ var mood := {}
 var shade := 0.0                # how much roof or forest is over the camera: the eye opens up slowly
 var shade_n := 0
 var shade_to := 0.0
+var wood := 0.0                 # the part of it that is treetops: some sun comes through those
+var wood_to := 0.0
 
 func set_mood(m: Dictionary) -> void:
 	mood = m
@@ -206,7 +208,7 @@ func set_mood(m: Dictionary) -> void:
 	env.volumetric_fog_albedo = Color(.9, .92, .95)
 	# shade is lit by the open sky and a little by the ground, straight from the mood, so it never lags behind or differs between computers
 	var hz: Color = m.horizon; var zn: Color = m.zenith; var am := hz.lerp(zn, .4); var gy := am.get_luminance(); am = am.lerp(Color(gy, gy, gy), .45).lerp(Color(m.color) * gy, .25)
-	env.ambient_light_color = am; env.ambient_light_sky_contribution = .3; env.ambient_light_energy = m.amb * 1.75; env.tonemap_exposure = m.exp * (1.0 + shade * .75); env.adjustment_saturation = m.sat
+	env.ambient_light_color = am; env.ambient_light_sky_contribution = .3; env.ambient_light_energy = m.amb * 1.75; env.tonemap_exposure = m.exp * (1.0 + shade * .75 + wood * .22); env.adjustment_saturation = m.sat
 
 static func _lin(c: Color) -> Vector3: var l := c.srgb_to_linear(); return Vector3(l.r, l.g, l.b)
 
@@ -225,11 +227,13 @@ func _process(dt: float) -> void:
 		if flora: flora.follow(at)
 		if shade_n % 6 == 0:
 			var o := cam.global_position; var t := smoothstep(.15, .8, flora.canopy(o.x, o.z)) if flora and o.y < height(o.x, o.z) + 14.0 else 0.0
+			wood_to = t
 			if t < .7 and is_inside_tree():
 				var q := PhysicsRayQueryParameters3D.create(o, o + Vector3(0, 26, 0), 3); if get_world_3d().direct_space_state.intersect_ray(q): t = .7
 			shade_to = t
 		shade_n += 1; shade = move_toward(shade, shade_to, dt * .55)
-		if not mood.is_empty(): env.tonemap_exposure = mood.exp * (1.0 + shade * .75)
+		if wood != wood_to: wood = move_toward(wood, wood_to, dt * .55); sun.shadow_opacity = 1.0 - .20 * wood
+		if not mood.is_empty(): env.tonemap_exposure = mood.exp * (1.0 + shade * .75 + wood * .22)
 	sky_mat.set_shader_parameter("t", clock)
 	sky_mat.set_shader_parameter("drift", Vector2(.86, .5) * clock * .012)
 

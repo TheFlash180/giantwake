@@ -95,6 +95,16 @@ func _notification(w: int) -> void:
 func title() -> void:
 	phase = "title"; pl.frozen = true; hud.hidden = true; cam.held = _title_cam; Sound.tune("menu", 2.0); hud.black.modulate.a = 1.0; hud.fade(0.0, 2.5); menu.open("title"); weather.mist(not Game.started()); Updates.welcome()
 
+## the speed test, from the title only: nothing of a journey is touched
+var bench: Bench
+var benched := []
+var bench_text := ""
+func speed_test() -> void:
+	if bench or phase != "title": return
+	bench = Bench.new(self); if Game.testing: bench.hurry = .03
+	add_child(bench); menu._build(); var ok: bool = await bench.run(); benched = bench.short if ok else []; bench_text = bench.out; bench.queue_free(); bench = null
+	if menu.page == "bench": menu._build()
+
 func _title_cam(c: Camera3D, _dt: float) -> void:
 	var g: Giant = giants.get("marrow"); var o := g.pos if g else ground(0, 500); var a := 2.3 + clock * .012; var r := 150.0; var p := o + Vector3(sin(a) * r, 0, cos(a) * r); p.y = maxf(Game.world.height(p.x, p.z) + 5.0, o.y + 16.0)
 	c.fov = 46; c.look_at_from_position(p, o + Vector3(0, 14, 0) + Vector3(cos(a), 0, -sin(a)) * -48.0)

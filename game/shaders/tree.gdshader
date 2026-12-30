@@ -6,6 +6,8 @@ uniform sampler2D card_n : filter_linear_mipmap, repeat_disable;
 uniform float height = 18.0;
 uniform float flat_card = 0.0;
 uniform float baking = 0.0;
+uniform vec4 band = vec4(-2.0, -1.0, 1e7, 2e7);
+varying flat vec2 there;
 varying float shade;
 varying vec3 tint;
 varying float up;
@@ -20,11 +22,13 @@ void vertex() {
 	wp = VERTEX; shade = COLOR.r; up = NORMAL.y;
 	float r = hash12(o.xz * 1.7), g = green_at(o.xz);
 	vec3 dead = mix(vec3(1.35, .95, .72), vec3(1.05, .92, .80), r), live = mix(vec3(.62, .82, .50), vec3(.95, 1.0, .62), r);
+	there = handover(o + vec3(0.0, height * .5, 0.0), band); if (there.x <= 0.0 || there.y >= 1.0) VERTEX = o;
 	tint = mix(dead, live, g) * mix(.75, 1.1, hash12(o.xz * 5.1));
 }
 void fragment() {
+	if (IN_SHADOW_PASS ? there.x < .5 || there.y >= .5 : gone(there, FRAGCOORD.xy)) discard;
 	vec4 a = texture(card_a, UV);
-	ALBEDO = a.rgb * tint * mix(.5, 1.0, shade);
+	ALBEDO = a.rgb * tint * mix(.66, 1.0, shade);
 	if (baking > .5) ALBEDO = a.rgb * mix(.35, 1.0, shade);
 	// needles are thin: without this they fade away with distance
 	float lod = textureQueryLod(card_a, UV).x;
@@ -35,7 +39,7 @@ void fragment() {
 	float sn = smoothstep(.2, .75, g_snow) * smoothstep(105.0, 165.0, wp.y + hash12(floor(wp.xz * .1)) * 25.0) * smoothstep(-.1, .5, up) * smoothstep(.3, .6, fbm2(UV * 23.0) + .25 * shade);
 	ALBEDO = mix(ALBEDO, vec3(.60, .66, .74), sn * .8);
 	ROUGHNESS = .82; SPECULAR = .2;
-	AO = mix(.55, 1.0, shade); AO_LIGHT_AFFECT = .35;
+	AO = mix(.68, 1.0, shade); AO_LIGHT_AFFECT = .3;
 	BACKLIGHT = ALBEDO * .55 * shade * smoothstep(420.0, 90.0, distance(wp, g_cam));      // far woods stand dark against the light
 	{ vec4 q9 = baking > .5 ? vec4(0.0) : air(wp); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; BACKLIGHT *= 1.0 - q9.a; if (baking < .5) EMISSION = q9.rgb * q9.a; }
 }

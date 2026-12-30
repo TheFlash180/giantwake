@@ -25,6 +25,14 @@ func _do(k: String, v: String) -> void:
 			m.burr.look_at_p = m.burr.to_global(Vector3(0, .5, -6)); if o[2] != 9.0: m.burr.mood = o[2]
 			await _t(.35)
 		"wait": await _t(float(v))
+		"bench":      # a view of the speed test: bench:giant,.5,2   or the whole of it, hurried, and its report: bench:all
+			if v == "all":
+				get_viewport().disable_3d = false; m.menu.open("bench"); m.speed_test(); m.bench.hurry = .4
+				while m.bench: await get_tree().process_frame
+				print(m.bench_text); get_viewport().disable_3d = true
+			else:
+				var o := v.split(","); var b := Bench.new(m); b._find_trees(); m.gfx.level = int(o[2]); m.gfx.apply(); m.weather.take({"mood": World.MOODS.fair, "rain": 0.0, "snow": 0.0}); m.weather.force_k = 1.0; m.weather.fast = true
+				m.cam.held = func(_c, _d): b._view(o[0], float(o[1])); m.menu.close(); m.hud.black.modulate.a = 0.0; await _t(2.5)
 		"update":      # a new version as the player meets it: update:<found|loading|ready|stuck>, then toast: or page:update
 			var u := Updates; u.new_ = {"version": "1.3.0", "size": 259306207, "notes": ["Driving with a controller", "On the giants", "Burr has a face", "The mountains", "Gliding"]}
 			u.state = {"found": u.FOUND, "loading": u.LOADING, "ready": u.READY, "stuck": u.STUCK}[v]; u.plan = "" if v == "found" else "close"; u.got = 111000000; u.last_fail = "No connection."; u.http = HTTPRequest.new(); u.set_process(false); u.gone = true; u.turned.emit()

@@ -76,27 +76,45 @@ func _make_terrain() -> void:
 	m.set_shader_parameter("tex_n", load("res://assets/tex/ground_n.webp"))
 	# rings of ever larger squares about the eye, each ring in twelve pieces, so what is behind the eye (or out of a shadow map) isn't drawn.
 	# The shader puts the corners in their place; the pieces themselves only go along so that the engine knows where they are
-	eye = Node3D.new(); eye.name = "Eye"; eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(eye); var cuts := [-96, -46, 0, 46, 96]; var known := {}
-	_make_spans(); rings = [[], [], [], []]
+	eye = Node3D.new(); eye.name = "Eye"; eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(eye); _make_spans(); ground_detail(96)
+
+var fine := 0
+var nets := {}                 # how fine -> its sixteen pieces, the same for every ring
+## how many squares lie between the eye and the edge of each ring: 96, 144 or 192. Twice as many draw a mountain two kilometres away with triangles half the size
+func ground_detail(k: int) -> void:
+	if k == fine: return
+	fine = k; for c in eye.get_children(): eye.remove_child(c); c.free()
+	var cuts := [-k, 2 - k / 2, 0, k / 2 - 2, k]; if not nets.has(k): nets[k] = _net(cuts)
+	rings = [[], [], [], []]; ring_at.fill(Vector2.INF); var m: ShaderMaterial = mats[0]; m.set_shader_parameter("net", float(k)); var reach := [420.0, 520.0, 700.0][k / 48 - 2] as float
 	for level in 7:
 		var cell := pow(2.0, level)
+		if level == 6 and k > 150: break      # six rings of this size already reach further than the mountains
 		for pz in 4: for px in 4:
 			if level > 0 and px in [1, 2] and pz in [1, 2]: continue
-			var x0: int = cuts[px]; var z0: int = cuts[pz]; var w: int = cuts[px + 1] - x0 + 1; var h: int = cuts[pz + 1] - z0 + 1; var key := Vector2i(w, h); var vs := PackedVector3Array(); vs.resize(w * h); var i := 0
-			for z in h: for x in w: vs[i] = Vector3(x + x0, level, z + z0); i += 1
-			if not known.has(key):      # every piece begins at an even corner, so one list will do for all of the same size
-				var ids := PackedInt32Array()
-				for z in h - 1: for x in w - 1:
-					i = z * w + x
-					if (x + z) % 2 == 0: ids.append_array([i, i + 1, i + w + 1, i, i + w + 1, i + w])
-					else: ids.append_array([i, i + 1, i + w, i + 1, i + w + 1, i + w])
-				known[key] = ids
-			var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_INDEX] = known[key]
-			var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = m
+			var x0: int = cuts[px]; var z0: int = cuts[pz]; var w: int = cuts[px + 1] - x0 + 1; var h: int = cuts[pz + 1] - z0 + 1
+			var mi := MeshInstance3D.new(); mi.mesh = nets[k][pz * 4 + px]; mi.material_override = m; mi.set_instance_shader_parameter("cell", cell)
 			mi.custom_aabb = AABB(Vector3(x0 - 3, 0, z0 - 3) * cell + Vector3.UP * low, Vector3((w + 5) * cell, high - low, (h + 5) * cell))
 			mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-			if level > 2: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if cell * (k / 2.0) > reach: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			eye.add_child(mi); if level < 4: rings[level].append([mi, mi.custom_aabb])
+
+func _net(cuts: Array) -> Array:
+	var out := []; var known := {}
+	for pz in 4: for px in 4:
+		var x0: int = cuts[px]; var z0: int = cuts[pz]; var w: int = cuts[px + 1] - x0 + 1; var h: int = cuts[pz + 1] - z0 + 1; var key := Vector2i(w, h); var vs := PackedVector3Array(); vs.resize(w * h); var i := 0
+		for z in h: for x in w: vs[i] = Vector3(x + x0, 0, z + z0); i += 1
+		if not known.has(key):      # every piece begins at an even corner, so one list will do for all of the same size
+			var ids := PackedInt32Array(); ids.resize((w - 1) * (h - 1) * 6); var o := 0
+			for z in h - 1: for x in w - 1:
+				i = z * w + x; ids[o] = i; ids[o + 1] = i + 1
+				if (x + z) % 2 == 0: ids[o + 2] = i + w + 1; ids[o + 3] = i; ids[o + 4] = i + w + 1; ids[o + 5] = i + w
+				else: ids[o + 2] = i + w; ids[o + 3] = i + 1; ids[o + 4] = i + w + 1; ids[o + 5] = i + w
+				o += 6
+			known[key] = ids
+		var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_INDEX] = known[key]
+		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); out.append(mesh)
+	return out
+
 ## how low and how high the ground is in squares of 64 metres: boxes that fit the ground closely can be left out when the eye looks up or down
 var lows: PackedFloat32Array = []
 var highs: PackedFloat32Array = []
@@ -204,7 +222,7 @@ func set_mood(m: Dictionary) -> void:
 	env.fog_density = m.fog * .05; env.fog_light_color = m.fogc      # the rest is air() in the shaders
 	var thick := smoothstep(.003, .010, m.fog); var hzn := Color(m.horizon); var blue := hzn.lerp(m.zenith, .62).lerp(Color(.36, .50, .70) * hzn.get_luminance() * 1.5, .5); for k in [["g_air_low", hzn.lerp(blue, .45 * (1.0 - thick)) * lerpf(.80, .92, thick)], ["g_air_blue", blue.lerp(hzn, thick) * lerpf(.62, .88, thick)], ["g_air_sun", Color(m.glow)]]: RenderingServer.global_shader_parameter_set(k[0], _lin(k[1]) * float(m.bright))
 	RenderingServer.global_shader_parameter_set("g_air_k", m.fog * AIR); RenderingServer.global_shader_parameter_set("g_sun", to_sun); env.fog_sun_scatter = .0
-	env.volumetric_fog_density = m.vol * .2      # it lies over everything behind it, so a little is a lot: at .7 the mountains were grey paper
+	env.volumetric_fog_density = m.vol * lerpf(.05, .2, smoothstep(.0012, .004, m.vol))      # it lies over everything behind it, so a little is a lot: on a clear day the far mountains were grey paper, and only on High and Ultra
 	env.volumetric_fog_albedo = Color(.9, .92, .95)
 	# shade is lit by the open sky and a little by the ground, straight from the mood, so it never lags behind or differs between computers
 	var hz: Color = m.horizon; var zn: Color = m.zenith; var am := hz.lerp(zn, .4); var gy := am.get_luminance(); am = am.lerp(Color(gy, gy, gy), .45).lerp(Color(m.color) * gy, .25)

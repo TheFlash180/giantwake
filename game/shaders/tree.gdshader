@@ -26,7 +26,8 @@ void vertex() {
 	float r = hash12(o.xz * 1.7), g = green_at(o.xz);
 	vec3 dead = mix(vec3(1.35, .95, .72), vec3(1.05, .92, .80), r), live = mix(vec3(.62, .82, .50), vec3(.95, 1.0, .62), r);
 	there = handover(o + vec3(0.0, height * .5, 0.0), band); if (there.x <= 0.0 || there.y >= 1.0) VERTEX = o;
-	tint = mix(dead, live, g) * mix(.75, 1.1, hash12(o.xz * 5.1));
+	// a card has no shade between its branches, and stands in no other tree's: without this a far wood is paler than a near one
+	tint = mix(1.0, .74, flat_card * (1.0 - baking)) * mix(dead, live, g) * mix(.75, 1.1, hash12(o.xz * 5.1));
 	float away = smoothstep(200.0, 420.0, distance(o, g_cam)); lit = vec3(1.0);
 	if (away > 0.0 && baking < .5) lit = mix(lit, far_light(height_map, o.xz, o.y + height * .5, far_shade, TIME), away);
 }

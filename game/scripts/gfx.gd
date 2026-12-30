@@ -7,8 +7,8 @@ const NAMES := ["Low", "Medium", "High", "Ultra"]
 const P := [
 	{dots = .93, shadow = 1024, dist = 130.0, splits = 2, soft = 0, ssao = false, vol = false, grass = .30, near = 38.0, far = 130.0, parts = .4, lod = 3.0, aniso = 1, stones = [.35, .6], body = .35, props = 80.0},
 	{dots = 1.23, shadow = 2048, dist = 220.0, splits = 3, soft = 1, ssao = true, vol = false, grass = .55, near = 55.0, far = 170.0, parts = .7, lod = 2.0, aniso = 2, stones = [.6, .8], body = .7, props = 110.0},
-	{dots = 3.7, shadow = 4096, dist = 340.0, splits = 4, soft = 2, ssao = true, vol = true, grass = .85, near = 75.0, far = 210.0, parts = 1.0, lod = 1.0, aniso = 3, stones = [1.0, 1.0], body = 1.5, props = 150.0},
-	{dots = 8.3, shadow = 8192, dist = 460.0, splits = 4, soft = 3, ssao = true, vol = true, grass = 1.0, near = 110.0, far = 300.0, parts = 1.0, lod = .7, aniso = 4, stones = [1.6, 1.2], body = 2.6, props = 240.0},
+	{dots = 3.7, shadow = 4096, dist = 360.0, splits = 4, soft = 2, ssao = true, vol = true, grass = .85, near = 95.0, far = 290.0, parts = 1.0, lod = 1.0, aniso = 3, stones = [1.0, 1.0], body = 1.5, props = 150.0},
+	{dots = 8.3, shadow = 8192, dist = 560.0, splits = 4, soft = 3, ssao = true, vol = true, grass = 1.0, near = 160.0, far = 520.0, parts = 1.0, lod = .7, aniso = 4, stones = [1.6, 1.2], body = 2.6, props = 240.0},
 ]
 var main: Node
 var level := 2                 # the preset in use
@@ -57,6 +57,7 @@ func apply() -> void:
 	else: w.sun.light_angular_distance = .5
 	env.ssao_enabled = p.ssao; RenderingServer.environment_set_ssao_quality([RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH][level], level < 3, .5, 2, 50, 300)
 	env.volumetric_fog_enabled = p.vol; w.mats[0].set_shader_parameter("far_shade", [0, 3, 5, 7][level])
+	w.ground_detail([96, 96, 144, 192][level])
 	if w.flora: for l in w.flora.tree_mats: for m in l: m.set_shader_parameter("far_shade", [2, 4, 5, 7][level])
 	vp.mesh_lod_threshold = p.lod; vp.anisotropic_filtering_level = p.aniso as Viewport.AnisotropicFiltering
 	if w.flora: w.flora.grass_amount(p.grass); w.flora.tree_reach(p.near, p.far); w.flora.stone_detail(p.stones[0], p.stones[1])

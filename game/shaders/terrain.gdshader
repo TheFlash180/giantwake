@@ -6,15 +6,16 @@ uniform sampler2D height_map : filter_linear, repeat_disable;
 uniform sampler2D control_map : filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray tex_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray tex_n : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float net = 96.0;         // squares from the eye to the edge of a ring
+instance uniform float cell = 1.0; // and how large they are in this one
 varying vec3 wp;
 float ht(vec2 p) { return textureLod(height_map, map_mir(p), 0.0).r; }
 void vertex() {
-	float cell = exp2(VERTEX.y);
 	vec2 g = VERTEX.xz;
 	vec2 c = floor(g_cam.xz / (cell * 2.0) + .5) * cell * 2.0;
 	vec2 p = c + g * cell;
 	vec2 d = abs(p - g_cam.xz) / cell;
-	float m = clamp((max(d.x, d.y) - 68.0) / 22.0, 0.0, 1.0);
+	float m = clamp((max(d.x, d.y) - net * .7) / (net * .235), 0.0, 1.0);
 	p -= mod(g, 2.0) * cell * m;
 	wp = vec3(p.x, ht(p), p.y);
 	VERTEX = (VIEW_MATRIX * vec4(wp, 1.0)).xyz;
@@ -73,6 +74,11 @@ void fragment() {
 		t.c = mix(t.c, f.c, .3 + far * .45);
 		float strata = noise2(vec2(wp.y * .21 + mac2 * 6.0, 3.0));
 		t.c = mix(vec3(dot(t.c, vec3(.33))), t.c, .42) * mix(.72, 1.2, strata) * vec3(.88, .9, .92);
+		// from far away a cliff is more than folds: ledges and broken faces, larger than any stone in the picture
+		if (far > .0) {
+			float al = mix(wp.x, wp.z, sx), lg = noise2(vec2(al * .021 + 5.0, wp.y * .085 + mac2 * 5.0)), br = noise2(vec2(al * .055, wp.y * .034 + 17.0)), sm = noise2(vec2(al * .16, wp.y * .21));
+			t.c *= mix(1.0, .55 + .5 * lg + .28 * br + .22 * sm, far); N = normalize(N + vec3(br - .5, (lg - .5) * 1.5 + (sm - .5) * .5, br - .5) * .62 * far * cliff);
+		}
 		over(s, t, cliff);
 	}
 	float sn = snow_line(wp, up);

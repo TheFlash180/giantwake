@@ -16,7 +16,7 @@ func _init(m: Node) -> void: main = m; name = "Rest"
 ## five giants 30, the Round 5, sparks 35, waystones 15, runs with a medal 10, climbs with a medal 5
 static func percent(main_: Node) -> int:
 	var S: Dictionary = Game.S; var r: Runs = main_.runs; var n: float = S.awake.size() * 6.0 + (5.0 if S.ended else 0.0) + 35.0 * minf(1.0, S.sparks.size() / 80.0) + minf(S.stones.size(), 15)
-	for i in Story.RUNS.size(): var t: float = S.times.get("run%d" % i, 0.0); n += 1.0 if t > 0.0 and r.medal(i, t) > 0 else 0.0
+	for i in Story.RUNS.size(): n += 1.0 if r.held(i) > 0 else 0.0
 	for id in Game.ORDER: n += 1.0 if r.climb_medal(id) > 0 else 0.0
 	return int(floorf(n + .001))
 static func whole(main_: Node) -> bool: return percent(main_) >= 100

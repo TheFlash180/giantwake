@@ -103,7 +103,7 @@ func _without(part: String) -> Callable:
 		"Trees": if w.flora: for t in w.flora.tree_nodes: hide_.append(t[0])
 		"Stones and rocks": if w.flora: for t in w.flora.stone_nodes: hide_.append(t[0])
 		"Giants": hide_ = main.giants.values()
-		"Ground": for r in w.rings: hide_.append(r[0])
+		"Ground": hide_.append(w.eye)
 		"Water": hide_ = [w.water]
 		"Shadows of the sun": w.sun.shadow_enabled = false; return func(): w.sun.shadow_enabled = true
 		"Fog in the air": var v: bool = w.env.volumetric_fog_enabled; w.env.volumetric_fog_enabled = false; return func(): w.env.volumetric_fog_enabled = v

@@ -1,3 +1,15 @@
+**Giantwake 1.5.0**
+
+New in 1.5.0:
+
+- **A new last road:** long, smooth hills over the giants, more jumps, three swings from hooks and only two slow turns. The wild spirals are gone.
+- **Marks on the map:** put up to five marks anywhere (X on a controller, F or a right click). Each stands in the valley as a pink beam, with its distance, so you can follow it.
+- **Sharper mountains and a longer view:** on High and Ultra the far ridges have finer shapes, real trees and shadows reach much further, and the grey haze over clear days is gone. Far woods no longer turn white at sunset.
+- **Springboards explain themselves:** near one, the game tells you to kick the glowing pin, and the pin pulses.
+- **Dry river** now runs down the real river bed instead of through a mountain. It is a new route, so your ghost starts again there. A medal you already have stays.
+- **Smoother updates:** checking and saving a new version no longer holds up the picture.
+- **Fixed:** going back from Options after a speed test could leave only a giant walking and no menu.
+
 **Giantwake 1.4.0**
 
 New in 1.4.0:

@@ -21,6 +21,9 @@ func run() -> void:
 			check(ok, "waystone %d %s" % [i + 1, s.at])
 		return
 	for i in range(int(Game.opt("from", "0")), mini(int(Game.opt("to", "10")), 10)):
-		var r: Dictionary = m.runs.list[i]; m.runs.begin(i); await secs(3.3); var lost := false; var t0: float = m.runs.t
+		var r: Dictionary = m.runs.list[i]
+		if m.runs.WAS.has(i):      # a gold from the old route stays gold, and gives way to a ride of the new one that is as good
+			Game.S.times["run%d" % i] = m.runs.WAS[i]; Game.S.ghosts["run%d" % i] = [r.pts[0].x + 90.0, 0.0, r.pts[0].z, 0.0, 0.0, 0.0, 0.0, 0.0]; check(m.runs.held(i) == 3 and m.runs.medal(i, m.runs.WAS[i]) < 3, "%s: the gold from the old route stays" % r.name)
+		m.runs.begin(i); await secs(3.3); var lost := false; var t0: float = m.runs.t
 		while m.runs.on >= 0 and not lost: await tick(); lost = (await to_point(r.pts[mini(m.runs.next, r.pts.size() - 1)] + r.dirs[mini(m.runs.next, r.pts.size() - 1)] * 1.5 + Vector3.UP, 2.0, 25.0)) < 0.0
 		var tm: float = Game.S.times.get("run%d" % i, 0.0); var pr: Array = m.runs.par(i); check(not lost and tm > 0.0, "%s: %.0f m in %.1f s (gold %.1f, silver %.1f, bronze %.1f)%s" % [r.name, r.len, tm, pr[0], pr[1], pr[2], "" if not lost else "  stuck before hoop %d" % m.runs.next]); m.runs.stop(false)

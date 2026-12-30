@@ -20,3 +20,8 @@ Then **the Round**: all five walk together, and the last run goes over all of th
 Beside the main road: lost sparks (upgrades), runs against the clock, old waystones with the story, paints.
 
 Rules: our own names, shapes, story and music. Costs nothing to make or play. Every screen works with a controller alone and with keyboard and mouse.
+
+## Ideas for later (the owner's; nothing of this is started)
+- **A second world**, where Burr has something else to do than climb and wake.
+- **A third world in space**, reached by a space mission.
+Each needs its own thing to do, not the same giants in other colours. They come after the gates in `QUALITY.md`.

@@ -42,7 +42,11 @@ func starts() -> Array: return list.map(func(r): return r.pts[0])
 ## Medals: ROBOT is what tests/runs.gd needs for each run, rolling clean but without tricks (the same in every try). Gold is just behind it, silver a quarter slower,
 ## bronze 1.7 times as long: a first ride with a tumble or two
 const ROBOT := [32.6, 25.2, 50.8, 33.3, 44.5, 57.4, 31.2, 62.9, 40.6, 56.3]
-func par(i: int) -> Array: var r: float = ROBOT[i]; return [ceilf(r * 1.03), ceilf(r * 1.25), ceilf(r * 1.7)]
+const WAS := {1: 34.5}          # a run that got another route in 1.5.0. A time ridden on the old one is judged as it was then, or a gold (and the paint it brought) would be lost
+func _pars(r: float) -> Array: return [ceilf(r * 1.03), ceilf(r * 1.25), ceilf(r * 1.7)]
+func par(i: int) -> Array: return _pars(ROBOT[i])
+func held_par(i: int) -> Array: return _pars(WAS[i]) if WAS.has(i) and _moved(i) else par(i)      # for the best time that is kept
+func held(i: int) -> int: var tm: float = Game.S.times.get("run%d" % i, 0.0); return _rank(held_par(i), tm) if tm > 0.0 else 0
 func medal(i: int, tm: float) -> int: return _rank(par(i), tm)
 func medal_name(i: int, tm: float) -> String: return ["finished", "bronze", "silver", "gold"][medal(i, tm)]
 ## the climb up a giant that is awake: gold, silver, bronze, in seconds.
@@ -52,7 +56,7 @@ const CLIMBS := {"marrow": [15, 28, 75], "thresher": [18, 32, 85], "heron": [24,
 func climb_medal(id: String) -> int: var tm: float = Game.S.times.get("climb_" + id, 0.0); return _rank(CLIMBS[id], tm) if tm > 0.0 else 0
 func _rank(p: Array, tm: float) -> int: return 3 if tm <= p[0] else (2 if tm <= p[1] else (1 if tm <= p[2] else 0))
 func golds() -> int:
-	var n := 0; for i in list.size(): var tm: float = Game.S.times.get("run%d" % i, 0.0); if tm > 0.0 and medal(i, tm) == 3: n += 1
+	var n := 0; for i in list.size(): if held(i) == 3: n += 1
 	return n
 
 ## a ghost from before this run was laid somewhere else (Dry river, 1.5.0) would ride through the rocks
@@ -63,7 +67,7 @@ func begin(i: int) -> void:
 	for k in range(1, r.pts.size()): var g := Props.glow(Color(1.0, .62, .2), .25); var h := _hoop(i, k, g); h.set_meta("glow", g); hoops.append(h)
 	ghost = PackedFloat32Array(Game.S.ghosts.get("run%d" % i, [])); if _moved(i): ghost.clear()
 	ghost_node.visible = ghost.size() > 7; if ghost_node.visible: ghost_node.position = Vector3(ghost[0], ghost[1], ghost[2]); ghost_node.reset_physics_interpolation()
-	Sound.tune("chase", 1.0); start_nodes[i].get_meta("glow").set_shader_parameter("power", 1.6); main.hud.note(r.name, "Best " + Ui.clock(Game.S.times.get("run%d" % i, 0.0)) if Game.S.times.has("run%d" % i) else "Gold " + Ui.clock(par(i)[0])); _light()
+	Sound.tune("chase", 1.0); start_nodes[i].get_meta("glow").set_shader_parameter("power", 1.6); main.hud.note(r.name, "Best " + Ui.clock(Game.S.times.get("run%d" % i, 0.0)) if Game.S.times.has("run%d" % i) and not _moved(i) else "Gold " + Ui.clock(par(i)[0])); _light()
 
 func _light() -> void: for k in hoops.size(): hoops[k].get_meta("glow").set_shader_parameter("power", 2.2 if k == next - 1 else (.5 if k == next else .12)); hoops[k].visible = k >= next - 1
 
@@ -105,8 +109,8 @@ func _physics_process(dt: float) -> void:
 func _finish() -> void:
 	var i := on; var k := "run%d" % i; var tm := snappedf(t, .01); var old: float = Game.S.times.get(k, 0.0); var m := medal(i, tm); Sound.play("medal"); var g0 := golds()
 	var best := old == 0.0 or tm < old
-	if best: Game.S.times[k] = tm
-	if best or _moved(on): Game.S.ghosts[k] = Array(rec); Game.ghost_text = ""; Game.dirty = true; Game.changed.emit("medal"); Game.save_game()
+	if _moved(i): best = m >= held(i); old = 0.0      # the first ride of a new route as good as the old one takes its place
+	if best: Game.S.times[k] = tm; Game.S.ghosts[k] = Array(rec); Game.ghost_text = ""; Game.dirty = true; Game.changed.emit("medal"); Game.save_game()
 	var p := par(i); var need := "" if m == 3 else "   %s at %s" % [["Bronze", "Silver", "Gold"][m], Ui.clock(p[2 - m])]
 	stop(false); main.hud.title(Ui.clock(tm), ("Gold" if m == 3 else ["Finished", "Bronze", "Silver"][m]) + need, 3.5); main.hud.split_l.text = "New best" if best and old > 0.0 else ""; get_tree().create_timer(4.0).timeout.connect(func(): main.hud.split_l.text = ""); if golds() > g0: main.check_paints()
 

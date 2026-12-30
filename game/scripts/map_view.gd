@@ -110,10 +110,10 @@ func _tell(i: int) -> void:
 		"stone": sub = "“" + str(Story.STONES[q.stone][1 + 1]).replace("\n", " ") + "”"; act = "Go there"
 		"round": sub = "All five giants walk together. The last ride goes over all of them."; act = "Ride it"
 		"run":
-			sub = "A ride against the clock"; var k := "run%d" % q.run; var par: Array = main.runs.par(q.run)
+			sub = "A ride against the clock"; var k := "run%d" % q.run; var par: Array = main.runs.held_par(q.run)
 			if S.times.has(k): var t: float = S.times[k]; lines.append(["Your best", Ui.clock(t)]); lines.append(["Medal", "Gold" if t <= par[0] else "Silver" if t <= par[1] else "Bronze" if t <= par[2] else "None yet"])
 			else: lines.append(["", "Not ridden yet"])
-			lines.append(["Gold", Ui.clock(par[0])])
+			lines.append(["Gold", Ui.clock(main.runs.par(q.run)[0])])
 	var w := words.get_parent_control().size.x if words.get_parent_control() else 400.0
 	words.add_child(Ui.label(q.name, 40, Ui.PALE, 1)); var sl := Ui.label(sub, 24, Color(Ui.PALE, .82)); sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; sl.custom_minimum_size.x = minf(w, size.x * .3); words.add_child(sl); words.add_child(Ui.gap(10))
 	if q.kind != "burr": lines.append(["From here", "%d m" % (int(_flat(q.at).distance_to(_flat(Game.player.global_position)) / 10.0) * 10)])
@@ -281,7 +281,7 @@ func _stone(c: Vector2, r: float) -> PackedVector2Array:
 	o.append(c + Vector2(r * .72, r)); return o
 func _medal(i: int) -> Color:
 	var k := "run%d" % i; if not Game.S.times.has(k): return Color(.62, .86, 1.0)
-	var t: float = Game.S.times[k]; var p: Array = main.runs.par(i); return Color(1.0, .80, .30) if t <= p[0] else Color(.86, .89, .93) if t <= p[1] else Color(.86, .56, .34) if t <= p[2] else Color(.62, .86, 1.0)
+	var t: float = Game.S.times[k]; var p: Array = main.runs.held_par(i); return Color(1.0, .80, .30) if t <= p[0] else Color(.86, .89, .93) if t <= p[1] else Color(.86, .56, .34) if t <= p[2] else Color(.62, .86, 1.0)
 
 ## a giant from above, with every leg where it stands. Drawn a little too large while the map is far off, or it would be a speck
 func _giant(q: Dictionary, c: Vector2, on: bool) -> void:

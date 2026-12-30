@@ -40,7 +40,7 @@ const STONES := [
 ]
 const INTRO_BURR := "You were made to wake them."
 const INTRO := ["Five giants used to walk this valley, and the weather walked with them.", "Then somebody asked them to be quiet."]
-const ENDING := ["The plaster cracked in every house in the valley.", "Nobody minded.", "", "Odile Marsh, last keeper, 1st oiler, fastest wheel on the long road", "", "GIANTWAKE", "", "Made by TheFlash180, with Claude", "", "Trees, stones and textures: Poly Haven, given to everyone (CC0)", "Letters: Marcellus and Barlow Condensed (SIL Open Font License)", "Engine: Godot (MIT)", "", "Thank you for waking them."]
+const ENDING := ["The plaster cracked in every house in the valley.", "Nobody minded.", "", "Odile Marsh, last keeper, 1st oiler, fastest wheel on the long road", "", "GIANTWAKE", "", "Made by TheFlash180, with Claude", "", "Trees, stones and textures: Poly Haven, given to everyone (CC0)", "Instruments in the music: FluidR3 by Frank Wen (MIT)", "Letters: Marcellus and Barlow Condensed (SIL Open Font License)", "Engine: Godot (MIT)", "", "Thank you for waking them."]
 const RUNS := [
 	["Shore road", [[-40, 700], [60, 660], [210, 640], [360, 560], [440, 430], [480, 260]]],
 	["Dry river", [[60, -900], [110, -780], [40, -640], [70, -520], [30, -420], [-20, -330]]],

@@ -34,7 +34,7 @@ func _ready() -> void:
 	cam = Camera3D.new(); cam.far = 7000; cam.near = .08; cam.fov = fov; add_child(cam); cam.current = true
 	p.landed.connect(func(s): if s > 9.0: shake = maxf(shake, clampf((s - 9.0) / 60.0, 0, .3)))
 	p.kicked.connect(func(): kick = 1.0)
-	snap()
+	var sh := SphereShape3D.new(); sh.radius = .22; q2.shape = sh; q2.collision_mask = 1; q2.exclude = [p.get_rid()]; snap()
 
 func eye() -> Vector3: return cam.global_position
 
@@ -47,7 +47,7 @@ func _view() -> void: view = frame * Basis(Vector3.UP, yaw) * Basis(Vector3.RIGH
 
 func _process(dt: float) -> void:
 	clock += dt
-	if held.is_valid(): Game.main.burr.visible = true; held.call(cam, dt); return
+	if held.is_valid(): ctl.take_mouse(); Game.main.burr.visible = true; held.call(cam, dt); return
 	var m := ctl.take_mouse() * .0022 * sens; var l := ctl.look(); l = l * l.length()
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: m = Vector2.ZERO
 	var iy := -1.0 if invert else 1.0
@@ -82,7 +82,7 @@ func _process(dt: float) -> void:
 	dist = lerpf(dist, dwant, 1.0 - exp(-3.0 * dt))
 	var back := view.z; var side := view.x * .35
 	var ss := p.get_world_3d().direct_space_state
-	var q2 := PhysicsShapeQueryParameters3D.new(); var sh := SphereShape3D.new(); sh.radius = .22; q2.shape = sh; q2.transform = Transform3D(Basis.IDENTITY, target); q2.motion = back * dist + side; q2.collision_mask = 1; q2.exclude = [p.get_rid()]
+	q2.transform = Transform3D(Basis.IDENTITY, target); q2.motion = back * dist + side
 	var hitk := ss.cast_motion(q2); var safe: float = hitk[0] if hitk.size() else 1.0
 	_near = minf(lerpf(_near, safe, 1.0 - exp(-4.0 * dt)), safe)
 	shake = maxf(0.0, shake - dt * .9); kick = maxf(0.0, kick - dt * 2.4)
@@ -94,6 +94,7 @@ func _process(dt: float) -> void:
 	if cam.global_position.y < gf: cam.global_position.y = gf
 	cam.fov = lerpf(cam.fov, fov + (clampf(sp - 9.0, 0, 30) * .62 + kick * 7.0) * rush, 1.0 - exp(-6.0 * dt))
 var _near := 1.0
+var q2 := PhysicsShapeQueryParameters3D.new()
 
 func rumble_from(at: Vector3, power: float) -> void:
 	var d := cam.global_position.distance_to(at); var k := power / (1.0 + d * d * .0012)

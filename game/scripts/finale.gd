@@ -38,7 +38,8 @@ func ready_to_go() -> bool: return Game.S.awake.size() == 5
 
 ## the fifth has woken
 func call_all() -> void:
-	await get_tree().create_timer(8.0).timeout
+	await get_tree().create_timer(8.0, false).timeout
+	while main.going: await get_tree().process_frame
 	if not on and main.phase == "play" and ready_to_go(): begin()
 
 # --- the shape of the road ---------------------------------------------------------
@@ -113,6 +114,7 @@ func frame(d: float, s0: float) -> Transform3D:
 
 # --- begin ---------------------------------------------------------------------------
 func begin() -> void:
+	if on: return
 	main.runs.stop(false); on = true; ending = false; var p: Player = Game.player; p.frozen = true; main.hud.cinema(true); Sound.tune("", 2.0)
 	await main.hud.fade(1.0, 1.0).finished
 	main.hud.speak("All five are awake.\nThey are going round the lake together,\nthe way they used to.", "", 5.0)
@@ -126,7 +128,7 @@ func begin() -> void:
 		mat = ShaderMaterial.new(); mat.shader = load("res://shaders/aurora_road.gdshader"); skin = MeshInstance3D.new(); skin.mesh = ArrayMesh.new(); skin.material_override = mat; skin.top_level = true; skin.custom_aabb = AABB(Vector3(-3000, -500, -3000), Vector3(6000, 2000, 6000)); skin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; skin.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(skin)
 	for q in gates:
 		q.glow = Props.glow(Color(.4, 1.0, .75), .8); q.node = Props.make("hoop"); q.node.add_child(Props.make("hoop_glow", q.glow)); q.node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(q.node); q.node.scale = Vector3.ONE * 1.2
-	main.weather.force = {"mood": World.MOODS.night, "rain": 0.0, "snow": 0.0}; main.weather.force_k = 1.0; main.weather.fast = true
+	main.weather.take({"mood": World.MOODS.night, "rain": 0.0, "snow": 0.0}); main.weather.force_k = 1.0; main.weather.fast = true
 	_solid(); await main.wait(5.5 if not Game.testing else .2)
 	_to_lamp(); Sound.tune("round", 1.0); main.hud.cinema(false); p.frozen = false; main.hud.fade(0.0, 1.5); main.hud.title("The Round", "one road over all of them", 3.5)
 
@@ -160,7 +162,7 @@ func _physics_process(dt: float) -> void:
 	if not on: return
 	lead += PACE * dt
 	for g in walkers: g.speed = PACE
-	if ending: _solid(); return
+	if ending: main.weather.force.mood = _sky(1.0); _solid(); return
 	var p: Player = Game.player; var o := p.global_position
 	if p.frozen: _solid(); return
 	t += dt
@@ -203,9 +205,10 @@ func _end() -> void:
 	ending = true; end_t = 0.0; var p: Player = Game.player; var best: float = Game.S.times.get("round", 0.0)
 	if best == 0.0 or t < best: Game.S.times["round"] = t
 	Game.S.ended = true; Game.save_game(); p.ctl.rumble(1, 1, .8); Sound.tune("end", 2.0); Sound.play("wake"); main.phase = "end"; main.hud.cinema(true); main.cam.held = _film
-	Fx.burst("boom", p.global_position, Vector3.UP, 2.5); await main.wait(1.6 if not Game.testing else .1); p.frozen = true; p.wheel = false; main.burr.mood = 1.0
-	if Game.testing: return
+	Fx.burst("boom", p.global_position, Vector3.UP, 2.5); await main.wait(1.6 if not Game.testing else .1); p.frozen = true; p.to_legs(); main.burr.mood = 1.0
+	if Game.testing and not Game.has("film"): return
 	for g in walkers: Sound.play("voice/" + _id_of(g), g.hull.global_position, 2, 1.0, 500.0); await main.wait(2.2)
+	main.hud.words.anchor_top = .42
 	await main.wait(3.0); main.skip_ok = true
 	for l in Story.ENDING:
 		if l == "": await main.wait(.7); continue
@@ -215,6 +218,8 @@ func _end() -> void:
 func _film(c: Camera3D, _dt: float) -> void:
 	var p: Vector3 = Game.player.global_position
 	if end_t < 6.0: var f := frame(minf(pd, (rows - 3) * STEP), lead); var a := end_t * .12; c.fov = 48; c.look_at_from_position(p + f.basis.x * (3.5 + end_t * .5) + Vector3.UP * (1.0 + end_t * .3) - f.basis.z * (3.0 - a * 4.0), p + Vector3.UP * .3); return
-	# out over the lake, with all of them in sight
-	var mid := _pt(rows * STEP * .5, lead); var o := Vector3.ZERO; for q in range(0, base_p.size(), 20): o += base_p[q]
-	o /= ceilf(base_p.size() / 20.0); var k := end_t - 6.0; var way := (o - mid).slide(Vector3.UP).normalized().rotated(Vector3.UP, -.35 + k * .006); var at := mid + way * (330.0 + k * 2.0); at.y = maxf(mid.y - 20.0 + k * .8, 38.0); c.fov = 60; c.look_at_from_position(at, mid + Vector3.UP * 5.0)
+	# from the far shore of the lake, with all five of them in sight and the water between
+	var mid := Vector3.ZERO; for g in walkers: mid += (g as Giant).pos / walkers.size()
+	var o := Vector3.ZERO; for q in range(0, base_p.size(), 20): o += base_p[q]
+	o /= ceilf(base_p.size() / 20.0); var k := end_t - 6.0; var way := (o - mid).slide(Vector3.UP); var at := o + way.rotated(Vector3.UP, -.22 + k * .005) * (.95 - minf(k * .004, .25)); at.y = maxf(Game.world.height(at.x, at.z), Game.world.lake_y) + 26.0 + k * .5
+	c.fov = 44; c.look_at_from_position(at, mid + Vector3.UP * 30.0)

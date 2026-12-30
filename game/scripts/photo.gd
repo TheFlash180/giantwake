@@ -20,11 +20,12 @@ func _process(dt: float) -> void:
 	var c: Controls = m.ctl; var l := c.look(); var ms := c.take_mouse() * .002; yaw -= l.x * 1.6 * dt + ms.x; pitch = clampf(pitch - l.y * 1.4 * dt - ms.y, -1.5, 1.5); roll += (Input.get_action_strength("tab_l") - Input.get_action_strength("tab_r")) * dt * .8
 	cam.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll); var mv := c.move(); var o: Vector3 = Game.player.global_position
 	cam.position += cam.basis * Vector3(mv.x, (1.0 if c.held("jump") else 0.0) - (1.0 if c.held("recentre") else 0.0), mv.y) * dt * 7.0; cam.position = o + (cam.position - o).limit_length(60.0); cam.position.y = maxf(cam.position.y, Game.world.height(cam.position.x, cam.position.z) + .25)
-	cam.fov = clampf(cam.fov + (c.strength("tether") - c.strength("roll")) * dt * 30.0, 12, 100)
+	cam.fov = clampf(cam.fov + ((0.0 if Input.is_action_pressed("tab_l") else c.strength("tether")) - c.strength("roll")) * dt * 30.0, 12, 100)
 	if c.hit("kick"): _take()
 	elif c.hit("recall") or c.hit("pause") or c.hit("photo"): leave()
 func _take() -> void:
 	row.visible = false; saved.text = ""; await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image()
 	var dir := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES); if dir == "": dir = OS.get_user_data_dir()
-	dir = dir.path_join("Giantwake"); DirAccess.make_dir_recursive_absolute(dir); var f := dir.path_join("giantwake %s.png" % Time.get_datetime_string_from_system().replace(":", "-")); im.save_png(f); Sound.play("ui_ok"); saved.text = "Saved: " + f; row.visible = true
-func leave() -> void: from.current = true; cam.queue_free(); m.hud.visible = true; Sound.muffle(false); m.photo(false); queue_free()
+	dir = dir.path_join("Giantwake"); DirAccess.make_dir_recursive_absolute(dir); var f := dir.path_join("giantwake %s.png" % Time.get_datetime_string_from_system().replace(":", "-")); var bad := im.save_png(f); if bad: f = OS.get_user_data_dir().path_join(f.get_file()); bad = im.save_png(f)
+	Sound.play("ui_ok"); saved.text = "Saved: " + f if not bad else "The picture could not be saved"; row.visible = true
+func leave() -> void: m.ctl.deafen(); from.current = true; cam.queue_free(); m.hud.visible = true; Sound.muffle(false); m.photo(false); queue_free()

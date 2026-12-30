@@ -136,7 +136,9 @@ func _physics_process(dt: float) -> void:
 		if on and along > -.5 and along < 7.5 and (d - t.basis.y * along).length() < 1.4 + along * .1 and not p.frozen:
 			if p.mag: p.mag = false; p.lost_mag = 0.0; p.up = Vector3.UP
 			p.grounded = false; p.vel += t.basis.y * (62.0 - along * 5.0) * dt
-	for h in hooks: h.get_meta("glow").set_shader_parameter("power", 1.6 if p.aim == h or p.rope == h else (.3 if p.can_tether else .05))
+	for h in hooks:
+		var hp := 1.6 if p.aim == h or p.rope == h else (.3 if p.can_tether else .05)
+		if h.get_meta("pw", -1.0) != hp: h.set_meta("pw", hp); h.get_meta("glow").set_shader_parameter("power", hp)
 	# the heart beats, faster when Burr is near
 	if heart.size():
 		var t: Transform3D = world_at(heart.g, heart.t); var d := o.distance_to(t.origin); var free: bool = gate.is_empty() or gate.open
@@ -200,12 +202,13 @@ func _footfall(at: Vector3, _leg: int) -> void:
 # --- the waking --------------------------------------------------------------------
 var skip := 0.0
 func wake() -> void:
-	if waking: return
-	waking = true; wt = 0.0; skip = 0.0; var p: Player = Game.player; p.frozen = true; p.vel = Vector3.ZERO; p.wheel = false
+	if waking or main.busy(): return
+	main.runs.stop(false); waking = true; wt = 0.0; skip = 0.0; var p: Player = Game.player; p.frozen = true; p.vel = Vector3.ZERO; p.to_legs()
+	if p.ride == null: p.ride = heart.g.hull      # caught in the air: it goes up with the giant all the same
 	main.hud.cinema(true); Sound.tune("wake_" + id, .5); Sound.play("wake"); main.burr.look_at_p = world_at(heart.g, heart.t).origin; main.cam.held = _film
 	p.face = (world_at(heart.g, heart.t).origin - p.global_position).slide(Vector3.UP).normalized(); p._basis()
 	var r0 := first.rise; var v0 := first.speed
-	weather.force = {"mood": {"marrow": World.MOODS.rain, "thresher": World.MOODS.fair, "heron": World.MOODS.fair, "wether": World.MOODS.gold, "widow": World.MOODS.night}[id], "rain": 1.0 if id == "marrow" else 0.0, "snow": .8 if id == "widow" else 0.0}
+	weather.take({"mood": {"marrow": World.MOODS.rain, "thresher": World.MOODS.fair, "heron": World.MOODS.fair, "wether": World.MOODS.gold, "widow": World.MOODS.night}[id], "rain": 1.0 if id == "marrow" else 0.0, "snow": .8 if id == "widow" else 0.0})
 	set_meta("r0", r0); set_meta("v0", v0); done_wake = false
 var done_wake := false
 
@@ -228,8 +231,11 @@ func _waking(dt: float, p: Player) -> void:
 	if wt > 13.0: first.speed = move_toward(first.speed, first.top_speed, dt * .8)
 	if wt > 24.0:
 		waking = false; first.rise = 1.0; first.stepping_free = 0.0; p.frozen = false; main.cam.held = Callable(); main.cam.snap(); main.burr.look_at_p = Vector3.INF; main.hud.cinema(false); main.burr.mood = 1.0
-		var tw := create_tween(); tw.tween_property(weather, "force_k", 0.0, 8.0); tw.tween_callback(func(): weather.force = {})
-		if skip > 1.0: for g in bodies: g.place(g.s)
+		weather.let_go()
+		if skip > 1.0:       # Burr goes with whatever it stands on, however far that jumps
+			var at := p.ride.now.affine_inverse() * p.global_transform if p.ride else p.global_transform
+			for g in bodies: g.place(g.s)
+			if p.ride: p.global_transform = p.ride.now * at; p.up = Vector3.UP; p.reset_physics_interpolation()
 		main.after_wake(id)
 
 func _film(cam: Camera3D, _dt: float) -> void:

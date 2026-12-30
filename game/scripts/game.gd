@@ -39,6 +39,7 @@ func gift(k: String) -> bool:
 
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_CLOSE_REQUEST or w == NOTIFICATION_APPLICATION_FOCUS_OUT: save_game()
+	if w == NOTIFICATION_WM_CLOSE_REQUEST: save_options()
 
 # --- the journey ------------------------------------------------------------------
 func started() -> bool: return S.played > 5.0
@@ -48,20 +49,35 @@ func save_game() -> void:
 	dirty = false
 	var f := FileAccess.open(SAVE + ".new", FileAccess.WRITE)
 	if f == null: return
-	f.store_string(JSON.stringify(S)); f.close()
+	var ok := f.store_string(_text()) and f.get_error() == OK; f.close()
+	if not ok: dirty = true; return     # a full disk: the old one stays
 	var d := DirAccess.open("user://")
-	if d.file_exists("journey.json"): d.rename("journey.json", "journey.bak")
-	d.rename("journey.json.new", "journey.json")
+	if d.file_exists("journey.json") and not spoilt: d.rename("journey.json", "journey.bak")
+	d.rename("journey.json.new", "journey.json"); spoilt = false
+## the ghosts are long and seldom change: turning them into text every time would be felt
+var ghost_text := ""
+func _text() -> String:
+	if ghost_text == "": ghost_text = JSON.stringify(S.ghosts)
+	var rest := S.duplicate(); rest.erase("ghosts"); return JSON.stringify(rest).trim_suffix("}") + ",\"ghosts\":" + ghost_text + "}"
+var spoilt := false                     # the file could not be read: never let it replace the good copy
 
 func load_game() -> void:
-	for p in [SAVE, "user://journey.bak"]:
+	ghost_text = ""
+	for p in [SAVE, SAVE + ".new", "user://journey.bak"]:
 		if not FileAccess.file_exists(p): continue
-		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
-		if d is Dictionary and d.get("v") == 1.0:
+		var j := JSON.new(); var d: Variant = j.data if j.parse(FileAccess.get_file_as_string(p)) == OK else null
+		if d is Dictionary and d.get("v") is float and d.v == 1.0:
 			for k in FRESH: if d.has(k) and (typeof(d[k]) == typeof(FRESH[k]) or (FRESH[k] is int and d[k] is float)): S[k] = d[k] if not FRESH[k] is int else int(d[k])
 			S.awake = S.awake.filter(func(a): return a in ORDER)
-			for i in S.paints.size(): S.paints[i] = int(S.paints[i])
+			for k in ["clamps", "sparks", "stones", "met", "awake"]:
+				var l := []; for a in S[k]: if a is String and not a in l: l.append(a)
+				S[k] = l
+			S.paints = S.paints.filter(func(a): return a is float).map(func(a): return int(a))
+			for k in S.times.keys(): if not S.times[k] is float: S.times.erase(k)
+			for k in S.ghosts.keys(): if not (S.ghosts[k] is Array and S.ghosts[k].all(func(a): return a is float)): S.ghosts.erase(k)
+			if S.at.size() != 2 or not S.at[0] is String or not (S.at[1] is String or S.at[1] is float) or (S.at[0] == "stone" and not S.at[1] is float): S.at = []
 			return
+		if p == SAVE: spoilt = true
 
 func new_game() -> void:
 	var keep := {"times": S.times, "ghosts": S.ghosts, "paints": S.paints, "paint": S.paint}
@@ -77,7 +93,9 @@ func load_options() -> void:
 	if c.load(CFG) != OK: return
 	for k in set_:
 		var v: Variant = c.get_value("options", k, set_[k])
-		if typeof(v) == typeof(set_[k]) or (v is float and set_[k] is int) or (v is int and set_[k] is float): set_[k] = v
+		if typeof(v) == typeof(set_[k]) or (v is float and set_[k] is int) or (v is int and set_[k] is float): set_[k] = type_convert(v, typeof(set_[k]))
+		if LIMITS.has(k): set_[k] = type_convert(clampf(set_[k], LIMITS[k][0], LIMITS[k][1]), typeof(set_[k]))
+const LIMITS := {"quality": [-1, 3], "scale": [-1, 1], "vsync": [0, 1], "fps": [0, 1000], "window": [0, 2], "fov": [55, 95], "sens": [.2, 3], "pad_sens": [.3, 2.5], "shake": [0, 1], "rumble": [0, 1], "assist": [0, 1.5], "master": [0, 1], "music": [0, 1], "effects": [0, 1], "voices": [0, 1], "text": [.85, 1.4]}
 
 func save_options() -> void:
 	if testing: return

@@ -114,16 +114,23 @@ func speak(text: String, by := "", secs := 0.0) -> void:
 	words.alignment = BoxContainer.ALIGNMENT_END; words.offset_bottom = -root.size.y * (.125 if cine else .2)   # low down, clear of what it speaks of
 	for ln in text.split("\n"): var l := Ui.label(ln, 40, Ui.PALE, 1); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; words.add_child(l)
 	if by != "": words.add_child(Ui.gap(12)); var b := Ui.label(by, 28, Ui.AMBER); b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; words.add_child(b)
-	create_tween().tween_property(words, "modulate:a", 1.0, .5)
-	if secs > 0.0: var tw := create_tween(); tw.tween_interval(secs); tw.tween_property(words, "modulate:a", 0.0, .8)
-func hush() -> void: create_tween().tween_property(words, "modulate:a", 0.0, .4)
+	_words().tween_property(words, "modulate:a", 1.0, .5)
+	if secs > 0.0: words_tw.tween_interval(secs - .5); words_tw.tween_property(words, "modulate:a", 0.0, .8)
+var words_tw: Tween
+func _words() -> Tween:
+	if words_tw: words_tw.kill()
+	words_tw = create_tween(); return words_tw
+func hush() -> void: _words().tween_property(words, "modulate:a", 0.0, .4)
 
 func sparks(n: int) -> void: count_l.text = str(n); count_t = 3.0
 
 func cinema(on: bool) -> void:
 	cine = on; if on: hint_t = 0.0; hint_age = 99.0; queue.clear()
 
-func fade(to: float, secs := .5) -> Tween: var tw := create_tween(); tw.tween_property(black, "modulate:a", to, secs); return tw
+func fade(to: float, secs := .5) -> Tween:
+	if clearing: clearing.kill()       # only a fade to clear is ever cut short: others are waited for
+	var tw := create_tween(); tw.tween_property(black, "modulate:a", to, secs); clearing = tw if to == 0.0 else null; return tw
+var clearing: Tween
 
 func _process(dt: float) -> void:
 	cine_k = move_toward(cine_k, 1.0 if cine else 0.0, dt * 1.6); var h := root.size.y * .095 * smoothstep(0, 1, cine_k)

@@ -127,7 +127,8 @@ func _part(k: String, meshes: Dictionary, shapes: Dictionary) -> Array:
 	return out
 
 func _move(p: Array, t: Transform3D) -> void:
-	p[0].move_to(t); p[1].move_to(t)
+	p[0].move_to(t)
+	if p[1].get_child_count(): p[1].move_to(t)      # a piece without a magnet road has nothing there
 
 func mark(k: String) -> Transform3D:
 	var m: Dictionary = marks[k]; var f := Vector3(m.f[0], m.f[1], m.f[2]); var u := Vector3(m.u[0], m.u[1], m.u[2])

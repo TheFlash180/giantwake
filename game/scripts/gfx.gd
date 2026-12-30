@@ -42,6 +42,7 @@ func apply() -> void:
 	_scale()
 	vp.positional_shadow_atlas_size = 2048 if level < 2 else 4096
 	RenderingServer.directional_shadow_atlas_set_size(p.shadow, true); RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][p.soft])
+	w.sun.shadow_normal_bias = [6.0, 4.0, 2.4, 1.8][level]; w.sun.shadow_bias = [.16, .10, .07, .05][level]      # coarse shadow maps need more room, or the ground gets striped
 	w.sun.directional_shadow_max_distance = p.dist; w.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if p.splits > 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	if level < 2: w.sun.light_angular_distance = 0.0
 	else: w.sun.light_angular_distance = .5
@@ -52,8 +53,16 @@ func apply() -> void:
 	if Fx.it: Fx.it.density = p.parts
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if Game.set_.vsync else DisplayServer.VSYNC_DISABLED); Engine.max_fps = Game.set_.fps
 	if not Game.testing and DisplayServer.get_name() != "headless":
-		var m: int = [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_WINDOWED, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN][Game.set_.window]
+		if shown_window == Game.set_.window: return      # leave a window alone that was made large, small or put away
+		shown_window = Game.set_.window; var m: int = [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_WINDOWED, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN][Game.set_.window]
 		if DisplayServer.window_get_mode() != m: DisplayServer.window_set_mode(m)
+		if m == DisplayServer.WINDOW_MODE_WINDOWED:      # one that fits on this screen, title bar and all
+			var r := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()); var k := minf(r.size.x * .85 / 1920.0, r.size.y * .85 / 1080.0); var z := Vector2i(Vector2(1920, 1080) * minf(k, 1.0))
+			DisplayServer.window_set_size(z); DisplayServer.window_set_position(r.position + (r.size - z) / 2)
+
+var shown_window := -1
+var hz := 60.0
+var hz_in := 0.0
 
 func _scale() -> void:
 	var p: Dictionary = P[level]; var vp := get_viewport(); var s: float = (p.scale if Game.set_.scale <= 0.0 else Game.set_.scale) * auto_scale; s = clampf(s, .5, 1.0)
@@ -67,7 +76,8 @@ func _process(dt: float) -> void:
 	wait -= dt
 	if wait > 0.0: return
 	# one frame of the screen, less a little headroom
-	var hz := DisplayServer.screen_get_refresh_rate(); hz = clampf(hz if hz > 20.0 else 60.0, 50.0, 75.0); var room := 1000.0 / hz
+	hz_in -= dt; if hz_in < 0.0: hz_in = 3.0; hz = DisplayServer.screen_get_refresh_rate(); hz = clampf(hz if hz > 20.0 else 60.0, 50.0, 75.0)   # asking the system is slow
+	var room := 1000.0 / hz
 	slow = slow + dt if gpu > room * .92 else maxf(0.0, slow - dt * 2.0); fast = fast + dt if gpu < room * .48 else 0.0
 	if slow > 1.5:
 		slow = 0.0; fast = 0.0; wait = 3.0

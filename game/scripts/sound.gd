@@ -12,6 +12,7 @@ var layer_want := 0.0
 var duck := 0.0             # a sting pushes the music down
 var last := {}
 var quiet := false
+const MOVING := ["roll_mag", "roll_metal", "roll_dirt", "river", "glide", "tether_reel", "engine", "steam", "fire_heart"]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -75,6 +76,10 @@ func loop(n: String, vol: float, pitch := 1.0, at: Node3D = null) -> void:
 	if p2.stream_paused and g > .002: p2.stream_paused = false
 	elif not p2.stream_paused and g < .0008: p2.stream_paused = true
 
+## at once, before the valley is taken down
+func cut() -> void:
+	for p in loops.values(): if is_instance_valid(p): p.volume_db = -80; p.stream_paused = true
+
 # --- music ------------------------------------------------------------------------
 func _track(n: String, looped: bool) -> Array:
 	if not music.has(n):
@@ -102,6 +107,7 @@ func drive(v: float) -> void: layer_want = clampf(v, 0, 1)
 
 func _process(dt: float) -> void:
 	duck = maxf(0.0, duck - dt)
+	if get_tree().paused: for n in MOVING: if is_instance_valid(loops.get(n)): loop(n, 0.0, loops[n].pitch_scale)   # nobody else quietens these while the world stands still
 	_layer = move_toward(_layer, layer_want, dt * .4)
 	for k in music:
 		var t: Array = music[k]; var want: float = t[1] * (_layer if k.ends_with("_b") else 1.0) * (.35 if duck > 0.0 else 1.0)

@@ -1,5 +1,16 @@
 # Giantwake
 
-You are Burr, a small courier machine that runs on two legs and folds into a wheel. The giants that carried the valley's weather have fallen asleep. Drive up them, wake them, and bring the weather back.
+You are Burr, a small courier machine that runs on two legs and folds into a wheel. Five giants used to walk this valley and carry its weather. Somebody asked them to be quiet. Drive up them, wake them, and bring the weather back.
 
-A free, installable PC game with full controller support, made with Godot 4.8. See `docs/STATE.md` for where the work is, `docs/DESIGN.md` for what the game is, `docs/ASSETS.md` for where everything came from.
+- For Windows 10 or 11 (64-bit). Free. There is a Linux copy too.
+- Full controller support (Xbox, PlayStation, Switch and most others), or keyboard and mouse. Every button can be changed.
+- One player, offline, no account, nothing collected.
+
+**To play:** download `Giantwake-Setup.exe` from [Releases](../../releases) and run it. It needs no administrator. Windows may say the maker is unknown, because a signing certificate costs money: choose *More info*, then *Run anyway*.
+
+**A computer that should do:** 4 processor cores, 8 GB of memory, 1 GB of disk, a graphics card with 2 GB (GTX 1050 or better) that speaks Vulkan or DirectX 12. The game picks its own picture quality and lowers it by itself if things get slow.
+
+## For makers
+Godot 4.8. `tools/setup.sh` sets up a Linux machine, `tools/build.sh` makes the installer, and the "Build" action on GitHub does the same and then installs and plays the game on a real Windows machine.
+
+`docs/DESIGN.md` what the game is, `docs/STATE.md` where the work stands, `docs/GIANTS.md` how giants are built, `docs/AUDIO.md` sound, `docs/ASSETS.md` where everything came from.

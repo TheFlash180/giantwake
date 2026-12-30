@@ -6,8 +6,8 @@ def coxa(name,r=2.4,w=4.4,disc=4.6,seed=1,tint=0,inner=4.8):
     p.lathe((0,r-1.5,0),(0,1,0),[(0,0),(disc-.3,0),(disc,.3),(disc,1.1),(disc-.15,1.28),(0,1.28)],seg=36,layer=3,tint=tint)
     p.ring((0,r-.35,0),(0,1,0),disc+.02,.5,.35,layer=6,seg=36,solid=False)
     n=[(0,1,0)]*2
-    p.road([(0,r,inner),(0,r,0)],A([0,1.,0]),w)
-    pts,d=arc((0,0,0),r,90,-100,(0,0,-1),(0,1,0),8); p.road(pts,d,w,thick=.3)
+    p.road([(0,r,inner),(0,r,0)],A([0,1.,0]),w,flow=-1)
+    pts,d=arc((0,0,0),r,90,-100,(0,0,-1),(0,1,0),8); p.road(pts,d,w,thick=.3,flow=-1)
     p.cyl((-w/2-1.1,0,0),(w/2+1.1,0,0),r-.35,layer=2,bevel=.2,seg=28)
     for sx in (-1,1):
         p.cyl((sx*(w/2+.35),0,0),(sx*(w/2+1.5),0,0),r+.75,layer=1,tint=tint,bevel=.35,seg=28)
@@ -27,9 +27,9 @@ def limb(name,L,r=2.4,w=4.4,seed=1,tint=0,taper=.8,drum=True,tongue=False,style=
         z=secs[i][0][2]; hw=abs(secs[i][0][0])
         for sx in (-1,1): p.box((sx*(hw+.22),-.1,z),(.4,r*1.7,.55),layer=2,bevel=.1,solid=False); p.bolts((sx*(hw+.42),-1.2,z),(sx*(hw+.42),1.1,z),4,(sx,0,0),r=.11)
     end=-L if not tongue else -(L-1.4)
-    zs=np.linspace(0,end,max(3,int(abs(end)/2.5))); p.road([(0,r,z) for z in zs],A([0,1.,0]),w)
+    zs=np.linspace(0,end,max(3,int(abs(end)/2.5))); p.road([(0,r,z) for z in zs],A([0,1.,0]),w,flow=-1)
     if drum:
-        q,d=arc((0,0,-L),r,90,-125,(0,0,-1),(0,1,0),8); p.road(q,d,w,thick=.3)
+        q,d=arc((0,0,-L),r,90,-125,(0,0,-1),(0,1,0),8); p.road(q,d,w,thick=.3,flow=-1)
         p.cyl((-w/2-.9,0,-L),(w/2+.9,0,-L),r-.35,layer=2,bevel=.2,seg=28)
         for sx in (-1,1):
             p.cyl((sx*(w/2+.3),0,-L),(sx*(w/2+1.25),0,-L),r+.55,layer=1,tint=tint,bevel=.32,seg=28); p.cyl((sx*(w/2+1.2),0,-L),(sx*(w/2+1.7),0,-L),1.05,layer=6,bevel=.18,seg=14)

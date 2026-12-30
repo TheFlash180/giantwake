@@ -413,7 +413,9 @@ func _mag_float(dt: float) -> void:
 	if buffer > 0.0: lost_mag = 0.0; up = Vector3.UP; _jumps(dt); return
 	vel -= up * 48.0 * dt
 	var c := move_and_collide(vel * dt)
-	if c and not (c.get_collider().collision_layer & L_MAG): vel = vel.slide(c.get_normal()); lost_mag = minf(lost_mag, .1)
+	if c:
+		vel = vel.slide(c.get_normal()); move_and_collide(c.get_remainder().slide(c.get_normal()))      # along the edge of a road too, or the pull holds Burr there
+		if not (c.get_collider().collision_layer & L_MAG): lost_mag = minf(lost_mag, .1)
 	if lost_mag <= 0.0: up = Vector3.UP; _air_ride(dt)
 
 func _is_mag(h: Dictionary) -> bool:

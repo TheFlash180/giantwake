@@ -7,11 +7,11 @@ _q=Part.quad
 def _quad(s,*a,**k): k.setdefault('cell',5.2); return _q(s,*a,**k)
 Part.quad=_quad; Part.box.__defaults__=tuple(5.2 if d==2.6 else d for d in Part.box.__defaults__)
 FAST='--fast' in sys.argv
-def lay(p,name,pts,n,width=4.4,thick=.3,kerb=True,legs=0.,every=3.4,layer=2,ang=6.5):
+def lay(p,name,pts,n,width=4.4,thick=.3,kerb=True,legs=0.,every=3.4,layer=2,ang=6.5,flow=1):
     """a magnet road that is remembered by name, so a robot can drive it. legs: props this long below it"""
     pts=np.asarray(pts,float); n=np.asarray(n,float); n=np.repeat(n[None],len(pts),0) if n.ndim==1 else n
     t=np.gradient(pts,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); n=n-t*(n*t).sum(1,keepdims=True); n=n/np.linalg.norm(n,axis=1,keepdims=True)
-    q_,m_=thin(pts,n,ang); p.road(q_,m_,width,thick=thick,kerb=kerb); ROADS[name]=dict(on=p.name,p=q_.round(3).tolist(),n=m_.round(4).tolist())
+    q_,m_=thin(pts,n,ang); p.road(q_,m_,width,thick=thick,kerb=kerb,flow=flow); ROADS[name]=dict(on=p.name,p=q_.round(3).tolist(),n=m_.round(4).tolist())
     if legs:
         L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]
         for d in np.arange(every*.6,L[-1]-every*.3,every):
@@ -199,6 +199,7 @@ def ways(routes,marks,step=2.4):
         for s in rt[1:]:
             m=s[0]
             if m in ('road','back','part'):
+                if w[-1][3:4]==['w']: w[-1][4]=.35      # stand well before setting off
                 r=ROADS[s[1]]; P,N=A(r['p'],float),A(r['n'],float)
                 if m=='back': P,N=P[::-1],N[::-1]
                 if m=='part': j=int(len(P)*s[2]); P,N=P[:j],N[:j]
@@ -234,9 +235,9 @@ def parapet(p,c,R,a0,a1,h=1.15,layer=6,tint=8,n=None,cap=9):
 # ---- limbs with the proven road, drum and rams, but no body yet ----------------------
 def limb_core(name,L,r=2.4,w=4.4,seed=1,tint=0,drum=True,tongue=False,cap=1,captint=0,axle=6,axletint=8,rams=True):
     p=Part(name,seed=seed); end=-L if not tongue else -(L-1.4)
-    zs=np.linspace(0,end,max(3,int(abs(end)/2.5))); p.road([(0,r,z) for z in zs],A([0,1.,0]),w)
+    zs=np.linspace(0,end,max(3,int(abs(end)/2.5))); p.road([(0,r,z) for z in zs],A([0,1.,0]),w,flow=-1)
     if drum:
-        q,d=arc((0,0,-L),r,90,-125,(0,0,-1),(0,1,0),8); p.road(q,d,w,thick=.3); p.cyl((-w/2-.9,0,-L),(w/2+.9,0,-L),r-.35,layer=2,bevel=.2,seg=28)
+        q,d=arc((0,0,-L),r,90,-125,(0,0,-1),(0,1,0),8); p.road(q,d,w,thick=.3,flow=-1); p.cyl((-w/2-.9,0,-L),(w/2+.9,0,-L),r-.35,layer=2,bevel=.2,seg=28)
         for sx in (-1,1):
             p.cyl((sx*(w/2+.3),0,-L),(sx*(w/2+1.25),0,-L),r+.55,layer=cap,tint=captint,bevel=.32,seg=26); turn(p,(sx*(w/2+1.2),0,-L),(sx,0,0),[(0,0),(1.7,0),(1.72,.12),(1.45,.3),(1.2,.32),(1.0,.55),(.5,.72),(0,.76)],seg=20,layer=axle,tint=axletint)
             p.box((sx*(w/2+.72),0,-L+3.0),(.8,2.6,4.6),layer=cap,tint=captint,bevel=.16)

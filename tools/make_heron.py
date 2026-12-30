@@ -256,9 +256,9 @@ def bone(name,L,seed,tint,drum,tongue_=False):
         z=-(z0+(z1-z0)*i/m); d.box((0,1.72,z),(4.5,.32,.42),layer=6 if i%3==0 else 2,bevel=.07,solid=False)
         for s in (-1,1): beam(d,(s*2.05,1.6,z),(s*1.15,-.5,z-.02),.24,.34,layer=2,solid=False,up=Z)
     for s in (-1,1): beam(d,(s*2.12,1.55,-z0),(s*2.12,1.55,-z1),.28,.42,layer=0,tint=1,bevel=.06,solid=False)
-    end=-L if not tongue_ else -(L-1.4); zs=np.linspace(0,end,int(abs(end)/2.4)); d.road([(0,r,z) for z in zs],Y,W)
+    end=-L if not tongue_ else -(L-1.4); zs=np.linspace(0,end,int(abs(end)/2.4)); d.road([(0,r,z) for z in zs],Y,W,flow=-1)
     if drum:
-        q,nn=arc((0,0,-L),r,90,-125,(0,0,-1),(0,1,0),8); d.road(q,nn,W,thick=.3); d.cyl((-W/2-.9,0,-L),(W/2+.9,0,-L),r-.35,layer=2,bevel=.2,seg=28)
+        q,nn=arc((0,0,-L),r,90,-125,(0,0,-1),(0,1,0),8); d.road(q,nn,W,thick=.3,flow=-1); d.cyl((-W/2-.9,0,-L),(W/2+.9,0,-L),r-.35,layer=2,bevel=.2,seg=28)
         for s in (-1,1):
             d.cyl((s*(W/2+.3),0,-L),(s*(W/2+1.1),0,-L),r+.55,layer=0,tint=0,bevel=.3,seg=30); d.ring((s*(W/2+1.1),0,-L),X,r+.2,.4,.3,layer=6,seg=30,solid=False); d.cyl((s*(W/2+1.0),0,-L),(s*(W/2+1.7),0,-L),1.0,layer=6,seg=16)
             for a in range(8): v=math.radians(a*45); beam(d,(s*(W/2+1.15),math.cos(v)*.9,-L+math.sin(v)*.9),(s*(W/2+1.1),math.cos(v)*2.4,-L+math.sin(v)*2.4),.3,.24,layer=6,solid=False,up=X)
@@ -281,7 +281,7 @@ def hipjoint():
     r=2.4; d=Part('coxa',seed=1); an=np.radians(np.linspace(-14,194,22)); o=[(math.cos(a)*4.6,math.sin(a)*4.6) for a in an]; prism(d,o,.9,2.18,layer=3)
     for a in an[1:-1:3]: d.lathe((math.cos(a)*4.1,2.18,math.sin(a)*4.1),Y,[(.2,0),(.17,.05),(0,.05)],seg=6,layer=2,solid=False,smooth=False)
     q=[A([math.cos(a)*4.66,1.5,math.sin(a)*4.66]) for a in an]; d.tube(q,.2,seg=6,layer=6)
-    d.road([(0,r,4.8),(0,r,2.4),(0,r,0)],Y,W); q,nn=arc((0,0,0),r,90,-100,(0,0,-1),(0,1,0),8); d.road(q,nn,W,thick=.3); d.cyl((-W/2-1.1,0,0),(W/2+1.1,0,0),r-.35,layer=2,bevel=.2,seg=28)
+    d.road([(0,r,4.8),(0,r,2.4),(0,r,0)],Y,W,flow=-1); q,nn=arc((0,0,0),r,90,-100,(0,0,-1),(0,1,0),8); d.road(q,nn,W,thick=.3,flow=-1); d.cyl((-W/2-1.1,0,0),(W/2+1.1,0,0),r-.35,layer=2,bevel=.2,seg=28)
     for s in (-1,1):
         d.cyl((s*(W/2+.35),0,0),(s*(W/2+1.4),0,0),r+.7,layer=0,tint=0,bevel=.3,seg=30); d.ring((s*(W/2+1.4),0,0),X,r+.3,.45,.3,layer=6,seg=30,solid=False); d.cyl((s*(W/2+1.3),0,0),(s*(W/2+2.0),0,0),1.2,layer=6,bevel=.2,seg=16)
         for a in range(8): v=math.radians(a*45+22); beam(d,(s*(W/2+1.45),math.cos(v)*1.1,math.sin(v)*1.1),(s*(W/2+1.42),math.cos(v)*2.4,math.sin(v)*2.4),.3,.24,layer=6,solid=False,up=X)

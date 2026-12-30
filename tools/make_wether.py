@@ -69,7 +69,7 @@ def saddle(z,name):
     xc=brentq(fx,a+.2,a+6); j=int(np.argmin(np.hypot(arcp[:120,0]-xc,arcp[:120,1]-(y0+r)))); th=math.atan2(arcp[j,1]-(y0+r),arcp[j,0]-xc); th=th if th>0 else th+2*np.pi
     q=[(17.4,y0),(xc,y0)] if xc<17.3 else [(xc+.6,y0),(xc,y0)]; q+=[(xc+r*math.cos(v),y0+r+r*math.sin(v)) for v in np.linspace(-np.pi/2,th-2*np.pi if th>np.pi/2*3 else -(2*np.pi-th),40)[1:]] ; q=A(q)
     half=np.concatenate([q,arcp[j+1:121]]); full=np.concatenate([half,(half[::-1]*A([-1,1]))[1:]]); P=even(full,.28); t=np.gradient(P,axis=0); n=np.stack([t[:,1],-t[:,0]],1); n/=np.linalg.norm(n,axis=1,keepdims=True)
-    print('  saddle',name,'fillet centre',round(xc,2),'crest',round(CY+b,2)); lay(hull,name,[(x,y,z) for x,y in P],[(x,y,0) for x,y in n],legs=.75)
+    print('  saddle',name,'fillet centre',round(xc,2),'crest',round(CY+b,2)); lay(hull,name,[(x,y,z) for x,y in P],[(x,y,0) for x,y in n],legs=.75,flow=0)
     return CY+b
 for (x,_,z) in HIPS:                                                  # little ramps up to the road from both sides
     s=np.sign(x)
@@ -361,7 +361,7 @@ SP['sundisc']=dict(p=[float(x) for x in SUN],axis=[1,0,0],amp=.12,freq=.35)
 ROUTES=dict(
   up=[[-18.1,2.4,-3.4],['hop',[-18.1,2.2,-7.6]],['walk',[-18.6,2.2,-9.4]],['walk',[-16.6,2.2,-11.6]],['walk',[-16.4,2.5,-16]],['back','saddle_front']],
   a=[[0,FC+.3,-19],['walk',[0,FC,-23]],['hop',[0,FC,-26]],['walk',[0,FC,-29]],['hop',[0,FC,-32]],['walk',[0,FC,-33.8]],['hop',[0,FC,-36.6]],['walk',[0,HT,-41]],['walk',[-1.6,HT,-51]],['walk',[-4.6,HT,-54.4]],['walk',[-5.0,HT,-53.0]],['road','horn_left'],['walk',[lx[0],lx[1],lx[2]+4]]],
-  a_right=[[5.0,HT+.3,-54.0],['road','horn_right'],['walk',[rx[0],rx[1],rx[2]+4]]],
+  a_right=[[4.6,HT+.3,-55.0],['walk',[5.0,HT,-53.0]],['road','horn_right'],['walk',[rx[0],rx[1],rx[2]+4]]],
   b=[[0,F0+.3,-7.2],['walk',[-9.0,F0,-4.8]],['walk',[-11.6,F0,-1.4]],['walk',[-15.4,F0,3.2]],['road','tower_west'],['walk',[-6.2,F1,TZ+4.6]],['walk',[-1.6,F1,TZ+6.2]],['road','mast'],['walk',[3.6,MT-.3,MZ+4.0]],['walk',[3.6,MT-.3,MZ+1.8]],['hop',[2.4,F2,TZ+4]],['walk',[0,F2,TZ+1.5]]],
   c=[[18.1,2.4,-3.4],['hop',[18.1,2.2,1.6]],['road','under'],['walk',P1.tolist()],['walk',(P1+A([-1.2,0,-2.6])).tolist()],['line','anchor_belly1'],['hop',P2.tolist()],['walk',(P2+A([-1.6,0,.8])).tolist()],['line','anchor_belly2'],['hop',(P3+A([1.8,0,-.6])).tolist()]],
   c_out=[(P3+A([1.8,.2,-.6])).tolist(),['walk',(P3+A([1.2,0,2.6])).tolist()],['walk',(P3+A([-1.4,0,3.9])).tolist()],['line','anchor_left'],['hop',[-18.1,2.2,5.8]]],

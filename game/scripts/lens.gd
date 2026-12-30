@@ -8,12 +8,12 @@ uniform float wet = 0.0;
 uniform float t = 0.0;
 vec3 h(vec2 p) { vec3 a = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); a += dot(a, a.yxz + 33.33); return fract((a.xxy + a.yzz) * a.zyx); }
 vec3 drops(vec2 uv, float n, float seed) {
-	vec2 g = uv * n; vec2 id = floor(g); vec3 r = h(id + seed); float life = fract(t * (.10 + .12 * r.z) + r.x); float on = step(r.y, wet * .55);
-	vec2 at = vec2(.25 + .5 * r.z, .22 + .5 * r.x + (r.y < .16 ? life * life * .30 : 0.0)); vec2 d = fract(g) - at; d.y *= .82; float s = (.07 + .15 * r.x) * smoothstep(0.0, .05, life) * (1.0 - smoothstep(.75, 1.0, life));
+	vec2 g = uv * n; g.y += h(vec2(floor(g.x), seed)).x * 7.0; vec2 id = floor(g); vec3 r = h(id + seed); float life = fract(t * (.10 + .12 * r.z) + r.x); float on = step(r.y, wet * .55);
+	vec2 at = vec2(.25 + .5 * r.z, .22 + .5 * r.x + (r.y < .16 ? life * life * .30 : 0.0)); vec2 d = fract(g) - at; d.y *= .82; float s = (.05 + .21 * r.x * r.x) * smoothstep(0.0, .05, life) * (1.0 - smoothstep(.75, 1.0, life));
 	float k = on * smoothstep(s, s * .55, length(d)); return vec3(d / max(s, .001) * k, k);
 }
 void fragment() {
-	vec2 uv = UV * vec2(SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x, 1.0); vec3 a = drops(uv, 5.0, 1.0); vec3 b = drops(uv + .37, 11.0, 7.0); vec3 c = drops(uv + .71, 23.0, 3.0);
+	vec2 uv = UV * vec2(SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x, 1.0); vec3 a = drops(uv, 3.4, 1.0); vec3 b = drops(uv + .37, 8.0, 7.0); vec3 c = drops(uv + .71, 19.0, 3.0);
 	vec2 o = a.xy + b.xy * .7 + c.xy * .4; float k = clamp(a.z + b.z + c.z, 0.0, 1.0);
 	vec3 p = texture(screen, clamp(SCREEN_UV - o * vec2(.055, .085), 0.0, 1.0)).rgb; COLOR = vec4(p * (1.0 - .22 * k * dot(o, o) + .10 * k * step(o.y, -.35)), k);
 }"

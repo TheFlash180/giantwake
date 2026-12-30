@@ -186,7 +186,7 @@ func wake() -> void:
 	main.hud.cinema(true); Sound.tune("wake_" + id, .5); Sound.play("wake"); main.burr.look_at_p = world_at(heart.g, heart.t).origin; main.cam.held = _film
 	p.face = (world_at(heart.g, heart.t).origin - p.global_position).slide(Vector3.UP).normalized(); p._basis()
 	var r0 := first.rise; var v0 := first.speed
-	weather.take({"mood": {"marrow": World.MOODS.rain, "thresher": World.MOODS.fair, "heron": World.MOODS.fair, "wether": World.MOODS.gold, "widow": World.MOODS.night}[id], "rain": 1.0 if id == "marrow" else 0.0, "snow": .8 if id == "widow" else 0.0})
+	weather.take({"mood": {"marrow": World.MOODS.rain.merged({fog = .0008, vol = .0016, horizon = Color(.34, .40, .45)}, true), "thresher": World.MOODS.fair, "heron": World.MOODS.fair, "wether": World.MOODS.gold, "widow": World.MOODS.night}[id], "rain": 1.0 if id == "marrow" else 0.0, "snow": .8 if id == "widow" else 0.0})
 	set_meta("r0", r0); set_meta("v0", v0); done_wake = false; own_at = Vector3.ZERO
 var done_wake := false
 const OWN := 14.4
@@ -203,7 +203,7 @@ func _own(dt: float) -> void:
 	if own is Lens: own.rain(smoothstep(OWN, OWN + 1.6, wt), dt)
 	if own == null and id == "thresher":
 		var from := first.hull.now * Vector3(0, 8, -6); var to := (own_at - from).normalized()
-		var s := Fx.it._burst(420, 3.4, Fx.it.soft, Color(1.0, .90, .62, .95), Vector2(.05, .17), Vector2(12, 24), 13.0, Vector3(0, -.5, 0), .4, false); s.one_shot = false; s.explosiveness = 0.0; s.preprocess = 2.5; var pm: ParticleProcessMaterial = s.process_material; pm.direction = to; pm.emission_sphere_radius = 9.0; pm.turbulence_enabled = true; pm.turbulence_noise_strength = 1.6; pm.turbulence_noise_scale = 4.0; pm.turbulence_influence_min = .05; pm.turbulence_influence_max = .16
+		var s := Fx.it._burst(420, 3.4, Fx.it.soft, Color(1.0, .90, .62, .95), Vector2(.14, .40), Vector2(12, 24), 13.0, Vector3(0, -.5, 0), .4, false); s.one_shot = false; s.explosiveness = 0.0; s.preprocess = 2.5; var pm: ParticleProcessMaterial = s.process_material; pm.direction = to; pm.emission_sphere_radius = 9.0; pm.turbulence_enabled = true; pm.turbulence_noise_strength = 1.6; pm.turbulence_noise_scale = 4.0; pm.turbulence_influence_min = .05; pm.turbulence_influence_max = .16
 		s.visibility_aabb = AABB(Vector3.ONE * -90, Vector3.ONE * 180); main.add_child(s); s.global_position = from; s.emitting = true; own = s
 
 func _waking(dt: float, p: Player) -> void:

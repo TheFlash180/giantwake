@@ -90,6 +90,7 @@ func _do(k: String, v: String) -> void:
 		"end":
 			Game.S.awake = Game.ORDER.duplicate(); m.weather.fast = true; m.finale.begin(); await _t(9.0); var e: Finale = m.finale; e.pd = (e.rows - 4) * Finale.STEP; var et: Transform3D = e.frame(e.pd, e.lead); p.put(et.origin + et.basis.y * .8, -et.basis.z); e._end(); await _t(2.0)
 		"photo": m.photo(v == "1"); await _t(.6)
+		"tail": var tr: Vector3 = m.yard.rungs[0].global_position; var tb: Vector3 = m.giants.marrow.hull.now.basis.z.slide(Vector3.UP).normalized(); p.put(m.ground(tr.x + tb.x * float(v), tr.z + tb.z * float(v), .7), -tb); m.cam.pitch = .25; m.weather.fast = true; await _t(.6)
 		"stone": var sv: Dictionary = m.valley.stones[int(v)]; var so: Vector3 = sv.at + (sv.f as Vector3) * 7.0; p.put(m.ground(so.x, so.z, .7), -sv.f); m.weather.fast = true; await _t(1.2)
 
 func _gaps(f: Finale) -> void:

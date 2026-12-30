@@ -117,7 +117,7 @@ func _resume() -> void:
 var shape_t := 0.0
 func _shape(c: Camera3D, _d: float) -> void:
 	var g: Giant = giants.get("marrow"); var k := clock - shape_t; if g == null: return
-	if k < 5.0: var t := g.hull.now; var at := t * Vector3(46.0 - k * .5, 0, -112); at.y = Game.world.height(at.x, at.z) + 3.0; c.fov = 34; c.look_at_from_position(at, t * Vector3(0, 21, -62))
+	if k < 5.0: var t := g.hull.now; var at := t * Vector3(104.0 - k * .8, 0, -158); at.y = Game.world.height(at.x, at.z) + 3.0; c.fov = 17; c.look_at_from_position(at, t * Vector3(0, 21, -62))
 	else: var l: Giant.Leg = g.legs[0]; var out := (l.at - g.pos).slide(Vector3.UP).normalized(); var at := l.at + out * (25.0 - (k - 5.0) * .5) + out.cross(Vector3.UP) * 13.0; at.y = Game.world.height(at.x, at.z) + 1.1; c.fov = 38; c.look_at_from_position(at, l.at + Vector3.UP * 3.2)
 
 func _intro() -> void:

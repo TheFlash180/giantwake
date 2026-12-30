@@ -42,7 +42,7 @@ func starts() -> Array: return list.map(func(r): return r.pts[0])
 ## Medals: ROBOT is what tests/runs.gd needs for each run, rolling clean but without tricks (the same in every try). Gold is just behind it, silver a quarter slower,
 ## bronze 1.7 times as long: a first ride with a tumble or two
 const ROBOT := [32.6, 34.2, 50.6, 33.2, 44.3, 55.5, 31.1, 62.1, 40.4, 54.3]
-func par(i: int) -> Array: var r: float = ROBOT[i]; return [r * 1.03, r * 1.25, r * 1.7]
+func par(i: int) -> Array: var r: float = ROBOT[i]; return [ceilf(r * 1.03), ceilf(r * 1.25), ceilf(r * 1.7)]
 func medal(i: int, tm: float) -> int: return _rank(par(i), tm)
 func medal_name(i: int, tm: float) -> String: return ["finished", "bronze", "silver", "gold"][medal(i, tm)]
 ## the climb up a giant that is awake: gold, silver, bronze, in seconds.

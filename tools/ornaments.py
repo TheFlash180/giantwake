@@ -54,6 +54,7 @@ def join(*q):
 # ---- shapes ------------------------------------------------------------------------
 def turn(p,o,axis,prof,seg=24,layer=0,tint=0,solid=False,mat='hull',wear=0.,sharp=38,wave=None):
     """like lathe, but rounded: normals run smoothly over the profile, except at corners sharper than `sharp` degrees"""
+    if seg>=8 and wave is None: seg=max(seg,int(min(44,24*max(x[0] for x in prof)**.5)))      # as many sides as its size asks for
     o=A(o,float); R=look(axis); th=np.radians(np.linspace(0,360,seg+1)); q=A(prof,float); d=np.diff(q,axis=0); l=np.hypot(*d.T); ok=l>1e-6; f=np.stack([d[:,1],-d[:,0]],1)/np.maximum(l,1e-6)[:,None]
     na,nb=f.copy(),f.copy()
     for i in range(len(f)-1):

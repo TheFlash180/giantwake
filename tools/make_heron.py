@@ -153,7 +153,7 @@ HZc=-39.6; RL=5.5
 p.lathe((0,FY-1.5,HZc),Y,[(0,-1.6),(3.4,-1.4),(6.4,0),(8.1,.7),(8.1,1.35),(7.9,1.5),(0,1.5)],seg=40,layer=6); p.ring((0,FY-.25,HZc),Y,8.35,.4,.4,layer=0,tint=1,seg=40,solid=False)
 planks(p,-3.6,3.6,-33.2,-27.4,FY,seed=51); p.box((0,FY-.8,-31.4),(6.4,1.0,5.8),layer=0,tint=0,bevel=.3); p.box((0,FY-2.4,-31.0),(4.6,2.6,3.6),layer=0,tint=1,bevel=.5)
 for s in (-1,1): beam(p,(s*2.0,FY-4.8,-29.4),(s*4.4,FY-1.4,-36.0),.8,1.0,layer=6); beam(p,(s*3.62,FY-.2,-33.2),(s*3.62,FY-.2,-27.3),.2,.46,layer=6,solid=False); rail(p,[(s*3.5,FY,-27.8),(s*3.5,FY,-30.2)]+[(s*3.5,FY,-32.5)]+[A([s*math.sin(math.radians(a))*7.8,FY,HZc+math.cos(math.radians(a))*7.8]) for a in range(36,150,14)])      # the porch and the walk round the lantern share one rail
-beam(p,(-3.6,FY-.2,-27.32),(3.6,FY-.2,-27.32),.2,.46,layer=6,solid=False)
+for s in (-1,1): beam(p,(s*2.46,FY-.2,-27.32),(s*3.6,FY-.2,-27.32),.2,.46,layer=6,solid=False)      # not across the road
 for i in range(12):
     a=math.radians(i*30+30); x,z=math.sin(a),math.cos(a)
     if i==11: continue                     # the doorway is behind, to +z

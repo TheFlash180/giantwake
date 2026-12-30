@@ -121,7 +121,7 @@ for ax,r in (((0,1,.35),2.1),((1,.2,0),1.85),((.3,.2,1),1.6)): hull.ring(top+A([
 turn(hull,top+A([0,3.0,0]),(0,1,0),[(0,0),(.5,.25),(.7,.7),(.5,1.15),(0,1.4)],seg=12,mat='glow'); spike(hull,top+A([0,4.4,0]),(0,1,0),.3,9.0)
 turn(hull,(0,PY,DZ),(0,1,0),[(2.3,0),(2.3,.18),(1.9,.3),(1.8,.55),(.7,.7),(.5,.95),(.9,1.0),(1.0,1.12),(0,1.12)],seg=28,layer=3,tint=BL,solid=True); turn(hull,(0,PY+.3,DZ),(0,1,0),[(1.8,0),(2.05,.04),(2.05,.14),(1.8,.2)],seg=28,layer=6,tint=PS)
 for a in range(8): v=pol(5.35,PY,a*45+22.5)+A([0,0,DZ]); hull.tube(smooth([v,v+A([0,3.8,0]),dv(4.2,PY+7.6,a*45+22.5),dv(.6,PY+10.6,a*45+22.5)],9),.14,seg=5,layer=6,tint=SV)
-rail(hull,[pol(9.35,PY,a) for a in range(118,243,6)],layer=6,tint=SV,every=2.4)
+# no railing here: the gangways of the crown land all along this edge as it turns
 # --- below: the lantern belly, its road, and the flat glass of its floor
 BY=-13.2; BR_=7.5
 hoop(hull,[(6.5,-2.0),(BR_-.1,-2.6),(BR_,-3.4),(BR_,-10.6),(BR_-.6,-12.2),(BR_-1.9,BY),(0,BY)][::-1],seg=60,layer=0,tint=3,sharp=30)

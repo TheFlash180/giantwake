@@ -14,6 +14,7 @@ def look(z,up=(0,1,0)):
     x=unit(np.cross(up,z)); return np.stack([x,np.cross(z,x),z],1)
 def rot(axis,deg):
     a=unit(axis); t=math.radians(deg); c,s=math.cos(t),math.sin(t); K=A([[0,-a[2],a[1]],[a[2],0,-a[0]],[-a[1],a[0],0]]); return np.eye(3)*c+s*K+(1-c)*np.outer(a,a)
+ROUND=30.      # sides of a round thing one metre in radius
 class Part:
     def __init__(s,name,at=(0,0,0),seed=1):
         s.name=name; s.at=A(at,float); s.rng=np.random.default_rng(seed)
@@ -63,12 +64,12 @@ class Part:
                 L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; n=max(1,int(round(L[-1]/every))); t=np.linspace(0,L[-1],n+1); at=np.stack([np.interp(t,L,q[:,i]) for i in range(3)],1)
             else: at=q
             line=q if len(q)>2 and unit(q[1]-q[0])@unit(q[-1]-q[-2])<.9999 else q[[0,-1]]
-            s.tube(line+U*h,r,seg=6,layer=layer,tint=tint)
+            s.tube(line+U*h,r,seg=8,layer=layer,tint=tint)
             if mid: s.tube(line+U*h*.54,r*.6,seg=4,layer=post)
             for p in at[1:-1]: s.tube([p-U*.04,p+U*h],r*.85,seg=5,layer=post); s.lathe(p,U,[(r*2.2,0),(r*2.0,.05),(r*.8,.09)],seg=6,layer=post,solid=False,smooth=False)
             for p in (at[0],at[-1]):
                 if not any(np.linalg.norm(p-e)<.05 for e in ends): ends.append(p)
-        for p in ends: s.tube([p-U*.04,p+U*(h-.02)],r*1.35,seg=7,layer=post); s.lathe(p,U,[(r*3.2,0),(r*3.0,.07),(r*1.3,.13)],seg=8,layer=knob,tint=knobtint,solid=False); s.lathe(p+U*(h-.12),U,[(r*1.4,0),(r*2.0,.04),(r*1.5,.09),(r*2.1,.17),(r*1.9,.26),(r*1.0,.32),(0,.34)],seg=8,layer=knob,tint=knobtint,solid=False)
+        for p in ends: s.tube([p-U*.04,p+U*(h-.02)],r*1.35,seg=7,layer=post); s.lathe(p,U,[(r*3.2,0),(r*3.0,.07),(r*1.3,.13)],seg=12,layer=knob,tint=knobtint,solid=False); s.lathe(p+U*(h-.12),U,[(r*1.4,0),(r*2.0,.04),(r*1.5,.09),(r*2.1,.17),(r*1.9,.26),(r*1.0,.32),(0,.34)],seg=12,layer=knob,tint=knobtint,solid=False)
         return s
     # -- shapes
     def box(s,c,size,R=None,bevel=.12,layer=0,tint=0,solid=True,mat='hull',taper=(1,1),cell=2.6,lite=False):
@@ -117,6 +118,7 @@ class Part:
         return s
     def lathe(s,o,axis,prof,seg=24,layer=0,tint=0,solid=True,mat='hull',mag=False,smooth=True,wear_steps=True,arc=(0,360)):
         """prof: (radius, distance along axis) pairs. Every step gets its own flat ring, so edges stay crisp."""
+        if smooth and seg>=8: r_=max(q[0] for q in prof); seg=max(seg,int(min(48,ROUND*r_**.5)*(arc[1]-arc[0])/360))      # as many sides as its size asks for
         o=A(o,float); R=look(axis); full=arc==(0,360); th=np.radians(np.linspace(arc[0],arc[1],seg+1)); cs=np.stack([np.cos(th),np.sin(th)],1)
         P=lambda i,r,z:o+R@A([cs[i,0]*r,cs[i,1]*r,z])
         for (r0,z0),(r1,z1) in zip(prof[:-1],prof[1:]):
@@ -348,7 +350,8 @@ def write_glb(path,parts,extra=None):
             for a,w in [(0,0)]+[(a,w) for w in (.6,1.2) for a in np.arange(0,6.2,.785)]:
                 h=t.ray_cast(Vector(q+r*math.cos(a)*w+f*math.sin(a)*w+u*.5),Vector(-u),1.3)
                 if h[0] is not None: hs.append(h[3]-.5)
-            m['drop']=round(float(np.clip(np.percentile(hs,20),-.12,.6)),3)
+            d=float(np.percentile(hs,20)); d=min(x for x in hs if x>d-.2)-.01      # over a kerb or a board that stands a little higher, not through it
+            m['drop']=round(float(np.clip(d,-.12,.6)),3)
     buf=bytearray();views=[];acc=[];meshes=[];nodes=[]
     mats=[dict(name=n,pbrMetallicRoughness=dict(metallicFactor=0)) for n in ('hull','mag','glow')]
     def put(a,typ,comp,target=34962,norm=False):

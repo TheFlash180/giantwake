@@ -278,7 +278,7 @@ func _run_move(wish: Vector3, dt: float) -> void:
 	if grounded and vy < 0.0: vy = -2.0
 	vel = Vector3(flat.x, vy, flat.z)
 	_jumps(dt)
-	if wish.length() > .1 and flat.length() > .6: face = face.slerp(flat.normalized(), 1.0 - exp(-14.0 * dt)).normalized() if face.dot(flat.normalized()) > -.98 else flat.normalized()
+	if wish.length() > .1 and flat.length() > .6: face = face.slerp(flat.normalized(), 1.0 - exp(-14.0 * dt)).normalized() if face.dot(flat.normalized()) > -.98 and face.distance_squared_to(flat.normalized()) > 1e-6 else flat.normalized()
 	_slide(dt, .5)
 
 func _jumps(_dt: float) -> void:

@@ -103,7 +103,7 @@ def tuft(p,c,r=1.,h=1.6,n=22,seed=0,tint=1,layer=1,spread=.7,box=None):
 def sheaf(p,c,h=3.4,r=.9,seed=0,tint=2,lean=(0,0,0)):
     """a tied sheaf of straw"""
     g=np.random.default_rng(seed); c=A(c,float); a=unit(Y+A(lean,float)); R=look(a)
-    p.lathe(c,a,[(r*1.05,0),(r*.62,h*.45),(r*.62,h*.52),(r*.95,h*.8),(0,h*.86)],seg=9,layer=0,tint=tint,solid=False,smooth=False); p.lathe(c+a*h*.46,a,[(r*.70,-.16),(r*.76,0),(r*.70,.16)],seg=10,layer=2,solid=False)
+    p.lathe(c,a,[(r*1.05,0),(r*.62,h*.45),(r*.62,h*.52),(r*.95,h*.8),(0,h*.86)],seg=22,layer=0,tint=tint,solid=False); p.lathe(c+a*h*.46,a,[(r*.70,-.16),(r*.76,-.09),(r*.76,.09),(r*.70,.16)],seg=22,layer=2,solid=False)
     for i in range(16): an=g.random()*6.283; q=g.random()*r*.8; b=c+R@A([math.cos(an)*q,math.sin(an)*q,h*.72]); leaf(p,b,a+R@A([math.cos(an),math.sin(an),0])*.55,h*.42*g.uniform(.8,1.2),.16,n=R@A([-math.sin(an),math.cos(an),0]),layer=0,tint=tint,bend=.1)
 def rail(p,pts,h=1.1,layer=2,r=.07,every=None,**k): p.railing(pts,h,every,r,layer,post=2,**k)
 def bowl(p,c,axis,r,layer=6,tint=0,glow=0,seg=24,depth=.6):

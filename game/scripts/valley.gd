@@ -32,7 +32,7 @@ func _ready() -> void:
 		var g := Props.glow(Color(1.0, .72, .38), .08); var n := Props.make("stone", null); add_child(n); n.global_transform = Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.BACK, sin(i * 5.1) * .06), p); n.add_child(Props.make("stone_glow", g)); n.visibility_range_end = 700
 		var b := StaticBody3D.new(); b.collision_layer = 1; n.add_child(b); b.add_child(Props.solid("stone"))
 		var read: bool = ("stone%d" % i) in Game.S.stones; g.set_shader_parameter("power", 1.0 if read else .35); stones.append({at = p, f = f, g = g, read = read, words = q})
-		if i == 14: var ch := Props.make("chair", null, Props.hull_mat([], .9, .3)); add_child(ch); var cp := p + f * 1.2 + f.cross(Vector3.UP) * 2.2; cp.y = w.height(cp.x, cp.z); ch.global_transform = Transform3D(Basis(Vector3.UP, a + .5), cp); ch.scale = Vector3.ONE * 1.25; chair = ch.global_transform
+		if i == 14: var ch := Props.make("chair", null, Props.hull_mat([], .9, .3)); add_child(ch); var lk := Vector3(-.56, 0, -.83); var cp := p + lk * 1.5 + lk.cross(Vector3.UP) * 2.8; cp.y = w.height(cp.x, cp.z); ch.global_transform = Transform3D(Basis(Vector3.UP, atan2(.56, .83)), cp); ch.scale = Vector3.ONE * 1.25; chair = ch.global_transform      # it looks over the lake
 	# forty places worth climbing to: tops, edges and islands, well apart
 	var r := RandomNumberGenerator.new(); r.seed = 77; var c := []
 	for i in 2600:

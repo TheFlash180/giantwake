@@ -6,6 +6,7 @@ const ACTIVE := 330.0
 const START := {   # how it is before it wakes: [standing?, share of its full speed]
 	"marrow": [0.0, 0.0], "thresher": [1.0, .45], "heron": [1.0, .5], "wether": [0.0, 0.0], "widow": [0.0, 0.0]}
 const VOICE_SIZE := 60.0
+const LAMPS := .55              # how bright its own lamps burn, awake
 var id := ""
 var main: Node
 var bodies: Array[Giant] = []
@@ -47,7 +48,7 @@ func _ready() -> void:
 			elif k.begins_with("jet_"): _jet(g, t)
 			elif k == "gate": _gate(g, t)
 			elif k == "heart": _heart(g, t)
-	if Game.is_awake(id): first.rise = 1.0; first.speed = first.top_speed; _open(false)
+	if Game.is_awake(id): first.rise = 1.0; first.speed = first.top_speed; _open(false); for g in bodies: g.kindle(1.0, LAMPS)
 	else: first.rise = START[id][0]; first.speed = first.top_speed * START[id][1]
 	if not Game.is_awake(id): for g in bodies: g.turning = 1.0 if id == "widow" else .55      # nobody should wait long for the crown to come round
 	if left() == 0: _open(false)
@@ -165,8 +166,7 @@ func _snap(c: Clamp, o: Vector3) -> void:
 	if l == 0: _open()
 	Game.save_game()
 
-func shiver(k: float) -> void:
-	var tw := create_tween(); tw.tween_method(func(t: float): first.shudder = Transform3D(Basis(Vector3.BACK, sin(t * 26.0) * .012 * k * (1.0 - t)), Vector3(0, sin(t * 31.0) * .16 * k * (1.0 - t), 0)), 0.0, 1.0, 1.3)
+func shiver(k: float) -> void: first.shake_t = 0.0; first.shake_k = k
 
 func _footfall(at: Vector3, _leg: int) -> void:
 	var p: Player = Game.player
@@ -186,9 +186,25 @@ func wake() -> void:
 	main.hud.cinema(true); Sound.tune("wake_" + id, .5); Sound.play("wake"); main.burr.look_at_p = world_at(heart.g, heart.t).origin; main.cam.held = _film
 	p.face = (world_at(heart.g, heart.t).origin - p.global_position).slide(Vector3.UP).normalized(); p._basis()
 	var r0 := first.rise; var v0 := first.speed
-	weather.take({"mood": {"marrow": World.MOODS.rain, "thresher": World.MOODS.fair, "heron": World.MOODS.fair, "wether": World.MOODS.gold, "widow": World.MOODS.night}[id], "rain": 1.0 if id == "marrow" else 0.0, "snow": .8 if id == "widow" else 0.0})
-	set_meta("r0", r0); set_meta("v0", v0); done_wake = false
+	weather.take({"mood": {"marrow": World.MOODS.rain.merged({fog = .0008, vol = .0016, horizon = Color(.34, .40, .45)}, true), "thresher": World.MOODS.fair, "heron": World.MOODS.fair, "wether": World.MOODS.gold, "widow": World.MOODS.night}[id], "rain": 1.0 if id == "marrow" else 0.0, "snow": .8 if id == "widow" else 0.0})
+	set_meta("r0", r0); set_meta("v0", v0); done_wake = false; own_at = Vector3.ZERO
 var done_wake := false
+const OWN := 14.4
+const OWN_END := 19.4
+var own_at := Vector3.ZERO
+var own: Node                  # rain on the lens, or seeds on the wind
+## the shot that belongs to this giant alone: where the camera stands, and what is in the air
+func _own(dt: float) -> void:
+	if wt < OWN or wt >= OWN_END:
+		if own: own.queue_free(); own = null
+		return
+	if own_at == Vector3.ZERO: var at := first.hull.now * (Vector3(9, 0, -108) if id == "marrow" else Vector3(15, 0, -58)); own_at = main.ground(at.x, at.z, 2.0)
+	if own == null and id == "marrow": own = Lens.new(); main.add_child(own)
+	if own is Lens: own.rain(smoothstep(OWN, OWN + 1.6, wt), dt)
+	if own == null and id == "thresher":
+		var from := first.hull.now * Vector3(0, 8, -6); var to := (own_at - from).normalized()
+		var s := Fx.it._burst(420, 3.4, Fx.it.soft, Color(1.0, .90, .62, .95), Vector2(.14, .40), Vector2(12, 24), 13.0, Vector3(0, -.5, 0), .4, false); s.one_shot = false; s.explosiveness = 0.0; s.preprocess = 2.5; var pm: ParticleProcessMaterial = s.process_material; pm.direction = to; pm.emission_sphere_radius = 9.0; pm.turbulence_enabled = true; pm.turbulence_noise_strength = 1.6; pm.turbulence_noise_scale = 4.0; pm.turbulence_influence_min = .05; pm.turbulence_influence_max = .16
+		s.visibility_aabb = AABB(Vector3.ONE * -90, Vector3.ONE * 180); main.add_child(s); s.global_position = from; s.emitting = true; own = s
 
 func _waking(dt: float, p: Player) -> void:
 	var was := wt; wt += dt
@@ -206,8 +222,11 @@ func _waking(dt: float, p: Player) -> void:
 		done_wake = true; Game.add("awake", id); Game.woke.emit(id); for g in bodies: g.turning = 1.0
 		main.cam.shake = .7; p.ctl.rumble(1, 1, 1.0); weather.flash = 1.0 if id == "marrow" else 0.0; Sound.play("voice/" + id, first.hull.global_position, 4, 1.0, VOICE_SIZE * 3); Fx.burst("boom", world_at(heart.g, heart.t).origin, Vector3.UP, 3.0); Game.save_game()
 		if id == "marrow": Sound.play("thunder")
+	for g in bodies: g.kindle(clampf((wt - 14.6) / 4.0, 0.0, 1.0) if id == "widow" else clampf((wt - 11.0) / 3.0, 0.0, 1.0), LAMPS)
+	_own(dt)
 	if wt > 13.0: first.speed = move_toward(first.speed, first.top_speed, dt * .8)
 	if wt > 24.0:
+		if own: own.queue_free(); own = null
 		waking = false; first.rise = 1.0; first.stepping_free = 0.0; p.frozen = false; main.cam.held = Callable(); main.cam.snap(); main.burr.look_at_p = Vector3.INF; main.hud.cinema(false); main.burr.mood = 1.0
 		weather.let_go()
 		if skip > 1.0:       # Burr goes with whatever it stands on, however far that jumps
@@ -224,12 +243,20 @@ func _film(cam: Camera3D, _dt: float) -> void:
 		c = p.global_position - way * lerpf(3.4, 2.5, k) + side * lerpf(-1.3, 1.2, k) + Vector3.UP * lerpf(1.1, .45, k); l = p.global_position.lerp(ht, .62) + Vector3.UP * .35; fv = 46.0
 	elif wt < 8.6:
 		var lg: Giant.Leg = first.legs[0]; var out := (lg.at - o).slide(Vector3.UP).normalized(); c = lg.at + out * 17.0 + b * Vector3(0, 0, -16) ; c.y = Game.world.height(c.x, c.z) + 2.2; l = o + Vector3.UP * (h + 4.0) + out * 4.0; fv = 66.0
-	elif wt < 17.0:
+	elif wt < OWN:
 		var a2 := (wt - 8.6) * .035; var r := size * 2.5 + 45.0; c = o + (b * Vector3(sin(.75 + a2), 0, -cos(.75 + a2))) * r; c.y = maxf(Game.world.height(c.x, c.z) + 6.0, o.y + size * .35) + (wt - 8.6) * 2.2; l = o + Vector3.UP * h * .85; fv = 52.0
+	elif wt < OWN_END:      # a shot of its own
+		var k := smoothstep(OWN, OWN_END, wt); var t := first.hull.now; fv = 54.0
+		match id:
+			"marrow": c = own_at; l = t * Vector3(0, 6, -52); fv = 62.0      # she comes on through the rain, over the lens
+			"thresher": c = own_at; l = t * Vector3(0, 6, -8); fv = 58.0                # the seeds go by
+			"heron": var y := lerpf(2.0, 60.0, k); c = t * Vector3(lerpf(34, 24, k), y + 3.0, lerpf(-44, -78, k)); l = t * Vector3(0, y, lerpf(-22, -42, k))      # up the neck, as it unfolds
+			"wether": c = t * Vector3(lerpf(17, 11, k), -27.0, lerpf(-20, -10, k)); l = t * Vector3(0, -4, 4); fv = 66.0      # under the bells
+			_: c = t * Vector3(lerpf(-46, -38, k), lerpf(-16, 12, k), -52); l = t * Vector3(0, lerpf(2, 30, k), 6)       # lamp after lamp, from the feet to the crown
 	else:
 		# [how far off, how high (of its height, and more), looks how high, how far ahead]
 		var q: Array = {"widow": [105.0, .3, 6.0, 1.15, -60.0], "heron": [150.0, 1.0, 40.0, 1.45, -20.0], "thresher": [125.0, 1.0, 34.0, .7, 10.0]}.get(id, [105.0, 1.0, 34.0, .8, -60.0])
-		var a3 := (wt - 17.0) * .03; c = o + b * Vector3(-sin(2.5 + a3) * q[0], size * q[1] + q[2] + (wt - 17.0) * 2.0, -cos(2.5 + a3) * q[0]); l = o + b * Vector3(0, size * q[3], q[4]); fv = 58.0
+		var a3 := (wt - OWN_END) * .03; c = o + b * Vector3(-sin(2.5 + a3) * q[0], size * q[1] + q[2] + (wt - OWN_END) * 2.0, -cos(2.5 + a3) * q[0]); l = o + b * Vector3(0, size * q[3], q[4]); fv = 58.0
 	c.y = maxf(c.y, Game.world.height(c.x, c.z) + 1.6)
 	var s: float = main.cam.shake * main.cam.shake * main.cam.shake_scale; main.cam.shake = maxf(0.0, main.cam.shake - _dt * .5)
 	c += Vector3(sin(clock * 43.0), sin(clock * 51.0), cos(clock * 47.0)) * s * .5

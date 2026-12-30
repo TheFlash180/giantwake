@@ -56,7 +56,7 @@ func _do(k: String, v: String) -> void:
 				Game.S.awake.append(id); if not id in Game.S.met: Game.S.met.append(id)
 				if m.levels.has(id):
 					m.levels[id].first.rise = 1.0; m.levels[id].first.speed = m.levels[id].first.top_speed; m.levels[id]._open(false)
-					for g3 in m.levels[id].bodies: g3.turning = 1.0; g3.place(g3.s)
+					for g3 in m.levels[id].bodies: g3.turning = 1.0; g3.kindle(1.0, Level.LAMPS); g3.place(g3.s)
 			m.apply_gifts(); m.weather.fast = true
 		"roll": p.ctl.fake["roll"] = float(v)
 		"wish":
@@ -92,6 +92,7 @@ func _do(k: String, v: String) -> void:
 		"quality": m.gfx.level = int(v); m.gfx.apply()
 		"count": await _count(v)
 		"photo": m.photo(v == "1"); await _t(.6)
+		"tail": var tr: Vector3 = m.yard.rungs[0].global_position; var tb: Vector3 = m.giants.marrow.hull.now.basis.z.slide(Vector3.UP).normalized(); p.put(m.ground(tr.x + tb.x * float(v), tr.z + tb.z * float(v), .7), -tb); m.cam.pitch = .25; m.weather.fast = true; await _t(.6)
 		"stone": var sv: Dictionary = m.valley.stones[int(v)]; var so: Vector3 = sv.at + (sv.f as Vector3) * 7.0; p.put(m.ground(so.x, so.z, .7), -sv.f); m.weather.fast = true; await _t(1.2)
 
 ## what the picture is made of: how much goes away when each kind of thing is hidden

@@ -291,7 +291,8 @@ func _stand_on(dt: float) -> void:
 
 func _air_ride(dt: float) -> void:
 	# in the air close to a giant you keep moving with it; far away you do not
-	if ride and global_position.distance_to(ride.now.origin) > 55.0: _swap(null, dt)
+	if ride and global_position.distance_to(ride.now.origin) > (95.0 if ride.giant and ride.giant.id == "widow" else 55.0):      # her needle stands far out: a hop there is still a hop on her
+		_swap(null, dt)
 
 # --- as a wheel, on ordinary ground ---------------------------------------------
 func _wheel_move(wish: Vector3, dt: float) -> void:

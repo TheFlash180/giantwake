@@ -15,7 +15,7 @@ vec3 drops(vec2 uv, float n, float seed) {
 void fragment() {
 	vec2 uv = UV * vec2(SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x, 1.0); vec3 a = drops(uv, 3.4, 1.0); vec3 b = drops(uv + .37, 8.0, 7.0); vec3 c = drops(uv + .71, 19.0, 3.0);
 	vec2 o = a.xy + b.xy * .7 + c.xy * .4; float k = clamp(a.z + b.z + c.z, 0.0, 1.0);
-	vec3 p = texture(screen, clamp(SCREEN_UV - o * vec2(.055, .085), 0.0, 1.0)).rgb; COLOR = vec4(p * (1.0 - .22 * k * dot(o, o) + .10 * k * step(o.y, -.35)), k);
+	vec3 p = texture(screen, clamp(SCREEN_UV - o * vec2(.055, .085), 0.0, 1.0)).rgb; COLOR = vec4(p * (1.0 - .22 * k * dot(o, o) + .28 * k * smoothstep(-.25, -.7, o.y)), k);
 }"
 var m := ShaderMaterial.new()
 var clock := 0.0

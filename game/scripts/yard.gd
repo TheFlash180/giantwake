@@ -64,7 +64,10 @@ func _tail() -> void:
 	tail = Node3D.new(); g.hull.add_child(tail); var mat := Props.hull_mat()
 	for q in [[Vector3(-3.4, 12.4, 36), Vector3(0, 19.4, TAIL_Z + .4), .24], [Vector3(3.4, 12.4, 36), Vector3(0, 19.4, TAIL_Z + .4), .24], [Vector3(0, 19.4, TAIL_Z), Vector3(0, TAIL[0] - 3.0, TAIL_Z), .07]]:
 		var c := CylinderMesh.new(); c.radial_segments = 8; c.rings = 0; c.top_radius = q[2]; c.bottom_radius = q[2]; c.height = q[0].distance_to(q[1]); c.material = mat; var n := MeshInstance3D.new(); n.mesh = c; tail.add_child(n); var up: Vector3 = (q[1] - q[0]).normalized(); n.transform = Transform3D(Basis(Quaternion(Vector3.UP, up)) if absf(up.y) < .999 else Basis.IDENTITY, (q[0] + q[1]) * .5)
-	for y in TAIL: var gl := Props.glow(Color(.4, .85, 1.0), .12); var h := Props.make("hook", null, mat); h.position = Vector3(0, y, TAIL_Z); h.scale = Vector3.ONE * 1.5; tail.add_child(h); h.add_child(Props.make("hook_glow", gl)); h.set_meta("glow", gl); rungs.append(h)
+	for y in TAIL: var gl := Props.glow(Color(.4, .85, 1.0), .12); var h := Props.make("hook", null, mat); h.position = Vector3(0, y, TAIL_Z); h.scale = Vector3.ONE * 2.6; tail.add_child(h); h.add_child(Props.make("hook_glow", gl)); h.set_meta("glow", gl); rungs.append(h)
+	var bead := SphereMesh.new(); bead.radius = .26; bead.height = .52; bead.radial_segments = 10; bead.rings = 5; bead.material = Props.glow(Color(.4, .85, 1.0), 2.2); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = bead; mm.instance_count = 15
+	for i in 15: mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0, lerpf(TAIL[0] - 3.0, 18.6, i / 14.0), TAIL_Z)))      # small blue lamps, so the line is seen against the hull and in rain
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; tail.add_child(mi)
 	_tail_out()
 func _tail_out() -> void:
 	if tail == null: return
@@ -114,7 +117,7 @@ func _physics_process(dt: float) -> void:
 		if not tail.visible and Game.is_awake("marrow") and not main.busy(): _tail_out()
 		if tail.visible and p.can_tether and p.ride == null and p.grounded and rungs[0].global_position.distance_to(o) < 60.0: main.hint("tail", 6.0)
 	for h: Node3D in all_hooks:
-		swung = swung or p.rope == h; var pw := 1.6 if p.aim == h or p.rope == h else (.4 if p.can_tether else .05)
+		swung = swung or p.rope == h; var pw := 1.6 if p.aim == h or p.rope == h else (.05 if not p.can_tether else 1.2 if h in rungs else .4)
 		if h.get_meta("pw", -1.0) != pw: h.set_meta("pw", pw); h.get_meta("glow").set_shader_parameter("power", pw)
 	for v in vents:
 		var d: Vector3 = o - v.at; var r := Vector2(d.x, d.z).length()

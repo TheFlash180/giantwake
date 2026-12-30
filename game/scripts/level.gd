@@ -202,8 +202,8 @@ func _own(dt: float) -> void:
 	if own == null and id == "marrow": own = Lens.new(); main.add_child(own)
 	if own is Lens: own.rain(smoothstep(OWN, OWN + 1.6, wt), dt)
 	if own == null and id == "thresher":
-		var from := first.hull.now * Vector3(0, 8, -6); var to := (own_at - from).normalized()
-		var s := Fx.it._burst(420, 3.4, Fx.it.soft, Color(1.0, .90, .62, .95), Vector2(.14, .40), Vector2(12, 24), 13.0, Vector3(0, -.5, 0), .4, false); s.one_shot = false; s.explosiveness = 0.0; s.preprocess = 2.5; var pm: ParticleProcessMaterial = s.process_material; pm.direction = to; pm.emission_sphere_radius = 9.0; pm.turbulence_enabled = true; pm.turbulence_noise_strength = 1.6; pm.turbulence_noise_scale = 4.0; pm.turbulence_influence_min = .05; pm.turbulence_influence_max = .16
+		var out := (first.hull.now * Vector3(0, 6, -8) - own_at).normalized(); var from := own_at + out * 15.0; var to := (out.cross(Vector3.UP) - out * .7 + Vector3.UP * .15).normalized()      # near the camera and past it, or nobody sees them
+		var s := Fx.it._burst(700, 5.0, Fx.it.soft, Color(1.0, .90, .62, .95), Vector2(.12, .34), Vector2(3, 6), 16.0, Vector3(0, -.2, 0), .4, false); s.one_shot = false; s.explosiveness = 0.0; s.preprocess = 4.0; var sm: StandardMaterial3D = s.draw_pass_1.material.duplicate(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.proximity_fade_enabled = false; s.draw_pass_1.material = sm; var pm: ParticleProcessMaterial = s.process_material; pm.direction = to; pm.emission_sphere_radius = 12.0; pm.turbulence_enabled = true; pm.turbulence_noise_strength = 1.6; pm.turbulence_noise_scale = 4.0; pm.turbulence_influence_min = .05; pm.turbulence_influence_max = .16
 		s.visibility_aabb = AABB(Vector3.ONE * -90, Vector3.ONE * 180); main.add_child(s); s.global_position = from; s.emitting = true; own = s
 
 func _waking(dt: float, p: Player) -> void:

@@ -50,6 +50,7 @@ var frozen := false
 var air_t := 0.0
 var spin := 0.0                # how far the wheel has turned
 var lost_mag := 0.0
+var mag_off := 0.0             # for a moment no road can hold the wheel
 var ground_n := Vector3.UP
 var last_normal := Vector3.UP
 var run_shape: CollisionShape3D
@@ -125,7 +126,7 @@ func _physics_process(dt: float) -> void:
 		want_wheel = latch
 	if want_wheel != wheel: _shift(want_wheel)
 	buffer = .15 if ctl.hit("jump") else maxf(0.0, buffer - dt)
-	jump_held = ctl.held("jump")
+	jump_held = ctl.held("jump"); mag_off -= dt
 	kick_t = maxf(0.0, kick_t - dt)
 	charge = minf(charge_max, charge + dt * (.55 if grounded else .16) * (1.0 + strength))
 	if ctl.hit("recall"): go_perch(); return
@@ -133,7 +134,7 @@ func _physics_process(dt: float) -> void:
 	_tether(dt)
 	if rope and not haul: pass
 	elif grip: _wind(dt)
-	elif wheel and (mag or lost_mag > 0.0 or _near_mag()): _mag_move(wish, dt)
+	elif wheel and mag_off <= 0.0 and (mag or lost_mag > 0.0 or _near_mag()): _mag_move(wish, dt)
 	elif wheel: _wheel_move(wish, dt)
 	else: _run_move(wish, dt)
 	if rope and haul: _taut(wish, dt)
@@ -421,6 +422,7 @@ func _mag_float(dt: float) -> void:
 	vel -= up * 48.0 * dt
 	var c := move_and_collide(vel * dt)
 	if c and not (c.get_collider().collision_layer & L_MAG): vel = vel.slide(c.get_normal()); lost_mag = minf(lost_mag, .1)
+	elif c and lost_mag < .33: vel = vel.slide(c.get_normal()); move_and_collide(c.get_remainder().slide(c.get_normal()))   # hanging on the edge of a road: slip along it
 	if lost_mag <= 0.0: up = Vector3.UP; _air_ride(dt)
 
 func _is_mag(h: Dictionary) -> bool:

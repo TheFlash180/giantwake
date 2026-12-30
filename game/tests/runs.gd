@@ -19,11 +19,11 @@ func to_point(at: Vector3, near: float, limit: float) -> float:
 func run() -> void:
 	m.weather.set_process(false); p.can_glide = true
 	if Game.has("sparks"):
-		var bad := 0; var a := int(Game.opt("from", "0")); var b := mini(int(Game.opt("to", "99")), m.valley.spots.size())
+		var bad := 0; var a := int(Game.opt("from", "0")); var b := mini(int(Game.opt("to", "99")), Yard.FIRST_SPARK)      # the last ten belong to tests/yard.gd
 		for i in range(a, b):
 			var s: Vector3 = m.valley.spots[i]; var ok := false
-			for k in 4:
-				var q := Vector2(s.x, s.z) + Vector2(55, 0).rotated(k * PI * .5 + .6); var h := Game.world.height(q.x, q.y)
+			for k in 8:      # from near, too: an island is small
+				var q := Vector2(s.x, s.z) + Vector2(55 if k < 4 else 22, 0).rotated(k * PI * .5 + .6); var h := Game.world.height(q.x, q.y)
 				if h < 32.0: continue
 				p.put(m.ground(q.x, q.y, .8), s - m.ground(q.x, q.y)); if (await to_point(s + Vector3.UP * 1.2, 1.7 if i % 3 else 3.4, 16.0)) >= 0.0: ok = true; break
 			if not ok: bad += 1; print("  spark %d at %s: not reached" % [i, s])

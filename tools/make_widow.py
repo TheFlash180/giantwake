@@ -300,11 +300,11 @@ sk=lambda r,a: pol(r,19.0+(r-3.7)/14.6*2.5,a).tolist()
 CREST=(int(np.argmax(A(ROADS['ride']['p'])[:,1]))+1.5)/len(ROADS['ride']['p'])
 ROUTES=dict(
   up=[(pol(12.6,2.3,29)).tolist(),['walk',pol(12.2,2.55,0).tolist()],['road','wall0']],
-  catch=[pol(6.0,TY+.3,40).tolist(),['walk',(ST[0]+pol(2.9,-1.75,20)).tolist()],['hop',ST[0].tolist()],['hop',ST[1].tolist()],['until','crown',sk(6.6,0),(ST[1]+side(70)*2.9+A([0,2.2,0])).tolist(),1.0],['hop',sk(6.9,0),'crown'],['walk',sk(16.6,0),'crown']],
+  catch=[pol(6.0,TY+.3,40).tolist(),['walk',(ST[0]+pol(2.9,-1.75,20)).tolist()],['hop',ST[0].tolist()],['hop',ST[1].tolist()],['until','crown',sk(6.6,0),(ST[1]+side(70)*3.4+A([0,2.2,0])).tolist(),1.0],['hop',sk(6.9,0),'crown'],['walk',sk(16.6,0),'crown']],
   a=['catch',['road','ride'],['part','seat',.45]],
   top=['catch',['walk',pol(16.7,21.4,3.4).tolist(),'crown'],['hop',pol(20.35,23.4,10.6).tolist(),'crown'],['hop',pol(20.35,25.05,15.6).tolist(),'crown'],['hop',pol(22.9,Y1+.12,17.6).tolist(),'crown'],['walk',pol(23.9,Y1+.12,21).tolist(),'crown'],['walk',pol(23.9,Y1+.12,28).tolist(),'crown'],['walk',pol(21.9,Y1+.12,30).tolist(),'crown'],['walk',pol(12,PY+.1,30).tolist(),'crown'],['until','crown',pol(9.75,PY+.1,30).tolist(),pol(9.75,PY+.1,20).tolist(),1.2],['walk',pol(8.4,PY,18).tolist()],['walk',(0,PY,-7.2)]],
   b=[pol(12.0,2.4,75).tolist(),['walk',(pol(10.6,2.2,60)+side(60)*3.4).tolist()],['walk',pol(10.35,2.5,60).tolist()],['walk',pol(11.7,2.55,60).tolist()],['road','under'],['road','floor']],
-  c=[(0,PY+.3,9.0),['until','crown',pol(9.75,PY+.1,30).tolist(),(0,PY+.1,9.8),1.0],['walk',pol(13,PY+.1,30).tolist(),'crown'],['walk',pol(23.9,Y1+.12,30).tolist(),'crown'],['until','crown',pol(25,Y1+.12,30).tolist(),(0,Y1+.1,25),1.5],['hop',(0,LY,28.6)],['road','spire']])
+  c=[(0,PY+.3,9.0),['until','crown',pol(9.75,PY+.1,30).tolist(),(0,PY+.1,9.8),1.0],['walk',pol(13,PY+.1,30).tolist(),'crown'],['walk',pol(23.9,Y1+.12,30).tolist(),'crown'],['until','crown',pol(25,Y1+.12,30).tolist(),(0,Y1+.1,25),1.5],['hop',(0,LY,28.6)],['walk',(0,LY,27.6)],['walk',(0,LY,28.7)],['road','spire']])
 for k,v in ROUTES.items():
     if v[0]=='catch': ROUTES[k]=ROUTES['catch']+v[1:]
 if __name__=='__main__':

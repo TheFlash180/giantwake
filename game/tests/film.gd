@@ -64,7 +64,7 @@ func _do(k: String, v: String) -> void:
 		"round":
 			if not m.finale.on: Game.S.ended = false; m.finale.begin(); await _t(8.0)
 			var f: Finale = m.finale; get_viewport().disable_3d = true
-			while f.pd < float(v): var a: Transform3D = f.frame(f.pd + 7.0, f.lead); p.ctl.fake = {"roll": 1.0, "wish": (a.origin + a.basis.y * .5 - p.global_position).normalized()}; await get_tree().physics_frame
+			while f.pd < float(v): var a: Transform3D = f.frame(f.pd + 7.0, f.lead); p.ctl.fake = {"roll": 1.0, "wish": (a.origin + a.basis.y * .5 - p.global_position).normalized()}; _gaps(f); await get_tree().physics_frame
 		"day": m.weather.day = float(v); m.weather.fast = true
 		"probe":
 			for q in ["none", "hud", "cam", "burr", "weather", "fx", "runs", "valley", "levels", "pl", "main"]:
@@ -80,3 +80,9 @@ func _do(k: String, v: String) -> void:
 			m.finale.begin(); await _t(9.0); var e: Finale = m.finale; e.pd = (e.rows - 4) * Finale.STEP; var et: Transform3D = e.frame(e.pd, e.lead); p.put(et.origin + et.basis.y * .8, -et.basis.z); e._end(); await _t(2.0)
 		"photo": m.photo(v == "1"); await _t(.6)
 		"stone": var sv: Dictionary = m.valley.stones[int(v)]; var so: Vector3 = sv.at + (sv.f as Vector3) * 7.0; p.put(m.ground(so.x, so.z, .7), -sv.f); m.weather.fast = true; await _t(1.2)
+
+func _gaps(f: Finale) -> void:
+	for i in f.holes.size():
+		var h: Array = f.holes[i]
+		if f.pd > h[0] - 4.0 and f.pd < h[0] + 3.0 and Game.player.ride: Game.player.ctl.fake["jump"] = 1.0; Game.player.ctl.fake["jump!"] = true
+		if i == 1 and f.pd > h[0] - 1.0 and f.pd < h[1] and not Game.player.ride: Game.player.ctl.fake["tether"] = 1.0

@@ -142,8 +142,17 @@ for name,r in ROUTES.items():
     h=h*(1-w)+(hs[i]+n)*w
     paths=np.maximum(paths,(1-ss(r['width']*.25,r['width']*.75,d+fbm(120,3,31)*14)))
     routes[name]=dict(closed=True,width=r['width'],pts=[[round(float(a),2),round(float(c),2),round(float(b),2)] for a,b,c in zip(L[::4,0],L[::4,1],hs[::4])])
-# the start: a hollow in the south-west where Burr wakes
-sx,sz=-40,760
+# the start: a hollow in the bank of the dry river, where Burr wakes. A worn way leads up over a lip, and only from there is Marrow seen
+sx,sz=-322,838
+def seg(a,b):
+    """how far along a line, and how far off it"""
+    d=np.subtract(b,a); L=np.hypot(*d); u=((X-a[0])*d[0]+(Z-a[1])*d[1])/L; return u/L,np.abs((X-a[0])*d[1]-(Z-a[1])*d[0])/L,np.maximum(np.maximum(-u,u-L),0)
+box=(np.abs(X+270)<110)&(np.abs(Z-800)<110)
+k,o,e=seg((-272,776),(-226,838)); w=np.exp(-((o/15)**2+(e/14)**2)); lip=52+fbm(300,2,731)*.8; h=np.where(box,h*(1-w)+np.maximum(h,lip)*w,h)        # the lip
+w=1-ss(9,24,np.hypot(X-sx,Z-sz)); h=h*(1-w)+(36.0+fbm(400,2,733)*.5)*w                                                                        # the hollow
+k,o,e=seg((sx,sz),(-256,794)); w=(1-ss(4.5,15,o))*(1-ss(0,8,e)); up=36+16.2*ss(.24,1.0,k); h=h*(1-w)+up*w                                      # the way up
+k2,o2,e2=seg((-256,794),(-190,748)); w=(1-ss(5,16,o2))*(1-ss(0,12,e2)); down=52.2-(52.2-44)*ss(0,1,k2); h=np.where(box,h*(1-w)+down*w,h)             # and down again, towards her
+for q,v in ((o+e*2,1.0),(o2+e2*2,.9)): paths=np.maximum(paths,np.where(box,v*(1-ss(2.2,6.5,q+fbm(160,3,37)*5)),0))
 # --- what lies on top ---------------------------------------------------------
 gy,gx=np.gradient(h,S); slope=np.hypot(gx,gy)
 curv=gaussian_filter(h,6)-h

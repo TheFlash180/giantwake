@@ -38,8 +38,11 @@ func go(g: Giant, way: Array) -> Array:
 			if close and (mode not in ["j", "s"] or p.grounded): break
 			if k > 60 * 9: return [false, t, "%d %s, at %s" % [i, str(w), (h.affine_inverse() * p.global_position).snapped(Vector3.ONE * .1)]]
 			var f := {"wish": (d if mode == "r" and p.mag else fl).normalized()}
-			if mode == "r": f["roll"] = 1.0
-			elif mode == "w" and fl.length() < 2.0: f["wish"] *= .5
+			if mode == "r":
+				f["roll"] = 1.0
+				if i + 1 < way.size() and way[i + 1][3] == "d" and d.length() < 9.0 and p.vel.length() > 10.0: f["wish"] = -p.vel.normalized()   # about to let go: brake
+			if mode == "d" and not p.grounded: var fv := Vector3(d.x, 0, d.z); f["wish"] = ((fv * 3.0 - Vector3(p.vel.x, 0, p.vel.z)) / 5.0).limit_length(1.0)
+			if mode == "w" and fl.length() < 2.0: f["wish"] *= .5
 			if mode == "h": f["roll"] = 1.0; f["wish"] = d.normalized(); f["jump"] = 1.0; if k == 1 or (k == 18 and not p.mag): f["jump!"] = 1.0
 			if mode == "j":
 				if p.wheel: f["roll"] = 1.0 if k < 1 else 0.0
@@ -61,4 +64,5 @@ func go(g: Giant, way: Array) -> Array:
 			p.ctl.fake = f
 			if Game.has("trace") and k % int(Game.opt("every", "15")) == 0: print("   %d %s at %s mag=%s gnd=%s v=%.1f up=%s on=%s" % [i, mode, (h.affine_inverse() * p.global_position).snapped(Vector3.ONE * .1), p.mag, p.grounded, p.vel.length(), (h.basis.inverse() * p.up).snapped(Vector3.ONE * .1), p.ride.name if p.ride else &"-"])
 			await tick(); k += 1; t += 1.0 / 60.0
+		if mode in ["w", "s"] and i + 1 < way.size() and way[i + 1][3] == "r": p.ctl.fake = {}; await secs(.35)   # stand still before setting off
 	return [true, t, ""]

@@ -12,6 +12,7 @@ var fx: Fx
 var weather: Weather
 var runs: Runs
 var valley: Valley
+var yard: Yard
 var finale: Finale
 var photo_on := false
 var phase := "load"               # load, title, intro, play, end, leave
@@ -40,7 +41,7 @@ func _ready() -> void:
 	for k in ["grow", "wet", "wind", "snow"]: if Game.has(k): RenderingServer.global_shader_parameter_set("g_" + k, float(Game.opt(k)))
 	await _giants(boot)
 	ctl = Controls.new(); add_child(ctl); pl = Player.new(); pl.ctl = ctl; add_child(pl); cam = CamRig.new(pl, ctl); add_child(cam); burr = Burr.new(pl); pl.add_child(burr); add_child(BurrSound.new(self))
-	hud = Hud.new(self); add_child(hud); menu = Menu.new(self); add_child(menu); runs = Runs.new(self); add_child(runs); valley = Valley.new(self); add_child(valley); finale = Finale.new(self); add_child(finale)
+	hud = Hud.new(self); add_child(hud); menu = Menu.new(self); add_child(menu); runs = Runs.new(self); add_child(runs); yard = Yard.new(self); add_child(yard); valley = Valley.new(self); add_child(valley); finale = Finale.new(self); add_child(finale)
 	for id in Game.ORDER:
 		if not giants.has(id): continue
 		var b: Array[Giant] = []; for g: Giant in giants.values(): if (g == giants[id] or g.leader == giants[id]) and not g in b: b.append(g)
@@ -112,7 +113,7 @@ func _intro() -> void:
 	skip_ok = true; hud.cinema(true); pl.put(ground(Game.world.start.x, Game.world.start.y, .55), Vector3(-.2, 0, -1)); pl.wheel = true; burr.fold = 1.0
 	for l in Story.INTRO: hud.speak(l, "", 3.4); await wait(4.6)
 	var t0 := clock; cam.held = func(c: Camera3D, _d: float): var k := clock - t0; var a := -.4 + k * .06; var o := pl.global_position; c.fov = 40; c.look_at_from_position(o + Vector3(sin(a) * 3.2, .35 + k * .05, -cos(a) * 3.2), o + Vector3.UP * .1)
-	hud.fade(0.0, 2.4); Sound.play("bark", pl.global_position, -8, .8); await wait(3.4); pl.wheel = false; Sound.play("unfold"); burr.mood = 1.0; await wait(1.4); Sound.play("bark"); hud.speak(Story.INTRO_BURR, "", 2.8); await wait(3.8); skip_ok = false; hud.hush()
+	hud.fade(0.0, 2.4); Sound.play("bark", pl.global_position, -8, .8); await wait(3.4); pl.wheel = false; Sound.play("unfold"); burr.mood = 1.0; await wait(1.4); Sound.play("bark", Vector3.INF, -6.0); hud.speak(Story.INTRO_BURR, "", 2.8); await wait(3.8); skip_ok = false; hud.hush()
 
 signal never
 ## waits, unless the player holds the button to skip
@@ -135,7 +136,7 @@ func restart() -> void:
 	if phase == "leave": return
 	phase = "leave"; menu.close(); Game.save_game(); Sound.tune("", .5); get_tree().paused = false; await hud.fade(1.0, .5).finished; Sound.cut(); get_tree().reload_current_scene()
 ## a scene is running: no travelling away from it
-func busy() -> bool: return going or finale.on or levels.values().any(func(l): return l.waking)
+func busy() -> bool: return going or finale.on or (yard and yard.fly.size() > 0) or levels.values().any(func(l): return l.waking)
 var going := false
 func pause_world(on: bool) -> void: get_tree().paused = on
 
@@ -247,7 +248,7 @@ func _spark_glow() -> ShaderMaterial:
 
 func try_spark(d: Dictionary, o: Vector3) -> bool:
 	var at: Vector3 = d.node.global_position
-	if at.distance_squared_to(o) > 2.9: return false
+	if at.distance_squared_to(o) > d.get("r2", 2.9): return false
 	valley.turning.erase(d.node); d.node.queue_free(); Sound.play("spark"); Fx.burst("shine", at); burr.mood = 1.0; ctl.rumble(.2, .1, .1); Game.add("sparks", d.key); return true
 
 ## what to do next, in a line

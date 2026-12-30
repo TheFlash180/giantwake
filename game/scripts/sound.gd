@@ -57,6 +57,14 @@ func play(n: String, at := Vector3.INF, vol := 0.0, pitch := 1.0, size := 6.0) -
 	else:
 		for p in space: if not p.playing: p.bus = "Voices" if n.begins_with("voice/") else "Effects"; p.stream = l[i]; p.unit_size = size; p.volume_db = vol; p.pitch_scale = pt; p.global_position = at; p.play(); return
 
+## one clean step of a five-note scale, for things gathered in a row
+const SCALE := [1.0, 1.125, 1.25, 1.5, 1.6667, 2.0, 2.25, 2.5, 3.0]
+func step(n: String, k: int, vol := 0.0) -> void:
+	if quiet: return
+	var l := _get_bank(n)
+	if l.is_empty(): return
+	for p in flat: if not p.playing: p.bus = "Effects"; p.stream = l[0]; p.volume_db = vol; p.pitch_scale = SCALE[clampi(k, 0, SCALE.size() - 1)] * .75; p.play(); return
+
 ## a steady sound: call every frame with how loud (0..1) and how fast
 func loop(n: String, vol: float, pitch := 1.0, at: Node3D = null) -> void:
 	if quiet: return

@@ -35,7 +35,7 @@ func _init(player: Player) -> void: p = player
 
 func _ready() -> void:
 	top_level = true; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	mat = ShaderMaterial.new(); mat.shader = load("res://shaders/hull.gdshader")
+	mat = ShaderMaterial.new(); mat.shader = _thin("res://shaders/hull.gdshader"); thin.append(mat)
 	mat.set_shader_parameter("tex_a", load("res://assets/tex/hull_a.webp")); mat.set_shader_parameter("tex_n", load("res://assets/tex/hull_n.webp"))
 	mat.set_shader_parameter("scale", .8); mat.set_shader_parameter("moss", 0.0); mat.set_shader_parameter("clean", .72)
 	set_paint(paint)
@@ -57,8 +57,21 @@ func set_paint(c: Array) -> void:
 	paint = c; var a := PackedColorArray(); for k in c: a.append(k)
 	mat.set_shader_parameter("paints", a)
 
+## Burr's own copy of a shader, which can thin away when the camera is squeezed up close
+var thin: Array[ShaderMaterial] = []
+var seen := 1.0
+static var _thins := {}
+func _thin(path: String) -> Shader:
+	if not _thins.has(path):
+		var s := Shader.new(); s.code = (load(path) as Shader).code.replace("void fragment() {", "uniform float seen = 1.0;\nvoid fragment() {\n\tif (seen < .995 && seen <= fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(.06711056, .00583715))))) discard;"); _thins[path] = s
+	return _thins[path]
+func show_by(k: float) -> void:
+	if absf(k - seen) < .004: return
+	seen = k; visible = k > .02
+	for m in thin: m.set_shader_parameter("seen", k)
+
 func _glow(c: Color, pw: float) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/glow.gdshader"); m.set_shader_parameter("colour", c); m.set_shader_parameter("power", pw); return m
+	var m := ShaderMaterial.new(); m.shader = _thin("res://shaders/glow.gdshader"); thin.append(m); m.set_shader_parameter("colour", c); m.set_shader_parameter("power", pw); return m
 
 func _mesh(m: Mesh, to: Node3D, g: ShaderMaterial) -> MeshInstance3D:
 	var mi := MeshInstance3D.new(); mi.mesh = m; to.add_child(mi)

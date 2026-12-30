@@ -2,12 +2,29 @@
 """Measures everything in game/assets/audio and draws spectrograms.
 
     python3 tools/check_audio.py table [name...]      one line per file, with warnings
+    python3 tools/check_audio.py takes                only: is every sound there
     python3 tools/check_audio.py pic out.png name...  spectrogram sheet
 """
 import sys, glob
 from audio_kit import *
 
 BANDS = [(20, 80), (80, 200), (200, 400), (400, 1000), (1000, 3000), (3000, 5000), (5000, 16000)]
+
+
+# how many takes the game expects of each (docs/AUDIO.md); sound.gd looks for 8 at most
+WANT = dict(step_dirt=8, step_metal=8, step_wood=6, jump=4, hop=4, fold=3, unfold=3, land_soft=5, land=5, land_hard=5, land_crash=4, on_dirt=6, on_metal=6, splash=5, kick=5, ready=3, ratchet=6, clang=6, clamp_break=3,
+            mag_on=3, mag_off=3, tether_out=3, tether_hit=3, tether_off=3, mite_hit=4, mite_die=4, hurt=4, thrust=3, footfall=6, spark=4, spark_all=1, perch=1, recall=2, bark=6, ui_move=2, ui_ok=1, ui_back=1, ui_open=1,
+            thunder=3, gong=2, medal=1, wake=1)
+LOOPS = 'wind wind_high rain river forest night roll_dirt roll_metal roll_mag brake glide engine steam fire_heart tether_reel'.split()
+
+
+def takes():
+    """Every sound is there, with all its takes and none left over."""
+    want = {f'sfx/{k}_{i + 1}' for k, n in WANT.items() for i in range(n)} | {'loop/' + k for k in LOOPS}
+    have = {f[len(OUT) + 1:-4] for f in glob.glob(OUT + '/sfx/*.ogg') + glob.glob(OUT + '/loop/*.ogg')}
+    for f in sorted(want - have): print('MISSING', f)
+    for f in sorted(have - want): print('NOT IN THE LIST', f)
+    return want == have
 
 
 def files(names):
@@ -75,4 +92,5 @@ def curve(names):
 
 if sys.argv[1] == 'curve': curve(sys.argv[2:])
 elif sys.argv[1] == 'pic': pic(sys.argv[2], sys.argv[3:])
-else: table(sys.argv[2:])
+elif sys.argv[1] == 'takes': sys.exit(not takes())
+else: takes(); table(sys.argv[2:])

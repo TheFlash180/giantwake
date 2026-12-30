@@ -12,7 +12,7 @@ var layer_want := 0.0
 var duck := 0.0             # a sting pushes the music down
 var last := {}
 var quiet := false
-const MOVING := ["roll_mag", "roll_metal", "roll_dirt", "river", "glide", "tether_reel", "engine", "steam", "fire_heart"]
+const MOVING := ["roll_mag", "roll_metal", "roll_dirt", "river", "glide", "tether_reel", "engine", "steam", "fire_heart", "brake"]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -57,13 +57,17 @@ func _get_bank(n: String) -> Array:
 		bank[n] = l
 	return bank[n]
 
+## which take: never one of the last two (of three, never the last), so no knock is heard twice in a row
+func _pick(n: String, k: int) -> int:
+	var h: Array = last.get_or_add(n, []); var free := range(k).filter(func(i: int) -> bool: return not i in h); var i: int = free.pick_random() if free.size() else 0
+	h.append(i); while h.size() > mini(2, k - 2 if k > 2 else k - 1): h.pop_front()
+	return i
+
 func play(n: String, at := Vector3.INF, vol := 0.0, pitch := 1.0, size := 6.0) -> void:
 	if quiet: return
 	var l := _get_bank(n)
 	if l.is_empty(): return
-	var i := randi() % l.size()
-	if l.size() > 1 and last.get(n, -1) == i: i = (i + 1) % l.size()
-	last[n] = i; var pt := pitch * randf_range(.95, 1.05)
+	var i := _pick(n, l.size()); var pt := pitch * randf_range(.95, 1.05); vol += randf_range(-1.2, 1.0)
 	if at == Vector3.INF:
 		for p in flat: if not p.playing: p.bus = "Effects"; p.stream = l[i]; p.volume_db = vol; p.pitch_scale = pt; p.play(); return
 	else:

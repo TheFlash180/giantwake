@@ -67,8 +67,8 @@ func step(dt: float, p: Player) -> void:
 	if d.length() < 1.45 and hurt <= 0.0 and not p.frozen:
 		if p.kick_t > 0.0 or (p.wheel and p.vel.length() > 21.0): die(p); return
 		hurt = 1.2; var up := g.hull.now.basis * node.transform.basis.y
-		p.knock(d.normalized() * 6.0 + up * 6.5); Sound.play("mite_hit", o); Fx.burst("sparks", o + d * .5, up)
+		p.knock(d.normalized() * 6.0 + up * 6.5); Sound.play("mite_hit", o, 3); Fx.burst("sparks", o + d * .5, up)
 
 func die(p: Player) -> void:
 	alive = false; back = 40.0; node.visible = false; Game.S.mites += 1; Game.dirty = true; var o := at()
-	Sound.play("mite_die", o); Fx.burst("sparks", o, Vector3.UP, 1.6); Fx.burst("dust", o, Vector3.UP, .7); lv.main.cam.shake = maxf(lv.main.cam.shake, .22); p.charge = minf(p.charge_max, p.charge + .6); lv.main.hold(.04)
+	Sound.play("mite_die", o, 3); Fx.burst("sparks", o, Vector3.UP, 1.6); Fx.burst("dust", o, Vector3.UP, .7); lv.main.cam.shake = maxf(lv.main.cam.shake, .22); p.charge = minf(p.charge_max, p.charge + .6); lv.main.hold(.04)

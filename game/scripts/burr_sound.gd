@@ -26,9 +26,9 @@ func _exit_tree() -> void: RenderingServer.frame_pre_draw.disconnect(_rope)
 func _rope() -> void:
 	var im: ImmediateMesh = rope.mesh; im.clear_surfaces()
 	if p.rope == null or not is_instance_valid(p.rope): return
-	var a: Vector3 = m.burr.core.global_position; var b := p.rope.get_global_transform_interpolated().origin - Vector3.UP * (0.0 if p.haul else .7); var c := get_viewport().get_camera_3d().global_position; im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, rope_mat); var n := 14
+	var a: Vector3 = m.burr.core.global_position; var b := p.rope.get_global_transform_interpolated().origin - Vector3.UP * (.45 if p.haul else .7); var c := get_viewport().get_camera_3d().global_position; im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, rope_mat); var n := 14
 	for i in n + 1:
-		var k := float(i) / n; var q := a.lerp(b, k); var s := (b - a).cross(q - c).normalized() * .028; q += s.normalized() * sin(k * 22.0 + m.clock * 40.0) * .05 * (1.0 - k) * clampf(1.0 - p.air_t * 2.0, 0, 1); im.surface_add_vertex(q - s); im.surface_add_vertex(q + s)
+		var k := float(i) / n; var q := a.lerp(b, k); var s := (b - a).cross(q - c).normalized() * .028; q += s.normalized() * sin(k * 22.0 + m.clock * 40.0) * .05 * (1.0 - k) * (clampf(1.0 - p.air_t * 2.0, 0, 1) if not p.haul else clampf(.7 - p.strain * 1.6, 0.0, 1.0)); im.surface_add_vertex(q - s); im.surface_add_vertex(q + s)
 	im.surface_end()
 func _process(dt: float) -> void:
 	var v := p.vel.length(); var roll := p.wheel and p.grounded and v > .8; var k := clampf(v / 26.0, 0, 1.3); var metal := p.ride != null

@@ -263,7 +263,7 @@ hook('terrace',pol(12.6,16.2,300),pol(10.1,TY+.1,300)); hook('dome',(0,PY+7.6,-7
 for i,(p_,w_) in enumerate([(pol(5.4,TY+.66,270),hull),(ST[3]+A([0,.6,0]),hull),(pol(24.6,Y1+.72,108),crown),((0,PY+.6,8.75),hull),(pol(15.0,2.8,136),hull),(pol(31.2,LY+.6,158),hull),((0,YT+.6,TZ+4.6),hull),(pol(11.0,20.8,216)+A([0,0,0]),crown)]): w_.mark(f'spark_{i}',p_)
 def onroad(name,road,f):
     r=ROADS[road]; i=int(f*(len(r['p'])-2)); p_=A(r['p'][i]); M(name,p_,unit(A(r['p'][i+1])-p_),r['n'][i])
-for nm,r,f in (('mite_a','wall1',.5),('mite_b','under',.62),('mite_c','spire',.4),('mite_d','wall2',.45),('mite_e','spire',.7)): onroad(nm,r,f)
+for nm,r,f in (('mite_a','wall1',.5),('mite_b','under',.62),('mite_c','spire',.4),('mite_d','wall2',.45)): onroad(nm,r,f)
 M('jet_a',pol(12.4,2.2,284),(0,0,-1),(0,1,0)); M('jet_b',pol(31.6,LY,170),(0,0,-1),(0,1,0)); M('jet_c',pol(12.4,2.2,40),(0,0,-1),(0,1,0))
 for a,r,y in ((284,12.4,2.18),(40,12.4,2.18),(170,31.6,LY)): turn(hull,pol(r,y,a),(0,1,0),[(.8,0),(.8,.12),(.55,.2),(.45,.1),(0,.05)],seg=14,layer=6,tint=BL)
 # ================================================================ the limbs: blades, bows and claws

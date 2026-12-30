@@ -49,7 +49,7 @@ func _ready() -> void:
 			elif k == "heart": _heart(g, t)
 	if Game.is_awake(id): first.rise = 1.0; first.speed = first.top_speed; _open(false)
 	else: first.rise = START[id][0]; first.speed = first.top_speed * START[id][1]
-	if not Game.is_awake(id): for g in bodies: g.turning = .55
+	if not Game.is_awake(id): for g in bodies: g.turning = 1.0 if id == "widow" else .55      # nobody should wait long for the crown to come round
 	if left() == 0: _open(false)
 	_lamps()
 

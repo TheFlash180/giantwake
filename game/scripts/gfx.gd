@@ -22,7 +22,7 @@ var cpu := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	var q: int = Game.set_.quality
-	level = q if q >= 0 else guess()
+	level = int(Game.opt("quality")) if Game.has("quality") else q if q >= 0 else guess()
 	apply()
 
 ## a first guess from what kind of graphics card this is; the watch corrects it while playing

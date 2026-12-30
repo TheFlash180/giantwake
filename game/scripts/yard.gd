@@ -32,7 +32,7 @@ func _ready() -> void:
 	for q in BOARDS: _board(q)
 	for q in VENTS: _vent(q)
 	var w := main.WAY as Vector3; var s := main.ground(Game.world.start.x, Game.world.start.y) as Vector3; fallen = main.ground(s.x + w.x * 14.0, s.z + w.z * 14.0)      # one has come down across the way out of the hollow
-	var ax := w.cross(Vector3.UP).normalized(); var e0: Vector3 = fallen - ax * 7.5; var e1: Vector3 = fallen + ax * 7.5; e0.y = Game.world.height(e0.x, e0.z) + .1; e1.y = Game.world.height(e1.x, e1.z) + .5; var mid := fallen.y + .5 - (e0.y + e1.y) * .5; e0.y += mid; e1.y += mid
+	var ax := w.cross(Vector3.UP).normalized(); var e0: Vector3 = fallen - ax * 7.5; var e1: Vector3 = fallen + ax * 7.5; e0.y = Game.world.height(e0.x, e0.z) + .1; e1.y = Game.world.height(e1.x, e1.z) + .5; var li := _lie(e0, e1); e0.y = li.x + .3; e1.y = li.y + .5
 	var up := (e1 - e0).normalized(); var ft := Transform3D(Basis(w, up, w.cross(up)).orthonormalized(), e0); _add("post", ft, 500.0); _solid("post", ft)
 	lit = 99.0 if Game.is_awake("marrow") else 0.0; _lamps(); _tail(); lifts = Lifts.new(main, self); add_child(lifts); all_hooks = rungs + posts.map(func(q): return q.hook)
 
@@ -161,3 +161,14 @@ func _flying(p: Player, dt: float) -> void:
 		fly = {}; p.frozen = false; p.vel = p.vel.limit_length(30.0)
 		if b.has("on"): p.ride = lifts.on[b.on].g.hull; p.vel = Vector3.DOWN * 5.0      # set down on a deck that walks
 		p.hops = p.air_hops; p.charge = p.charge_max
+
+## how a long thing lies on uneven ground: on the two highest places, one on each side of its middle. The heights of its two ends
+func _lie(a: Vector3, b: Vector3) -> Vector2:
+	var h := []; for i in 17: var q := a.lerp(b, i / 16.0); h.append(Game.world.height(q.x, q.z))
+	var best := Vector2(1e9, 1e9)
+	for i in range(0, 9): for j in range(8, 17):
+		if i == j: continue
+		var k: float = (h[j] - h[i]) / (j - i); var o := Vector2(h[i] - k * i, h[i] + k * (16 - i)); if o.x + o.y >= best.x + best.y: continue
+		var over := true; for n in 17: if h[n] > o.x + k * n + .02: over = false; break
+		if over: best = o
+	return best

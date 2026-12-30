@@ -41,6 +41,10 @@ func _tilted(u: Vector3) -> Vector3:
 	if tilt >= 1.0: return u
 	var ax := Vector3.UP.cross(u); return Vector3.UP if tilt <= 0.0 or ax.length() < .02 and u.y > 0.0 else Vector3.UP.rotated(ax.normalized() if ax.length() > .02 else view.x, Vector3.UP.angle_to(u) * tilt)
 var tilt := 1.0
+## what the stick means: when the view leans less than the road, as if it leaned all the way
+func steer(u: Vector3) -> Basis:
+	if tilt >= 1.0 or not p.mag: return view
+	var ax := frame.y.cross(u); return Basis((ax.normalized() if ax.length() > .02 else view.x), frame.y.angle_to(u)) * view if frame.y.dot(u) < .9998 else view
 func eye() -> Vector3: return cam.global_position
 
 func snap() -> void:

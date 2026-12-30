@@ -11,7 +11,7 @@ const LINES := [   # where the hooks hang: a smooth line through these places, o
 const HOOK := 13.0
 const BOARDS := [  # x, z, lands at x, z, seconds in the air, how fast it falls back, pins
 	[543, -12, 716, -14, 3.6, 20.0, 1],
-	[28, -668, -62, -930, 5.2, 16.0, 2],
+	[-4, -676, -66, -930, 5.2, 16.0, 2],
 ]
 const VENTS := [[588, 786, 62.0], [642, 700, 62.0], [702, 634, 66.0]]    # x, z, how high the air carries
 const FIRST_SPARK := 30           # the valley's last ten sparks live here

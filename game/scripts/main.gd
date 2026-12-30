@@ -218,7 +218,18 @@ func apply_gifts() -> void:
 func has_paint(i: int) -> bool: var p: Array = Story.PAINTS[i]; return i in Game.S.paints if i == Rest.paint() else Game.S.sparks.size() >= p[3] and (p[4] == 0 or runs.golds() >= p[4])
 func try_paint(i: int) -> void: var p: Array = Story.PAINTS[i]; burr.set_paint([Color(p[1]), Color(p[2]), Color("c79a3e") if Game.gift("gold") else Color("2b2c2e"), Color("8a8a84"), Color("8a8a84"), Color("8a8a84"), Color("8a8a84"), Color("8a8a84")])
 func apply_paint() -> void: try_paint(clampi(Game.S.paint, 0, Story.PAINTS.size() - 1))
-func paint_view(on: bool) -> void: if not on: apply_paint()
+func paint_view(on: bool) -> void:      # the paint page looks Burr in the face; the camera goes back afterwards
+	if not on: apply_paint()
+	if phase != "play" or on == _posed: return
+	_posed = on; var c := cam.cam
+	if not on: c.global_transform = _pose; return
+	_pose = c.global_transform; burr.visible = true; var o := pl.global_position; var f := (pl.face - pl.up * pl.face.dot(pl.up)).normalized(); var s := f.cross(pl.up); var best := c.global_transform; var far := 0.0
+	for a in [.5, -.5, 1.1, -1.1, 0.0]:
+		var d: Vector3 = (f * cos(a) + s * sin(a)) * 3.3 + pl.up * .75; var h := pl._ray(o + pl.up * .3, o + d * 1.1); var room: float = o.distance_to(h.position) if h else 9.0
+		if room > far + .3: far = room; var at := o + d * minf(1.0, (room - .4) / 3.4); var r: Vector3 = (o - at).cross(pl.up).normalized(); best = Transform3D(Basis.IDENTITY, at).looking_at(o - r * .75 + pl.up * .1, pl.up)
+	c.global_transform = best
+var _posed := false
+var _pose := Transform3D.IDENTITY
 func check_paints() -> void:
 	for i in Story.PAINTS.size(): if has_paint(i) and not i in Game.S.paints: Game.S.paints.append(i); if i: hud.note("New paint", Story.PAINTS[i][0])
 

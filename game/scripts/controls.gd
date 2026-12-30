@@ -121,7 +121,7 @@ func rumble(weak: float, strong: float, t: float) -> void:
 const PADS := {
 	"xbox": {0: "A", 1: "B", 2: "X", 3: "Y", 4: "View", 6: "Menu", 7: "LS", 8: "RS", 9: "LB", 10: "RB", 11: "Up", 12: "Down", 13: "Left", 14: "Right", 104: "LT", 105: "RT"},
 	"ps": {0: "Cross", 1: "Circle", 2: "Square", 3: "Triangle", 4: "Share", 6: "Options", 7: "L3", 8: "R3", 9: "L1", 10: "R1", 11: "Up", 12: "Down", 13: "Left", 14: "Right", 104: "L2", 105: "R2"},
-	"nintendo": {0: "B", 1: "A", 2: "Y", 3: "X", 4: "-", 6: "+", 7: "LS", 8: "RS", 9: "L", 10: "R", 11: "Up", 12: "Down", 13: "Left", 14: "Right", 104: "ZL", 105: "ZR"},
+	"nintendo": {0: "B", 1: "A", 2: "Y", 3: "X", 4: "Minus", 6: "Plus", 7: "LS", 8: "RS", 9: "L", 10: "R", 11: "Up", 12: "Down", 13: "Left", 14: "Right", 104: "ZL", 105: "ZR"},
 }
 func key_name(c: int) -> String:
 	if c < 0: return {-1: "Left click", -2: "Right click", -3: "Middle click"}.get(c, "Mouse %d" % -c)

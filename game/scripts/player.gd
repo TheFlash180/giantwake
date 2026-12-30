@@ -172,9 +172,9 @@ func _carry() -> void:
 func _wish(mv: Vector2) -> Vector3:
 	if ctl.fake.has("wish"): var w: Vector3 = ctl.fake.wish; return (w - up * w.dot(up)).limit_length(1.0)
 	if mv.length() < .01: return Vector3.ZERO
-	var f := -cam.view.z; var r := cam.view.x
+	var vw := cam.steer(up); var f := -vw.z; var r := vw.x
 	f = (f - up * f.dot(up)); r = (r - up * r.dot(up))
-	if f.length() < .05: f = cam.view.y - up * cam.view.y.dot(up)
+	if f.length() < .05: f = vw.y - up * vw.y.dot(up)
 	return (f.normalized() * -mv.y + r.normalized() * mv.x).limit_length(1.0)
 
 ## for a scene: on its legs, holding nothing

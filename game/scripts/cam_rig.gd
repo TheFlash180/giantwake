@@ -91,8 +91,16 @@ func _process(dt: float) -> void:
 	dist = lerpf(dist, dwant, 1.0 - exp(-3.0 * dt))
 	var back := view.z; var side := view.x * .35
 	var ss := p.get_world_3d().direct_space_state
-	q2.transform = Transform3D(Basis.IDENTITY, target); q2.motion = back * dist + side
-	var hitk := ss.cast_motion(q2); var safe: float = hitk[0] if hitk.size() else 1.0
+	q2.transform = Transform3D(Basis.IDENTITY, target)
+	# looking up with the ground behind: ride over it rather than squeeze up against Burr
+	var lift := 0.0; var free := _clear(ss, back * dist + side)
+	if free < .97:
+		var best := free
+		for l2: float in [.15, .3, .45, .6]:
+			var k2 := _clear(ss, back.rotated(view.x, -l2) * dist + side) - l2 * .35
+			if k2 > best + .12: best = k2; lift = l2
+	_lift = lerpf(_lift, lift, 1.0 - exp(-7.0 * dt)); if _lift > .002: back = back.rotated(view.x, -_lift)
+	var safe: float = _clear(ss, back * dist + side)
 	_near = minf(lerpf(_near, safe, 1.0 - exp(-4.0 * dt)), safe)
 	shake = maxf(0.0, shake - dt * .9); kick = maxf(0.0, kick - dt * 2.4)
 	var s := shake * shake * 6.0 * shake_scale
@@ -103,6 +111,9 @@ func _process(dt: float) -> void:
 	if cam.global_position.y < gf: cam.global_position.y = gf
 	cam.fov = lerpf(cam.fov, fov + (clampf(sp - 9.0, 0, 30) * .62 + kick * 7.0) * rush, 1.0 - exp(-6.0 * dt))
 var _near := 1.0
+var _lift := 0.0
+func _clear(ss: PhysicsDirectSpaceState3D, way: Vector3) -> float:
+	q2.motion = way; var h := ss.cast_motion(q2); return h[0] if h.size() else 1.0
 var q2 := PhysicsShapeQueryParameters3D.new()
 
 func rumble_from(at: Vector3, power: float) -> void:

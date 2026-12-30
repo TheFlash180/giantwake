@@ -3,12 +3,12 @@ extends Node
 ## Picture quality: five presets, an automatic one that measures this computer, and a watch that keeps the game smooth.
 
 const NAMES := ["Low", "Medium", "High", "Ultra"]
-# dots: how many millions of dots are worked out for each picture; on a larger screen FSR makes up the rest. stones: how fine they are, and how far the small ones are seen
+# dots: how many millions of dots are worked out for each picture; on a larger screen FSR makes up the rest. stones: how fine they are, and how far the small ones are seen. body: how fine the giants are. props: how far a thing of one metre on them is seen
 const P := [
-	{dots = .93, shadow = 1024, dist = 130.0, splits = 2, soft = 0, ssao = false, vol = false, grass = .30, near = 38.0, far = 130.0, parts = .4, lod = 3.0, aniso = 1, stones = [.35, .6]},
-	{dots = 1.23, shadow = 2048, dist = 220.0, splits = 3, soft = 1, ssao = true, vol = false, grass = .55, near = 55.0, far = 170.0, parts = .7, lod = 2.0, aniso = 2, stones = [.6, .8]},
-	{dots = 3.7, shadow = 4096, dist = 340.0, splits = 4, soft = 2, ssao = true, vol = true, grass = .85, near = 75.0, far = 210.0, parts = 1.0, lod = 1.0, aniso = 3, stones = [1.0, 1.0]},
-	{dots = 8.3, shadow = 8192, dist = 460.0, splits = 4, soft = 3, ssao = true, vol = true, grass = 1.0, near = 110.0, far = 300.0, parts = 1.0, lod = .7, aniso = 4, stones = [1.6, 1.2]},
+	{dots = .93, shadow = 1024, dist = 130.0, splits = 2, soft = 0, ssao = false, vol = false, grass = .30, near = 38.0, far = 130.0, parts = .4, lod = 3.0, aniso = 1, stones = [.35, .6], body = 1.0, props = 80.0},
+	{dots = 1.23, shadow = 2048, dist = 220.0, splits = 3, soft = 1, ssao = true, vol = false, grass = .55, near = 55.0, far = 170.0, parts = .7, lod = 2.0, aniso = 2, stones = [.6, .8], body = 1.4, props = 110.0},
+	{dots = 3.7, shadow = 4096, dist = 340.0, splits = 4, soft = 2, ssao = true, vol = true, grass = .85, near = 75.0, far = 210.0, parts = 1.0, lod = 1.0, aniso = 3, stones = [1.0, 1.0], body = 2.0, props = 150.0},
+	{dots = 8.3, shadow = 8192, dist = 460.0, splits = 4, soft = 3, ssao = true, vol = true, grass = 1.0, near = 110.0, far = 300.0, parts = 1.0, lod = .7, aniso = 4, stones = [1.6, 1.2], body = 2.6, props = 240.0},
 ]
 var main: Node
 var level := 2                 # the preset in use
@@ -60,6 +60,7 @@ func apply() -> void:
 	vp.mesh_lod_threshold = p.lod; vp.anisotropic_filtering_level = p.aniso as Viewport.AnisotropicFiltering
 	if w.flora: w.flora.grass_amount(p.grass); w.flora.tree_reach(p.near, p.far); w.flora.stone_detail(p.stones[0], p.stones[1])
 	if Fx.it: Fx.it.density = p.parts
+	_giants(p)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if Game.set_.vsync else DisplayServer.VSYNC_DISABLED); _limit()
 	if not Game.testing and DisplayServer.get_name() != "headless":
 		if shown_window == Game.set_.window: return      # leave a window alone that was made large, small or put away
@@ -68,6 +69,15 @@ func apply() -> void:
 		if m == DisplayServer.WINDOW_MODE_WINDOWED:      # one that fits on this screen, title bar and all
 			var r := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()); var k := minf(r.size.x * .85 / 1920.0, r.size.y * .85 / 1080.0); var z := Vector2i(Vector2(1920, 1080) * minf(k, 1.0))
 			DisplayServer.window_set_size(z); DisplayServer.window_set_position(r.position + (r.size - z) / 2)
+
+## a giant's body gets coarser with distance; what is fixed to it (lamps, hooks, bolts) goes when it is only a few dots tall, its lights later than the rest
+func _giants(p: Dictionary) -> void:
+	for g: Giant in main.giants.values():
+		for q: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
+			if q.get_parent() is MovingPart and q.get_parent().get_meta("mesh", null) == q: q.lod_bias = p.body; continue
+			if q.visibility_range_end > 0.0 and not q.has_meta("far"): continue      # it knows itself
+			var m := q.get_active_material(0) as ShaderMaterial; var lit := m != null and m.shader.resource_path.ends_with("glow.gdshader"); if lit: q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			q.set_meta("far", true); q.visibility_range_end = maxf(60.0, q.get_aabb().size.length() * p.props * (4.0 if lit else 1.0))
 
 var shown_window := -1
 var hz := 60.0

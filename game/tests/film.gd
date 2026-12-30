@@ -98,13 +98,13 @@ func _do(k: String, v: String) -> void:
 func _count(title: String) -> void:
 	var w := Game.world; var fl: Array = w.flora.get_children().filter(func(n): return n is MultiMeshInstance3D and not n in w.flora.grass); var trees: Array = w.flora.tree_nodes.map(func(q): return q[0]); var hulls := []; var props := []
 	for g: Giant in m.giants.values(): for q in g.find_children("*", "GeometryInstance3D", true, false): (hulls if q.get_parent() is MovingPart and q == q.get_parent().get_meta("mesh", null) else props).append(q)
-	var vp := get_viewport(); vp.disable_3d = false; vp.mesh_lod_threshold = Gfx.P[m.gfx.level].lod * vp.size.y / 1080.0      # counts as on a full screen, whatever the size of the window
+	Engine.time_scale = 0.0; var vp := get_viewport(); vp.disable_3d = false; vp.mesh_lod_threshold = Gfx.P[m.gfx.level].lod * vp.size.y / 1080.0      # counts as on a full screen, whatever the size of the window
 	var all := await _sum(); print("%s, %s: %.2f M triangles, %d draws, %d objects" % [title, Gfx.NAMES[m.gfx.level], all.x / 1e6, all.y, all.z]); w.sun.shadow_enabled = false; var s := await _sum(); print("   shadows   %.2f M  %d" % [(all.x - s.x) / 1e6, all.y - s.y]); w.sun.shadow_enabled = true
-	for q in [["ground", w.get_children().filter(func(n): return n is MeshInstance3D)], ["grass", w.flora.grass], ["trees", trees], ["stones", fl.filter(func(n): return not n in trees)], ["giants", hulls], ["on giants", props], ["yard", [m.yard]], ["valley", [m.valley]], ["life", [m.life]], ["runs", [m.runs]], ["round", [m.finale]], ["burr", [m.burr]], ["particles", m.fx.get_children()]]:
+	for q in [["ground", [w.eye]], ["grass", w.flora.grass], ["trees", trees], ["stones", fl.filter(func(n): return not n in trees)], ["giants", hulls], ["on giants", props], ["the rest", [m.yard, m.valley, m.life, m.runs, m.finale, m.burr]]]:
 		var was: Array = q[1].filter(func(n): return n.visible); for n in was: n.visible = false
 		var b := await _sum(); for n in was: n.visible = true
 		if was.size(): print("   %-9s %.2f M  %d" % [q[0], (all.x - b.x) / 1e6, all.y - b.y])
-	get_viewport().disable_3d = true
+	Engine.time_scale = 1.0; get_viewport().disable_3d = true
 func _sum() -> Vector3:
 	for i in 2: await get_tree().process_frame
 	await RenderingServer.frame_post_draw; return Vector3(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))

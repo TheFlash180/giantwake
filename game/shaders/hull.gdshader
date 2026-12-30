@@ -30,6 +30,7 @@ void fragment() {
 		float gone = layer < .5 ? smoothstep(.12, .045, a.r) : smoothstep(.055, .09, abs(a.g - .072) + fine * .02);
 		gone = max(gone * (1.0 - clean), smoothstep(.62, .80, grime + (1.0 - ao) * .45) * (1.0 - clean * .8));
 		c = paints[paint] * (layer < .5 ? lum / .10 : lum / .062); c = min(c, vec3(.85));
+		c = mix(c, paints[paint] * .92, smoothstep(.92, .97, clean) * .85);
 		c = mix(c, rust * mix(.7, 1.3, a.a), gone); rough = mix(mix(.62, .42, clean), .88, gone); metal = mix(.05, .35, gone);
 	} else if (layer < 2.5) { c = mix(c, vec3(lum) * .8, .55) * .62; metal = .55; rough = clamp(rough * .85, .35, .9); }
 	else if (layer < 3.5) { c = mix(vec3(lum), c, .6) * vec3(.72, .74, .76); metal = .5; }
@@ -58,5 +59,6 @@ void fragment() {
 	float wet = g_wet * (1.0 - m) * smoothstep(-.4, .6, wn.y + grime * .4); c *= 1.0 - wet * .28; rough = mix(rough, .16, wet * .75);
 	ALBEDO = c; METALLIC = metal; ROUGHNESS = rough; SPECULAR = .45;
 	AO = mix(ao, 1.0, .1) * mix(1.0, b.w, .7); AO_LIGHT_AFFECT = .3;
-	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(normalize(N + tn * .85), 0.0)).xyz);
+	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(normalize(N + tn * .85 * (1.0 - .9 * smoothstep(.92, .97, clean))), 0.0)).xyz);
+	{ vec4 q9 = air(wp); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; METALLIC *= 1.0 - q9.a; EMISSION = q9.rgb * q9.a; }
 }

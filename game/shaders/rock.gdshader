@@ -19,4 +19,5 @@ void fragment() {
 	ROUGHNESS = mix(mix(r.g, .92, m), .3, g_wet * .7); SPECULAR = .35;
 	AO = r.r; AO_LIGHT_AFFECT = .3;
 	NORMAL_MAP = texture(tex_n, UV).rgb; NORMAL_MAP_DEPTH = 1.0 - m * .6;
+	{ vec4 q9 = air(wp); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; EMISSION = q9.rgb * q9.a; }
 }

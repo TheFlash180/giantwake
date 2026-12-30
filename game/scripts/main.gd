@@ -227,11 +227,13 @@ func hold(s: float) -> void:
 
 # --- things that change ------------------------------------------------------------------
 func apply_play() -> void:
-	var o: Dictionary = Game.set_; cam.fov = o.fov; cam.sens = o.sens; cam.pad_sens = o.pad_sens; cam.invert = o.invert; cam.invert_x = o.invert_x; cam.rush = o.rush; cam.tilt = o.tilt; Game.world.env.adjustment_brightness = o.bright; cam.auto = o.assist; pl.steering = o.steer; cam.shake_scale = o.shake
+	var o: Dictionary = Game.set_; cam.fov = o.fov; cam.sens = o.sens; cam.pad_sens = o.pad_sens; cam.invert = o.invert; cam.invert_x = o.invert_x; cam.rush = o.rush; cam.tilt = o.tilt; Game.world.env.adjustment_brightness = o.bright; cam.auto = o.assist; pl.steering = o.steer; pl.keep = o.keep; _tops(); cam.shake_scale = o.shake
+
+func _tops() -> void: var k := 1.16 if Game.gift("roll") else 1.0; pl.mag_top = pl.MAG_TOP * k * float(Game.set_.road_speed); pl.open_top = pl.OPEN_TOP * k
 
 func apply_gifts() -> void:
 	pl.can_tether = Game.is_awake("marrow"); pl.strong = Game.is_awake("thresher"); pl.can_glide = Game.is_awake("heron"); pl.charge_max = 2.0 if Game.is_awake("wether") else 1.0
-	pl.strength = .8 if Game.gift("quick") else 0.0; pl.rope_far = 46.0 if Game.gift("reach") else 34.0; pl.air_hops = 2 if Game.gift("hop") else 1; pl.mag_top = 29.0 if Game.gift("roll") else pl.MAG_TOP; pl.soft = Game.gift("bounce")
+	pl.strength = .8 if Game.gift("quick") else 0.0; pl.rope_far = 46.0 if Game.gift("reach") else 34.0; pl.air_hops = 2 if Game.gift("hop") else 1; _tops(); pl.soft = Game.gift("bounce")
 
 func has_paint(i: int) -> bool: var p: Array = Story.PAINTS[i]; return i in Game.S.paints if i == Rest.paint() else Game.S.sparks.size() >= p[3] and (p[4] == 0 or runs.golds() >= p[4])
 func try_paint(i: int) -> void: var p: Array = Story.PAINTS[i]; burr.set_paint([Color(p[1]), Color(p[2]), Color("c79a3e") if Game.gift("gold") else Color("2b2c2e"), Color("8a8a84"), Color("8a8a84"), Color("8a8a84"), Color("8a8a84"), Color("8a8a84")])

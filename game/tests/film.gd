@@ -4,6 +4,7 @@ extends Node
 ## The 3D picture is off while it waits (disable_3d): switching the whole render loop off made the software driver stall. Particles only move while drawing, so `warm` draws some frames first.
 var m: Node
 var shots: Array = []
+var clamp_: Clamp
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; m = Game.main; var steps: Array = JSON.parse_string(FileAccess.get_file_as_string(Game.opt("film"))); get_viewport().disable_3d = true
 	for s: String in steps:
@@ -35,6 +36,9 @@ func _do(k: String, v: String) -> void:
 		"on": var g: Giant = m.giants[v.get_slice("/", 0)]; var t := g.mark(v.get_slice("/", 1)); p.put(t.origin + t.basis.y * .9, -t.basis.z, g.hull); m.weather.fast = true; await _t(.6)
 		"near": var l: Level = m.levels[v]; var g2 := l.first; var a := g2.pos + Basis(Vector3.UP, g2.yaw) * Vector3(70, 0, -95); p.put(m.ground(a.x, a.z, .7), (g2.pos - a).slide(Vector3.UP)); m.weather.fast = true; await _t(.6)
 		"foot": var lg: Giant.Leg = m.giants[v].legs[0]; var fo: Vector3 = (lg.parts[4][0] as MovingPart).now.origin; var away: Vector3 = (fo - m.giants[v].pos).slide(Vector3.UP).normalized(); var fa := fo + away * 14.0; p.put(m.ground(fa.x, fa.z, .7), -away); m.weather.fast = true; p.ctl.fake["wish"] = -away; await _t(.3); p.ctl.fake.erase("wish")
+		"clamp": var cs := v.split(","); clamp_ = m.levels[cs[0]].clamps[int(cs[1])]; var ct: Transform3D = clamp_.at(); var off := ct.basis * Vector3(float(cs[2]), 0, float(cs[3])); p.put(ct.origin + off + ct.basis.y * .8, -off, clamp_.on); m.weather.fast = true; await _t(.5)
+		"go": p.ctl.fake["wish"] = (clamp_.at().origin - p.global_position).slide(clamp_.at().basis.y).normalized() * float(v)
+		"toll": while absf(clamp_.clock - float(v)) > .12: await get_tree().process_frame
 		"solve": for c in m.levels[v].clamps: if c.hits < 3: c.hits = 3; m.levels[v]._snap(c, p.global_position); await _t(1.0)
 		"wake": m.levels[v].wake()
 		"wt":

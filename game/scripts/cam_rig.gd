@@ -56,7 +56,7 @@ func _view() -> void: view = frame * Basis(Vector3.UP, yaw) * Basis(Vector3.RIGH
 
 func _process(dt: float) -> void:
 	clock += dt
-	if held.is_valid(): ctl.take_mouse(); Game.main.burr.visible = true; held.call(cam, dt); return
+	if held.is_valid(): ctl.take_mouse(); Game.main.burr.show_by(1.0); held.call(cam, dt); return
 	var m := ctl.take_mouse() * .0022 * sens; var l := ctl.look(); l = l * l.length()
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: m = Vector2.ZERO
 	var iy := -1.0 if invert else 1.0
@@ -98,7 +98,7 @@ func _process(dt: float) -> void:
 	var s := shake * shake * 6.0 * shake_scale
 	var off := (view.x * sin(clock * 47.0) + view.y * sin(clock * 59.0 + 1.0)) * s * .22
 	cam.global_transform = Transform3D(view * Basis(Vector3.FORWARD, p.steer_lean * -.05 * (1.0 if p.wheel else 0.0) + sin(clock * 41.0) * s * .03), target + (back * dist + side) * _near + off)
-	if Game.main and Game.main.burr: Game.main.burr.visible = dist * _near > 1.1      # against a wall: look past Burr, not at its tyre
+	if Game.main and Game.main.burr: Game.main.burr.show_by(smoothstep(.9, 2.0, dist * _near))      # against a wall: look past Burr, not at its tyre
 	var gf := Game.world.height(cam.global_position.x, cam.global_position.z) + .35
 	if cam.global_position.y < gf: cam.global_position.y = gf
 	cam.fov = lerpf(cam.fov, fov + (clampf(sp - 9.0, 0, 30) * .62 + kick * 7.0) * rush, 1.0 - exp(-6.0 * dt))

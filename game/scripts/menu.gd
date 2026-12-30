@@ -135,14 +135,31 @@ func _hh() -> float: return root.size.y
 func _p_title() -> void:
 	var v := _col(110, _hh() * .24)
 	v.add_child(Ui.label("GIANTWAKE", 128, Ui.PALE, 1)); var h := HBoxContainer.new(); h.add_child(Ui.line(120)); v.add_child(h); v.add_child(Ui.gap(44))
-	if Game.started(): _b(v, "Continue", main.begin.bind(false), 38); _b(v, "New journey", open.bind("sure"))
+	if Game.started(): _b(v, "Continue", main.begin.bind(false), 38); _b(v, "New journey", _fresh)
 	else: _b(v, "Begin", main.begin.bind(false), 38)
+	if range(1, Game.SLOTS + 1).any(func(i): return i != Game.set_.slot and Game.used(i)): _b(v, "Journeys", open.bind("journeys"))
 	_b(v, "Options", open.bind("options")); _b(v, "Credits", open.bind("credits")); _b(v, "Quit", main.quit)
 	var ver := Ui.label("Version " + str(ProjectSettings.get_setting("application/config/version")), 20, Color(Ui.PALE, .7)); ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); ver.position += Vector2(-40, -30); ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN; body.add_child(ver)
 
+## a new journey goes where nothing is lost; only when all three are in use must one make room
+func _fresh() -> void:
+	for i in range(1, Game.SLOTS + 1): if not Game.used(i): _go(i); return
+	open("room")
+func _go(i: int) -> void:
+	if i == Game.set_.slot: main.begin()
+	else: Game.choose(i); main.restart()
+func _slots(v: Container, act: Callable) -> void:
+	for i in range(1, Game.SLOTS + 1):
+		var t := Game.tell(i); var b := _b(v, "Journey %d" % i, act.bind(i), 36); b.set_meta("slot", i); _say(b, ("The one you played last." if i == Game.set_.slot else "") if t != "" else "Nobody has set out here yet.")
+		var m := MarginContainer.new(); m.add_theme_constant_override("margin_left", 22); m.add_child(Ui.label(t if t != "" else "New", 26, Ui.AMBER if i == Game.set_.slot else Ui.DIM)); v.add_child(m); v.add_child(Ui.gap(12))
+func _p_journeys() -> void: var v := _col(110, _hh() * .2, 760); _head(v, "Journeys"); _slots(v, _go); _b(v, "Back", back, 28)
+func _p_room() -> void:
+	var v := _col(110, _hh() * .16, 760); _head(v, "All three are in use"); v.add_child(Ui.label("Which one should begin again?", 28, Ui.DIM)); v.add_child(Ui.gap(14)); _slots(v, func(i): again_ = i; open("sure")); _b(v, "None, go back", back, 28)
+var again_ := 1
+
 func _p_sure() -> void:
-	var v := _col(110, _hh() * .3); _head(v, "A new journey?"); var l := Ui.label("The giants go back to sleep. Your run times and paints stay.", 28, Ui.DIM); v.add_child(l); v.add_child(Ui.gap(24))
-	_b(v, "No, go back", back); _b(v, "Yes, begin again", func(): Game.new_game(); main.restart())
+	var v := _col(110, _hh() * .3); _head(v, "Begin journey %d again?" % again_); var l := Ui.label("The giants go back to sleep. Your run times and paints stay.", 28, Ui.DIM); v.add_child(l); v.add_child(Ui.gap(24))
+	_b(v, "No, go back", back); _b(v, "Yes, begin again", func(): Game.choose(again_); Game.new_game(); main.restart())
 
 func _p_pause() -> void:
 	var v := _col(110, _hh() * .13); _head(v, "Resting"); v.add_child(Ui.label(main.goal_text(), 26, Ui.AMBER)); v.add_child(Ui.gap(14)); _b(v, "Carry on", close, 38); _b(v, "Map", open.bind("map")); _b(v, "Journal", open.bind("journal")); _b(v, "Paint", open.bind("paint")); _b(v, "Take a photo", main.photo.bind(true))

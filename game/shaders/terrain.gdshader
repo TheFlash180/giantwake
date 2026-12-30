@@ -41,7 +41,7 @@ void fragment() {
 	vec3 N = normalize(vec3(ht(p - vec2(e, 0)) - ht(p + vec2(e, 0)), 2.0 * e, ht(p - vec2(0, e)) - ht(p + vec2(0, e))));
 	vec4 ctl = texture(control_map, map_mir(p));
 	float dist = length(wp - g_cam);
-	float far = smoothstep(60.0, 420.0, dist);
+	float far = smoothstep(60.0, 420.0, dist); float mid = max(far, smoothstep(12.0, 130.0, dist));
 	float mac = fbm2(p * .035), mac2 = fbm2(p * .006 + 9.0);
 	vec2 dx = dFdx(p), dy = dFdy(p);
 	vec2 q = p + (vec2(noise2(p * .07), noise2(p * .07 + 31.0)) - .5) * 5.0;
@@ -51,14 +51,14 @@ void fragment() {
 	S s2 = rd(q.yx / 23.0, 0.0, dx.yx / 23.0, dy.yx / 23.0);
 	s.c = turfc * (dot(mix(s.c, s2.c, .35 + far * .5), vec3(.4, .5, .1)) / .062) * .74;
 	s.r = .95;
-	if (ctl.b > .02) { S t = melt(rd(q / 4.0, 2.0, dx / 4.0, dy / 4.0), 2.0, far, p); t.c *= mix(vec3(1.0, .86, .62), vec3(.75, 1.0, .6), green_at(p)) * 1.45; over(s, t, ctl.b); }
+	if (ctl.b > .02) { S t = melt(rd(q / 4.0, 2.0, dx / 4.0, dy / 4.0), 2.0, mid, p); t.c *= mix(vec3(1.0, .86, .62), vec3(.75, 1.0, .6), green_at(p)) * 1.45; over(s, t, ctl.b); }
 	float up = N.y;
 	float edge = (mac - .5) * .16;
 	float mossy = smoothstep(.90, .82, up + edge);
-	if (mossy > .01) { S t = melt(rd(q / 6.5, 7.0, dx / 6.5, dy / 6.5), 7.0, far, p); t.c *= vec3(.62, .64, .6); over(s, t, mossy * .85); }
-	if (ctl.r > .02) { S t = melt(rd(q / 4.0, 4.0, dx / 4.0, dy / 4.0), 4.0, far, p); t.c *= 1.25; over(s, t, ctl.r * (.75 + mac * .5)); }
+	if (mossy > .01) { S t = melt(rd(q / 6.5, 7.0, dx / 6.5, dy / 6.5), 7.0, mid, p); t.c *= vec3(.62, .64, .6); over(s, t, mossy * .85); }
+	if (ctl.r > .02) { S t = melt(rd(q / 4.0, 4.0, dx / 4.0, dy / 4.0), 4.0, mid, p); t.c *= 1.25; over(s, t, ctl.r * (.75 + mac * .5)); }
 	float shore = smoothstep(36.0, 30.5, wp.y + mac * 4.0);
-	if (shore > .01) { S t = melt(rd(q / 3.2, 6.0, dx / 3.2, dy / 3.2), 6.0, far, p); t.c *= vec3(.36, .33, .28); over(s, t, shore); }
+	if (shore > .01) { S t = melt(rd(q / 3.2, 6.0, dx / 3.2, dy / 3.2), 6.0, mid, p); t.c *= vec3(.36, .33, .28); over(s, t, shore); }
 	float cliff = smoothstep(.80, .66, up + edge);
 	if (cliff > .005) {
 		vec3 bw = pow(abs(N), vec3(4.0)); float sx = bw.x / (bw.x + bw.z);
@@ -74,7 +74,7 @@ void fragment() {
 		over(s, t, cliff);
 	}
 	float sn = snow_line(wp, up);
-	if (sn > .01) { S t = melt(rd(q / 7.0, 5.0, dx / 7.0, dy / 7.0), 5.0, far, p); t.c = vec3(.74, .78, .84) * (.86 + t.h * .16); t.r = .72; over(s, t, sn); }
+	if (sn > .01) { S t = melt(rd(q / 7.0, 5.0, dx / 7.0, dy / 7.0), 5.0, mid, p); t.c = vec3(.74, .78, .84) * (.86 + t.h * .16); t.r = .72; over(s, t, sn); }
 	float wet = g_wet * (.55 + .45 * smoothstep(.45, .7, mac)) * (1.0 - sn);
 	wet = max(wet, smoothstep(31.4, 30.2, wp.y) * step(.5, g_wet) );
 	s.c *= mix(1.0, .62, wet);

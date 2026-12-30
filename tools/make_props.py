@@ -18,6 +18,56 @@ for s in (-1,1): c.lathe((s*1.25,2.5,0),Y,[(0,0),(.16,.05),(.2,.2),(.12,.32),(0,
 for s in (-1,1): c.chain((s*1.4,1.9,.3),(s*2.0,.1,1.3),.1,link=.34); c.chain((s*1.4,1.9,-.3),(s*2.0,.1,-1.3),.1,link=.34)
 b=new('bolt',22)      # one of the three lit bolts on a clamp's face, looks along +z
 b.lathe((0,0,0),Z,[(0,0),(.27,0),(.3,.05),(.3,.16),(.22,.2)],seg=16,layer=6); b.lathe((0,0,.14),Z,[(.21,0),(.2,.08),(.12,.13),(0,.14)],seg=16,mat='glow',solid=False)
+# --- the other clamps: the same rusted feet and lamps, but each shows what opens it
+def feet(c,depth=2.2,jaws=True):
+    c.box((0,.16,0),(3.0,.32,depth),layer=2,bevel=.1)
+    for s in (-1,1):
+        c.bolts((s*1.0,.32,-depth*.41),(s*1.0,.32,depth*.41),3,Y,r=.13,h=.12); c.chain((s*1.4,1.7,.3),(s*2.0,.1,.5+depth*.36),.1,link=.34); c.chain((s*1.4,1.7,-.3),(s*2.0,.1,-.5-depth*.36),.1,link=.34)
+        if jaws: c.box((s*1.12,.95,0),(.62,1.5,1.5),layer=0,tint=1,bevel=.14,taper=(.8,.8)); c.box((s*1.36,.55,0),(.3,.9,1.9),layer=2,bevel=.08); c.piston((s*1.55,.2,.8),(s*1.25,1.5,.35),.12); c.piston((s*1.55,.2,-.8),(s*1.25,1.5,-.35),.12)
+# pull: three pins with rings, standing out of the bar like nails in a crate
+c=new('clamp_pull',42); feet(c); c.box((0,1.7,0),(3.2,.62,1.25),layer=0,tint=1,bevel=.16); c.box((0,.95,0),(1.5,1.1,.9),layer=2,bevel=.1)
+for i in range(3):
+    d=A([(i-1)*.36,1,0]); o=A([(i-1)*1.02,1.95,0]); c.lathe(o,d,[(0,0),(.40,0),(.42,.06),(.34,.2),(.24,.22),(.24,.05),(0,.05)],seg=18,layer=6); c.box((o[0],1.7,0),(.62,.74,1.38),layer=2,bevel=.08,solid=False)
+q=new('pin',43)     # stands on its socket, looks along +y; its ring is at y=1.25
+q.lathe((0,-.75,0),Y,[(0,0),(.05,.05),(.17,.5),(.17,1.0),(.24,1.02),(.24,1.12),(.17,1.14),(.17,1.36),(.12,1.44),(0,1.44)],seg=14,layer=3,solid=False)
+for i in range(5): q.ring((0,-.38+i*.13,0),Y,.185,.05,.05,seg=14,layer=2,solid=False,bevel=.015)
+q.ring((0,1.25,0),Z,.56,.13,.17,layer=6,seg=30,solid=False,bevel=.04)
+q=new('pin_glow',44); q.ring((0,1.25,0),Z,.42,.09,.10,mat='glow',seg=30,solid=False,bevel=.03)
+# drive: a big ribbed roller between two cheeks, geared to a screw on top
+c=new('clamp_drive',45); feet(c,1.15,False)
+for s in (-1,1):
+    c.lathe((s*1.12,.95,0),(s,0,0),[(0,0),(.86,0),(.92,.06),(.92,.26),(.84,.32),(.46,.32),(.44,.42),(.34,.46),(0,.46)],seg=28,layer=0,tint=1); c.box((s*1.27,.5,0),(.34,.9,1.1),layer=2,bevel=.08); c.box((s*1.27,1.95,0),(.34,.75,.7),layer=2,bevel=.08)
+    for k in range(8): a=k*math.pi/4+.2; c.lathe((s*1.43,.95+math.sin(a)*.66,math.cos(a)*.66),(s,0,0),[(.09,0),(.08,.07),(0,.09)],seg=6,layer=6,solid=False,smooth=False)
+c.box((0,2.2,0),(3.0,.46,.86),layer=0,tint=1,bevel=.12); c.box((0,2.46,0),(.95,.2,.75),layer=6,bevel=.05)
+c.lathe((0,.95,0),X,[(0,-1.1),(.66,-1.1),(.66,1.1),(0,1.1)],seg=12,layer=2)      # what the roller hides, for the walls
+q=new('roller',46)   # turns about x, its middle at nought
+q.lathe((0,0,0),X,[(0,-1.08),(.70,-1.08),(.74,-1.02),(.74,1.02),(.70,1.08),(0,1.08)],seg=30,layer=3,solid=False)
+for k in range(10):
+    a=k*math.pi/5; v=A([0,math.sin(a),math.cos(a)]); t=np.cross(X,v); q.box(v*.76,(2.0,.12,.16),R=np.stack([A(X,float),v,t],1),layer=6 if k%5 else 1,bevel=.035,solid=False)
+for s in (-1,1): q.ring((s*.98,0,0),X,.76,.12,.12,layer=2,seg=30,solid=False,bevel=.03)
+q=new('roller_glow',47)
+for k in (0,5):
+    a=k*math.pi/5; v=A([0,math.sin(a),math.cos(a)]); t=np.cross(X,v)
+    for x in (-.55,0,.55): q.box(v*.83+A([x,0,0]),(.32,.06,.08),R=np.stack([A(X,float),v,t],1),mat='glow',bevel=.015,solid=False)
+q=new('screw',48)    # climbs out of the top as the roller winds
+q.cyl((0,-1.3,0),(0,.5,0),.2,layer=3,seg=16,bevel=.04,solid=False)
+for i in range(11): q.ring((0,-1.1+i*.14,0),Y,.24,.07,.05,seg=16,layer=6,solid=False,bevel=.015)
+q.lathe((0,.45,0),Y,[(0,0),(.40,0),(.46,.07),(.46,.22),(.38,.3),(0,.3)],seg=6,layer=6,smooth=False,solid=False); q.box((0,.6,0),(1.5,.14,.2),layer=2,bevel=.04,solid=False)
+for s in (-1,1): q.lathe((s*.78,.5,0),Y,[(0,0),(.12,.04),(.15,.12),(.1,.22),(0,.24)],seg=12,layer=6,solid=False)
+# toll: two jaws shut over a bell
+c=new('clamp_toll',49); feet(c,2.2,False)
+for s in (-1,1): c.box((s*1.42,1.3,0),(.26,2.3,.8),layer=2,bevel=.07); c.piston((s*1.62,.25,0),(s*1.5,2.2,0),.1)
+c.box((0,2.52,0),(3.3,.42,.95),layer=0,tint=1,bevel=.12); c.box((0,2.78,0),(1.1,.16,.7),layer=6,bevel=.05); c.lathe((0,2.84,0),Y,[(0,0),(.3,0),(.2,.14),(.09,.3),(.14,.44),(0,.56)],seg=16,layer=6,solid=False)
+t_=Part('x'); t_.box((0,1.25,0),(2.5,2.0,1.2)); c.solid(np.concatenate(t_.col))      # shut or open, nobody walks through it
+for z in (-1,1): c.box((0,.42,z*.62),(2.6,.16,.12),layer=6,bevel=.03,solid=False)
+q=new('toll_jaw',50)  # the left one, shut: from x=-1.3 to 0; the other is its twin turned round
+q.box((-.64,1.28,0),(1.22,1.72,1.3),layer=0,tint=1,bevel=.16)
+for y in (.72,1.28,1.84): q.box((-.68,y,0),(1.06,.2,1.42),layer=2,bevel=.05,solid=False); q.bolts((-1.05,y,.71),(-.35,y,.71),3,Z,r=.06,h=.06); q.bolts((-1.05,y,-.71),(-.35,y,-.71),3,(0,0,-1),r=.06,h=.06)
+for i in range(5): q.box((-.02,.62+i*.33,0),(.2,.17,1.2),layer=3,bevel=.05,solid=False)
+q=new('toll_bell',51) # hangs from y=2.3 and swings
+q.cyl((0,-.28,0),(0,0,0),.07,layer=3,seg=10,solid=False); q.lathe((0,-1.52,0),Y,[(.70,0),(.74,.05),(.70,.12),(.56,.34),(.46,.66),(.42,.95),(.32,1.14),(.14,1.24),(0,1.26)],seg=30,layer=6,solid=False); q.lathe((0,-1.5,0),Y,[(.66,0),(.5,.34),(.38,.9),(0,1.1)],seg=24,layer=2,solid=False)
+for y in (-1.32,-.72): q.ring((0,y,0),Y,.62 if y<-1 else .455,.05,.06,layer=3,seg=30,solid=False,bevel=.02)
+q=new('toll_glow',52); q.ring((0,-1.02,0),Y,.545,.07,.13,mat='glow',seg=30,solid=False,bevel=.03); q.lathe((0,-1.72,0),Y,[(0,0),(.16,.05),(.2,.17),(.12,.32),(0,.36)],seg=16,mat='glow',solid=False)
 # --- the gate: two leaves and a frame, 5 wide, 4.6 high, stands on y=0 and closes along x
 g=new('gate_frame',23)
 for s in (-1,1):

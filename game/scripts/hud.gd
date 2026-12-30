@@ -73,8 +73,8 @@ func prompt(act: String, text: String) -> void:
 	if act != pr_a or text != pr_t: pr_a = act; pr_t = text; _fill(pr, "{%s} %s" % [act, text], 32)
 
 ## a lesson stays until it has been tried (or 25 seconds); others wait their turn, but what is right in front of Burr goes first
-const DO := {"move": "fwd", "jump": "jump", "roll": "roll", "climb": "roll", "kick": "kick", "hook": "tether", "map": "map"}
-const NOW := ["climb", "mag", "clamps", "mite", "kick", "hook", "heart"]
+const DO := {"move": "fwd", "jump": "jump", "roll": "roll", "climb": "roll", "kick": "kick", "pull": "tether", "drive": "roll", "toll": "kick", "force": "kick", "hook": "tether", "map": "map"}
+const NOW := ["climb", "mag", "clamps", "mite", "kick", "pull", "drive", "toll", "force", "hook", "heart"]
 var hint_age := 0.0
 func say_hint(id: String, secs := 7.0) -> void:
 	if not Game.set_.hints or id == hint_id or not Story.HINTS.has(id): return
@@ -87,13 +87,13 @@ func _lesson(dt: float) -> void:
 		if ctl.held(DO[hint_id]) or (hint_id == "move" and ctl.move().length() > .3): hint_t = minf(hint_t, 1.6)
 		else: hint_t = maxf(hint_t, 1.7)
 	if hint_t <= -.6: hint_id = ""; if queue.size(): var q: Array = queue.pop_front(); say_hint(q[0], q[1])
-func _show_hint(id: String) -> void: hint_id = id; _fill(hint, Story.HINTS[id])
+func _show_hint(id: String) -> void: var t: String = Story.HINTS[id]; hint_id = id; _fill(hint, t if not Game.set_.roll_toggle else t.replace("Hold {roll}", "Press {roll}").replace("Keep {roll} held:", "Stay a wheel:"))
 
 func note(title: String, sub := "") -> void:
 	for c in note_box.get_children(): note_box.remove_child(c); c.queue_free()
 	note_box.add_child(Ui.label(title, 40, Ui.PALE, 1)); note_box.add_child(Ui.line(64))
 	if sub != "": note_box.add_child(Ui.label(sub, 26, Color(Ui.PALE, .88)))
-	if hint_id == "kick": hint_age = 99.0
+	if hint_id in ["kick", "pull", "drive", "toll", "force"]: hint_age = 99.0
 	if note_tw: note_tw.kill()
 	note_tw = create_tween(); note_tw.tween_property(note_box, "modulate:a", 1.0, .35); note_tw.tween_interval(3.6); note_tw.tween_property(note_box, "modulate:a", 0.0, 1.2)
 
@@ -125,9 +125,12 @@ func hush() -> void: _words().tween_property(words, "modulate:a", 0.0, .4)
 func sparks(n: int) -> void: count_l.text = str(n); count_t = 3.0
 
 func cinema(on: bool) -> void:
-	cine = on; if on: hint_t = 0.0; hint_age = 99.0; queue.clear(); if note_tw: note_tw.kill()
-	if on: note_box.modulate.a = 0.0; if big_tw: big_tw.kill()
-	if on: big.modulate.a = 0.0      # nothing said a moment ago hangs over the scene
+	cine = on; if on: hint_t = 0.0; hint_age = 99.0; for q in queue: main.hinted.erase(q[0])
+	if on: queue.clear()      # what nobody saw may be said again
+	if on:      # and nothing said a moment ago hangs over the scene
+		if note_tw: note_tw.kill()
+		if big_tw: big_tw.kill()
+		note_box.modulate.a = 0.0; big.modulate.a = 0.0
 
 func fade(to: float, secs := .5) -> Tween:
 	if clearing: clearing.kill()       # only a fade to clear is ever cut short: others are waited for

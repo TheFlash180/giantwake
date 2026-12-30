@@ -6,7 +6,7 @@ signal changed(what: String)            # clamp, spark, stone, medal, paint
 signal say(text: String, seconds: float)
 
 const ORDER := ["marrow", "thresher", "heron", "wether", "widow"]
-const SAVE := "user://journey.json"
+const SAVE := "user://journey.json"     # the first of three journeys; the others are journey2 and journey3
 const CFG := "user://options.cfg"
 const FRESH := {"v": 1, "awake": [], "clamps": [], "sparks": [], "stones": [], "mites": 0, "at": [], "times": {}, "ghosts": {}, "paint": 0, "paints": [0], "played": 0.0, "ended": false, "met": [], "falls": 0}
 ## what a number of sparks gives: [sparks, name, words]
@@ -17,7 +17,7 @@ var world: World
 var player: Node3D
 var main: Node
 var S := {}                             # the saved journey
-var set_ := {"quality": -1, "scale": -1.0, "vsync": 1, "fps": 0, "window": 0, "fov": 68.0, "sens": 1.0, "pad_sens": 1.0, "invert": false, "invert_x": false, "shake": 1.0, "rumble": 1.0, "assist": 1.0, "master": .9, "music": .8, "effects": .9, "voices": 1.0, "hints": true, "timer": false, "roll_toggle": false, "contrast": false, "flashes": 1.0, "rush": 1.0, "bright": 1.0, "back_sound": true, "text": 1.0, "tilt": 1.0, "mark": 0, "keys": {}, "pads": {}}
+var set_ := {"quality": -1, "scale": -1.0, "vsync": 1, "fps": 0, "window": 0, "fov": 68.0, "sens": 1.0, "pad_sens": 1.0, "invert": false, "invert_x": false, "shake": 1.0, "rumble": 1.0, "assist": 1.0, "master": .9, "music": .8, "effects": .9, "voices": 1.0, "hints": true, "timer": false, "roll_toggle": false, "contrast": false, "flashes": 1.0, "rush": 1.0, "bright": 1.0, "back_sound": true, "text": 1.0, "tilt": 1.0, "mark": 0, "slot": 1, "keys": {}, "pads": {}}
 var first_ := {}                        # the options as they come out of the box
 var testing := false
 var dirty := false
@@ -42,18 +42,31 @@ func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_CLOSE_REQUEST: save_options()
 
 # --- the journey ------------------------------------------------------------------
+const SLOTS := 3
+var straight := false                   # a journey was just chosen: past the title, into it
+func path(i: int) -> String: return SAVE if i <= 1 else "user://journey%d.json" % i
+func used(i: int) -> bool: return started() if i == set_.slot else _read(i).get("played", 0.0) > 5.0
+## a journey in one line, or nothing if it was never begun
+func tell(i: int) -> String:
+	var s := S if i == set_.slot else _read(i)
+	if s.get("played", 0.0) <= 5.0: return ""
+	var t := int(s.played); return "%s,  %d sparks,  %s" % ["The valley is awake" if s.ended else "%d of 5 giants awake" % s.awake.size(), s.sparks.size(), "%d h %02d min" % [t / 3600, t / 60 % 60] if t >= 3600 else "%d min" % maxi(1, t / 60)]
+func choose(i: int) -> void:
+	save_game(); set_.slot = clampi(i, 1, SLOTS); S = FRESH.duplicate(true); spoilt = false; dirty = false; if not testing: load_game()
+	save_options(); straight = true
 func started() -> bool: return S.played > 5.0
 
 func save_game() -> void:
 	if testing or not dirty: return
 	dirty = false
-	var f := FileAccess.open(SAVE + ".new", FileAccess.WRITE)
+	var f := FileAccess.open(path(set_.slot) + ".new", FileAccess.WRITE)
 	if f == null: return
 	var ok := f.store_string(_text()) and f.get_error() == OK; f.close()
 	if not ok: dirty = true; return     # a full disk: the old one stays
 	var d := DirAccess.open("user://")
-	if d.file_exists("journey.json") and not spoilt: d.rename("journey.json", "journey.bak")
-	d.rename("journey.json.new", "journey.json"); spoilt = false
+	var n := path(set_.slot).get_file()
+	if d.file_exists(n) and not spoilt: d.rename(n, n.get_basename() + ".bak")
+	d.rename(n + ".new", n); spoilt = false
 ## the ghosts are long and seldom change: turning them into text every time would be felt
 var ghost_text := ""
 func _text() -> String:
@@ -62,22 +75,28 @@ func _text() -> String:
 var spoilt := false                     # the file could not be read: never let it replace the good copy
 
 func load_game() -> void:
-	ghost_text = ""
-	for p in [SAVE, SAVE + ".new", "user://journey.bak"]:
+	ghost_text = ""; var s := _read(set_.slot, true); if s.size(): S = s
+
+## a saved journey made whole: the file, or the copies next to it
+func _read(i: int, mine := false) -> Dictionary:
+	var p0 := path(i)
+	for p in [p0, p0 + ".new", p0.get_basename() + ".bak"]:
 		if not FileAccess.file_exists(p): continue
 		var j := JSON.new(); var d: Variant = j.data if j.parse(FileAccess.get_file_as_string(p)) == OK else null
 		if d is Dictionary and d.get("v") is float and d.v == 1.0:
-			for k in FRESH: if d.has(k) and (typeof(d[k]) == typeof(FRESH[k]) or (FRESH[k] is int and d[k] is float)): S[k] = d[k] if not FRESH[k] is int else int(d[k])
-			S.awake = S.awake.filter(func(a): return a in ORDER)
+			var s := FRESH.duplicate(true)
+			for k in FRESH: if d.has(k) and (typeof(d[k]) == typeof(FRESH[k]) or (FRESH[k] is int and d[k] is float)): s[k] = d[k] if not FRESH[k] is int else int(d[k])
+			s.awake = s.awake.filter(func(a): return a in ORDER)
 			for k in ["clamps", "sparks", "stones", "met", "awake"]:
-				var l := []; for a in S[k]: if a is String and not a in l: l.append(a)
-				S[k] = l
-			S.paints = S.paints.filter(func(a): return a is float).map(func(a): return int(a))
-			for k in S.times.keys(): if not S.times[k] is float: S.times.erase(k)
-			for k in S.ghosts.keys(): if not (S.ghosts[k] is Array and S.ghosts[k].all(func(a): return a is float)): S.ghosts.erase(k)
-			if S.at.size() != 2 or not S.at[0] is String or not (S.at[1] is String or S.at[1] is float) or (S.at[0] == "stone" and not S.at[1] is float): S.at = []
-			return
-		if p == SAVE: spoilt = true
+				var l := []; for a in s[k]: if a is String and not a in l: l.append(a)
+				s[k] = l
+			s.paints = s.paints.filter(func(a): return a is float).map(func(a): return int(a))
+			for k in s.times.keys(): if not s.times[k] is float: s.times.erase(k)
+			for k in s.ghosts.keys(): if not (s.ghosts[k] is Array and s.ghosts[k].all(func(a): return a is float)): s.ghosts.erase(k)
+			if s.at.size() != 2 or not s.at[0] is String or not (s.at[1] is String or s.at[1] is float) or (s.at[0] == "stone" and not s.at[1] is float): s.at = []
+			return s
+		if p == p0 and mine: spoilt = true
+	return {}
 
 func new_game() -> void:
 	var keep := {"times": S.times, "ghosts": S.ghosts, "paints": S.paints, "paint": S.paint}
@@ -95,7 +114,9 @@ func load_options() -> void:
 		var v: Variant = c.get_value("options", k, set_[k])
 		if typeof(v) == typeof(set_[k]) or (v is float and set_[k] is int) or (v is int and set_[k] is float): set_[k] = type_convert(v, typeof(set_[k]))
 		if LIMITS.has(k): set_[k] = type_convert(clampf(set_[k], LIMITS[k][0], LIMITS[k][1]), typeof(set_[k]))
-const LIMITS := {"quality": [-1, 3], "scale": [-1, 1], "vsync": [0, 1], "fps": [0, 1000], "window": [0, 2], "fov": [55, 95], "sens": [.2, 3], "pad_sens": [.3, 2.5], "shake": [0, 1], "rumble": [0, 1], "assist": [0, 1.5], "master": [0, 1], "music": [0, 1], "effects": [0, 1], "voices": [0, 1], "text": [.85, 1.4], "tilt": [0, 1], "mark": [0, 4]}
+	for k in ["keys", "pads"]:      # a button the game knows, and a number; anything else would break them all
+		for a in set_[k].keys(): if not Controls.DEFAULT.has(a) or not set_[k][a] is int or absi(set_[k][a]) > 0x7ffffff or (k == "pads" and (set_[k][a] < 0 or set_[k][a] > 109)): set_[k].erase(a)
+const LIMITS := {"quality": [-1, 3], "scale": [-1, 1], "vsync": [0, 1], "fps": [0, 1000], "window": [0, 2], "fov": [55, 110], "flashes": [0, 1], "rush": [0, 1], "bright": [.7, 1.4], "sens": [.2, 3], "pad_sens": [.3, 2.5], "shake": [0, 1], "rumble": [0, 1], "assist": [0, 1.5], "master": [0, 1], "music": [0, 1], "effects": [0, 1], "voices": [0, 1], "text": [.85, 1.4], "tilt": [0, 1], "mark": [0, 4], "slot": [1, SLOTS]}
 
 func save_options() -> void:
 	if testing: return

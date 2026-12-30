@@ -42,7 +42,7 @@ func _tex(kind: int) -> Texture2D:
 	im.generate_mipmaps(); return ImageTexture.create_from_image(im)
 
 func _mat(t: Texture2D, bright: bool, stretch: bool) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new(); m.albedo_texture = t; m.vertex_color_use_as_albedo = true; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var m := StandardMaterial3D.new(); m.albedo_texture = t; m.vertex_color_use_as_albedo = true; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA; m.distance_fade_min_distance = .4; m.distance_fade_max_distance = 2.2      # nothing swells up right before the eye
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES if not stretch else BaseMaterial3D.BILLBOARD_FIXED_Y; m.billboard_keep_scale = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if bright: m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(3.0, 3.0, 3.0)
 	else: m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX; m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED; m.proximity_fade_enabled = not stretch; m.proximity_fade_distance = .8

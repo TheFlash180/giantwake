@@ -1,21 +1,5 @@
 extends "res://tests/base.gd"
 ## A robot drives the runs against the clock (--from= --to=), then rolls and climbs to the valley's waystones and sparks.
-func to_point(at: Vector3, near: float, limit: float) -> float:
-	var t := 0.0; var stuck := 0.0; var last := p.global_position; var side := 1.0; var dodge := 0.0; var best := 1e9
-	while t < limit:
-		var d := at - p.global_position; var fl := d.slide(Vector3.UP)
-		if d.length() < near or (fl.length() < near * .8 and absf(d.y) < near * 2.0): return t
-		var w := fl.normalized(); if dodge > 0.0: w = w.rotated(Vector3.UP, side * 1.1); dodge -= 1.0 / 60
-		var slow := fl.length() < 12.0 or p.ride == null and Game.world.normal(p.global_position.x, p.global_position.z).y < .82
-		p.ctl.fake = {"wish": w}; if not slow: p.ctl.fake["roll"] = 1.0
-		if d.length() < best - .3: best = d.length(); stuck = 0.0
-		else: stuck += 1.0 / 60
-		if stuck > .8:
-			p.ctl.fake["jump!"] = true; p.ctl.fake["jump"] = 1.0
-			if stuck > 1.6: stuck = 0.0; dodge = 1.2; side = -side; best = d.length() + 20.0
-			if p.charge > .98: p.ctl.fake["kick!"] = true
-		await tick(); t += 1.0 / 60
-	return -1.0
 func run() -> void:
 	m.weather.set_process(false); p.can_glide = true
 	if Game.has("sparks"):

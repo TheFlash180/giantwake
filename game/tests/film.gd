@@ -4,6 +4,7 @@ extends Node
 ## The 3D picture is off while it waits (disable_3d): switching the whole render loop off made the software driver stall. Particles only move while drawing, so `warm` draws some frames first.
 var m: Node
 var shots: Array = []
+var clamp_: Clamp
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; m = Game.main; var steps: Array = JSON.parse_string(FileAccess.get_file_as_string(Game.opt("film"))); get_viewport().disable_3d = true
 	for s: String in steps:
@@ -35,6 +36,10 @@ func _do(k: String, v: String) -> void:
 		"on": var g: Giant = m.giants[v.get_slice("/", 0)]; var t := g.mark(v.get_slice("/", 1)); p.put(t.origin + t.basis.y * .9, -t.basis.z, g.hull); m.weather.fast = true; await _t(.6)
 		"near": var l: Level = m.levels[v]; var g2 := l.first; var a := g2.pos + Basis(Vector3.UP, g2.yaw) * Vector3(70, 0, -95); p.put(m.ground(a.x, a.z, .7), (g2.pos - a).slide(Vector3.UP)); m.weather.fast = true; await _t(.6)
 		"foot": var lg: Giant.Leg = m.giants[v].legs[0]; var fo: Vector3 = (lg.parts[4][0] as MovingPart).now.origin; var away: Vector3 = (fo - m.giants[v].pos).slide(Vector3.UP).normalized(); var fa := fo + away * 14.0; p.put(m.ground(fa.x, fa.z, .7), -away); m.weather.fast = true; p.ctl.fake["wish"] = -away; await _t(.3); p.ctl.fake.erase("wish")
+		"clamp": var cs := v.split(","); clamp_ = m.levels[cs[0]].clamps[int(cs[1])]; var ct: Transform3D = clamp_.at(); var off := ct.basis * Vector3(float(cs[2]), 0, float(cs[3])); p.put(ct.origin + off + ct.basis.y * (.62 if ct.basis.y.y < .3 else .8), -off, clamp_.on); m.hud.big.modulate.a = 0.0; Game.S.met = Game.ORDER.duplicate(); m.weather.fast = true; await _t(.5)
+		"go": p.ctl.fake["wish"] = (clamp_.at().origin - p.global_position).slide(clamp_.at().basis.y).normalized() * float(v)
+		"strain": while p.rope and p.strain < float(v): await get_tree().process_frame
+		"toll": while absf(clamp_.clock - float(v)) > .12: await get_tree().process_frame
 		"solve": for c in m.levels[v].clamps: if c.hits < 3: c.hits = 3; m.levels[v]._snap(c, p.global_position); await _t(1.0)
 		"wake": m.levels[v].wake()
 		"chair":      # everything done, and Burr in front of the keeper's chair
@@ -66,7 +71,7 @@ func _do(k: String, v: String) -> void:
 		"round":
 			if not m.finale.on: Game.S.ended = false; m.finale.begin(); await _t(8.0)
 			var f: Finale = m.finale; get_viewport().disable_3d = true
-			while f.pd < float(v): var a: Transform3D = f.frame(f.pd + 7.0, f.lead); p.ctl.fake = {"roll": 1.0, "wish": (a.origin + a.basis.y * .5 - p.global_position).normalized()}; await get_tree().physics_frame
+			while f.pd < float(v): var a: Transform3D = f.frame(f.pd + 7.0, f.lead); p.ctl.fake = {"roll": 1.0, "wish": (a.origin + a.basis.y * .5 - p.global_position).normalized()}; _gaps(f); await get_tree().physics_frame
 		"day": m.weather.day = float(v); m.weather.fast = true
 		"probe":
 			for q in ["none", "hud", "cam", "burr", "weather", "fx", "runs", "valley", "levels", "pl", "main"]:
@@ -82,3 +87,9 @@ func _do(k: String, v: String) -> void:
 			m.finale.begin(); await _t(9.0); var e: Finale = m.finale; e.pd = (e.rows - 4) * Finale.STEP; var et: Transform3D = e.frame(e.pd, e.lead); p.put(et.origin + et.basis.y * .8, -et.basis.z); e._end(); await _t(2.0)
 		"photo": m.photo(v == "1"); await _t(.6)
 		"stone": var sv: Dictionary = m.valley.stones[int(v)]; var so: Vector3 = sv.at + (sv.f as Vector3) * 7.0; p.put(m.ground(so.x, so.z, .7), -sv.f); m.weather.fast = true; await _t(1.2)
+
+func _gaps(f: Finale) -> void:
+	for i in f.holes.size():
+		var h: Array = f.holes[i]
+		if f.pd > h[0] - 4.0 and f.pd < h[0] + 3.0 and Game.player.ride: Game.player.ctl.fake["jump"] = 1.0; Game.player.ctl.fake["jump!"] = true
+		if i == 1 and f.pd > h[0] - 1.0 and f.pd < h[1] and not Game.player.ride: Game.player.ctl.fake["tether"] = 1.0

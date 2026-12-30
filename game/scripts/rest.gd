@@ -40,7 +40,7 @@ func _physics_process(dt: float) -> void:
 
 func by_chair(o: Vector3) -> bool: return told and o.distance_to(chair.origin) < 3.4 and o.distance_to(chair.origin) < o.distance_to(main.valley.stones[14].at)
 func sit() -> void:
-	sitting = true; var p: Player = Game.player; var hud: Hud = main.hud; main.skip_ok = true; p.to_legs(); p.frozen = true; p.vel = Vector3.ZERO; hud.cinema(true)
+	main.runs.stop(false); sitting = true; var p: Player = Game.player; var hud: Hud = main.hud; main.skip_ok = true; p.to_legs(); p.frozen = true; p.vel = Vector3.ZERO; hud.cinema(true)
 	var f := -chair.basis.z.normalized(); var side := chair.basis.x.normalized(); var s := chair.origin + side * 1.25; s.y = Game.world.height(s.x, s.z) + .6; p.put(s, f); var t0: float = main.clock; var c0 := chair.origin
 	main.cam.held = func(c: Camera3D, _d: float): var k: float = main.clock - t0; var at := c0 - f * (5.2 + k * .16) + side * (1.9 - k * .05) + Vector3.UP * (1.9 + k * .07); at.y = maxf(at.y, Game.world.height(at.x, at.z) + .5); c.fov = 50.0; c.look_at_from_position(at, c0 + f * 9.0 + Vector3.UP * 1.0)
 	Sound.tune("night", 3.0); await main.wait(2.2); hud.speak(Story.CHAIR[0], "", 4.4); await main.wait(4.2)

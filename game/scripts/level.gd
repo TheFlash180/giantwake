@@ -227,7 +227,9 @@ func _film(cam: Camera3D, _dt: float) -> void:
 	elif wt < 17.0:
 		var a2 := (wt - 8.6) * .035; var r := size * 2.5 + 45.0; c = o + (b * Vector3(sin(.75 + a2), 0, -cos(.75 + a2))) * r; c.y = maxf(Game.world.height(c.x, c.z) + 6.0, o.y + size * .35) + (wt - 8.6) * 2.2; l = o + Vector3.UP * h * .85; fv = 52.0
 	else:
-		var a3 := (wt - 17.0) * .03; c = o + b * Vector3(-sin(2.5 + a3) * 105, size + 34 + (wt - 17.0) * 2.0, -cos(2.5 + a3) * 105); l = o + b * Vector3(0, size * .8, -60); fv = 58.0
+		# [how far off, how high (of its height, and more), looks how high, how far ahead]
+		var q: Array = {"widow": [105.0, .3, 6.0, 1.15, -60.0], "heron": [150.0, 1.0, 40.0, 1.45, -20.0], "thresher": [125.0, 1.0, 34.0, .7, 10.0]}.get(id, [105.0, 1.0, 34.0, .8, -60.0])
+		var a3 := (wt - 17.0) * .03; c = o + b * Vector3(-sin(2.5 + a3) * q[0], size * q[1] + q[2] + (wt - 17.0) * 2.0, -cos(2.5 + a3) * q[0]); l = o + b * Vector3(0, size * q[3], q[4]); fv = 58.0
 	c.y = maxf(c.y, Game.world.height(c.x, c.z) + 1.6)
 	var s: float = main.cam.shake * main.cam.shake * main.cam.shake_scale; main.cam.shake = maxf(0.0, main.cam.shake - _dt * .5)
 	c += Vector3(sin(clock * 43.0), sin(clock * 51.0), cos(clock * 47.0)) * s * .5

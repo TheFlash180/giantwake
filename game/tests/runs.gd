@@ -22,5 +22,5 @@ func run() -> void:
 		return
 	for i in range(int(Game.opt("from", "0")), mini(int(Game.opt("to", "10")), 10)):
 		var r: Dictionary = m.runs.list[i]; m.runs.begin(i); await secs(3.3); var lost := false; var t0: float = m.runs.t
-		while m.runs.on >= 0 and not lost: lost = (await to_point(r.pts[mini(m.runs.next, r.pts.size() - 1)] + r.dirs[mini(m.runs.next, r.pts.size() - 1)] * 1.5 + Vector3.UP, 2.0, 25.0)) < 0.0
+		while m.runs.on >= 0 and not lost: await tick(); lost = (await to_point(r.pts[mini(m.runs.next, r.pts.size() - 1)] + r.dirs[mini(m.runs.next, r.pts.size() - 1)] * 1.5 + Vector3.UP, 2.0, 25.0)) < 0.0
 		var tm: float = Game.S.times.get("run%d" % i, 0.0); var pr: Array = m.runs.par(i); check(not lost and tm > 0.0, "%s: %.0f m in %.1f s (gold %.1f, silver %.1f, bronze %.1f)%s" % [r.name, r.len, tm, pr[0], pr[1], pr[2], "" if not lost else "  stuck before hoop %d" % m.runs.next]); m.runs.stop(false)

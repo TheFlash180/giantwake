@@ -42,6 +42,13 @@ func _do(k: String, v: String) -> void:
 		"toll": while absf(clamp_.clock - float(v)) > .12: await get_tree().process_frame
 		"solve": for c in m.levels[v].clamps: if c.hits < 3: c.hits = 3; m.levels[v]._snap(c, p.global_position); await _t(1.0)
 		"wake": m.levels[v].wake()
+		"chair":      # everything done, and Burr in front of the keeper's chair
+			Game.S.awake = Game.ORDER.duplicate(); Game.S.ended = true; Game.S.met = Game.ORDER.duplicate(); m.apply_gifts()
+			for i in 40: Game.S.sparks.append("valley/%d" % i)
+			for id in Game.ORDER: Game.S.times["climb_" + id] = 60.0; for i in 8: Game.S.sparks.append("%s/0/spark_%d" % [id, i])
+			for i in 15: Game.S.stones.append("stone%d" % i)
+			for i in 10: Game.S.times["run%d" % i] = m.runs.par(i)[2] - .1
+			var ch: Vector3 = m.rest.chair.origin; var cq: Vector3 = ch + (ch - m.valley.stones[14].at).slide(Vector3.UP).normalized() * 1.8; p.put(m.ground(cq.x, cq.z, .7), ch - cq); await _t(2.0)
 		"wt":
 			while m.levels.values().any(func(l): return l.waking and l.wt < float(v)): await _t(.1)
 		"awake":

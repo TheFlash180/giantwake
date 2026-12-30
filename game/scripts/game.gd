@@ -17,7 +17,7 @@ var world: World
 var player: Node3D
 var main: Node
 var S := {}                             # the saved journey
-var set_ := {"quality": -1, "scale": -1.0, "vsync": 1, "fps": 0, "window": 0, "fov": 68.0, "sens": 1.0, "pad_sens": 1.0, "invert": false, "invert_x": false, "shake": 1.0, "rumble": 1.0, "assist": 1.0, "master": .9, "music": .8, "effects": .9, "voices": 1.0, "hints": true, "timer": false, "roll_toggle": false, "contrast": false, "flashes": 1.0, "rush": 1.0, "bright": 1.0, "back_sound": true, "text": 1.0, "tilt": 1.0, "mark": 0, "keys": {}, "pads": {, "slot": 1, "keys": {}, "pads": {}}
+var set_ := {"quality": -1, "scale": -1.0, "vsync": 1, "fps": 0, "window": 0, "fov": 68.0, "sens": 1.0, "pad_sens": 1.0, "invert": false, "invert_x": false, "shake": 1.0, "rumble": 1.0, "assist": 1.0, "master": .9, "music": .8, "effects": .9, "voices": 1.0, "hints": true, "timer": false, "roll_toggle": false, "contrast": false, "flashes": 1.0, "rush": 1.0, "bright": 1.0, "back_sound": true, "text": 1.0, "tilt": 1.0, "mark": 0, "slot": 1, "keys": {}, "pads": {}}
 var first_ := {}                        # the options as they come out of the box
 var testing := false
 var dirty := false

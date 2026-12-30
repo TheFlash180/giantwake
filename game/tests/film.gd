@@ -18,6 +18,12 @@ func _t(s: float) -> void:
 func _do(k: String, v: String) -> void:
 	var p: Player = m.pl
 	match k:
+		"portrait":      # Burr from close by: portrait:<degrees round>,<metres>,<mood>,<camera height>
+			var o := v.split_floats(","); m.cam.held = func(kam: Camera3D, _d: float) -> void:
+				var b: Transform3D = m.burr.global_transform; var at: Vector3 = b.origin + (b.basis * Vector3(0, 0, -1).rotated(Vector3.UP, deg_to_rad(o[0]))) * o[1] + b.basis.y * (o[3] if o.size() > 3 else .3)
+				kam.global_transform = Transform3D(Basis.IDENTITY, at).looking_at(b.origin + b.basis.y * .12, b.basis.y)
+			m.burr.look_at_p = m.burr.to_global(Vector3(0, .5, -6)); if o[2] != 9.0: m.burr.mood = o[2]
+			await _t(.35)
 		"wait": await _t(float(v))
 		"warm": get_viewport().disable_3d = false; for i in int(v): await get_tree().process_frame
 		"snap":

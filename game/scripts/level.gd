@@ -66,7 +66,7 @@ func left() -> int:
 
 # --- building ---------------------------------------------------------------------
 func _perch(g: Giant, key: String, t: Transform3D) -> void:
-	var m := Props.glow(glow_c, .05); var n := Props.make("perch"); n.transform = t; g.hull.add_child(n); n.add_child(Props.make("perch_lamp", m))
+	var m := Props.glow(glow_c, .05); var n := Props.make("perch"); n.transform = t.translated(-t.basis.y * float(g.marks[key.get_slice("/", 2)].get("drop", 0.0))); g.hull.add_child(n); n.add_child(Props.make("perch_lamp", m))      # the plate lies on the floor that is seen
 	var pl := OmniLight3D.new(); pl.light_color = Color(1.0, .74, .46); pl.omni_range = 9.0; pl.omni_attenuation = 1.3; pl.light_energy = 1.6; pl.position = Vector3(0, 2.7, 0); pl.distance_fade_enabled = true; pl.distance_fade_begin = 60; pl.distance_fade_length = 25; n.add_child(pl)
 	perches.append({g = g, key = key, t = t, m = m})
 

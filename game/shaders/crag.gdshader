@@ -22,4 +22,5 @@ void fragment() {
 	ALBEDO = c * mix(1.0, .62, g_wet); ROUGHNESS = mix(mix(max(q.z, .62), .95, m), .4, g_wet * .7 * (1.0 - s)); SPECULAR = .3;
 	AO = q.w * mix(.35, 1.0, deep); AO_LIGHT_AFFECT = .3;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(N + n * (1.0 - m * .7) * (1.0 - s)), 0.0)).xyz);
+	{ vec4 q9 = air(wp); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; EMISSION = q9.rgb * q9.a; }
 }

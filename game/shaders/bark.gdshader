@@ -18,4 +18,5 @@ void fragment() {
 	ALBEDO = mix(c * .62, c.g * vec3(.55, .78, .22), moss * .7) * mix(1.0, .6, g_wet);
 	ROUGHNESS = .92; SPECULAR = .25;
 	NORMAL = normalize(NORMAL * max(n.z, .2) + (TANGENT * n.x + BINORMAL * n.y) * 1.2);
+	{ vec4 q9 = air((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; EMISSION = q9.rgb * q9.a; }
 }

@@ -54,6 +54,7 @@ def join(*q):
 # ---- shapes ------------------------------------------------------------------------
 def turn(p,o,axis,prof,seg=24,layer=0,tint=0,solid=False,mat='hull',wear=0.,sharp=38,wave=None):
     """like lathe, but rounded: normals run smoothly over the profile, except at corners sharper than `sharp` degrees"""
+    if seg>=8 and wave is None: seg=max(seg,int(min(44,24*max(x[0] for x in prof)**.5)))      # as many sides as its size asks for
     o=A(o,float); R=look(axis); th=np.radians(np.linspace(0,360,seg+1)); q=A(prof,float); d=np.diff(q,axis=0); l=np.hypot(*d.T); ok=l>1e-6; f=np.stack([d[:,1],-d[:,0]],1)/np.maximum(l,1e-6)[:,None]
     na,nb=f.copy(),f.copy()
     for i in range(len(f)-1):
@@ -88,7 +89,7 @@ def bell(p,top,R,H,layer=6,tint=8,seg=28,solid=False,bands=True,clapper=True,axi
 def tinkler(p,top,R,H,layer=6,tint=8,axis=(0,-1,0)):
     """a small bell for the hundred places where only its shape counts"""
     k=R; pr=[(0,0),(.46*k,.05*H),(.62*k,.45*H),(1.0*k,H),(0,.62*H)] if R<.8 else [(0,0),(.40*k,.02*H),(.56*k,.14*H),(.64*k,.50*H),(.80*k,.80*H),(1.0*k,H),(.62*k,.72*H),(0,.55*H)]
-    turn(p,top,axis,pr,seg=6 if R<.5 else (7 if R<.8 else 10),layer=layer,tint=tint); turn(p,A(top)+unit(axis)*H*.84,axis,[(0,0),(.2*k,.1*H),(0,.22*H)],seg=4,layer=2)
+    turn(p,top,axis,pr,seg=8 if R<.5 else (10 if R<.8 else 14),layer=layer,tint=tint); turn(p,A(top)+unit(axis)*H*.84,axis,[(0,0),(.2*k,.1*H),(0,.22*H)],seg=4,layer=2)
 def ram(p,a,b,r):
     """a cheap piston"""
     a=A(a,float);b=A(b,float);L=np.linalg.norm(b-a); turn(p,a,b-a,[(0,0),(r,.02*L),(r,.52*L),(r*1.25,.53*L),(r*1.25,.57*L),(r*.55,.58*L),(r*.55,L)],seg=9,layer=2)
@@ -172,10 +173,7 @@ def lamp(p,c,r,h,hang=0.,tint=8,layer=6,glow=0,seg=10,cage=True):
     turn(p,c+A([0,h*.40,0]),(0,1,0),[(0,0),(r*1.18,-.0),(r*1.22,h*.05),(r*.7,h*.17),(r*.28,h*.30),(r*.16,h*.38),(0,h*.38)],seg=seg,layer=layer,tint=tint)
     if cage:
         for a in range(4): q=math.radians(a*90+45); d=A([math.cos(q),0,math.sin(q)]); p.tube([c+d*r*1.12+A([0,h*.42,0]),c+d*r*1.16,c+d*r*.62+A([0,-h*.42,0]),c+A([0,-h*.80,0])],r*.055,seg=4,layer=2)
-def rail(p,pts,h=1.1,every=2.2,layer=6,tint=0,r=.07,posts=True):
-    P=even(pts,every); up=A([0,h,0]); p.tube(P+up,r,seg=5,layer=layer,tint=tint); p.tube(P+up*.55,r*.7,seg=4,layer=2)
-    if posts:
-        for q in P: rod(p,q-A([0,.1,0]),q+up*1.06,r*1.1,seg=5,layer=2)
+def rail(p,pts,h=1.1,every=2.2,layer=6,tint=0,r=.07,**k): p.railing(pts,h,every,r,layer,tint,knobtint=tint,**k)
 def planks(p,a,b,w,th=.22,board=1.1,gap=.09,layer=5,tint=0,up=(0,1,0),beams=True,solid=True,jitter=.0,skip=()):
     """a boardwalk from a to b, boards across; its top is on the line a-b"""
     a=A(a,float);b=A(b,float); R=look(b-a,up); L=np.linalg.norm(b-a); n=max(1,int(round(L/board))); l=L/n
@@ -215,14 +213,14 @@ def ways(routes,marks,step=2.4):
         out[k]=w
     return out
 def finish(out,parts,extra):
-    extra['roads']=ROADS; extra['ways']=ways(extra['routes'],parts[0].marks); verify(parts,extra); shade(parts,rays=8 if FAST else 40); write_glb(out,parts,extra)
+    extra['roads']=ROADS; extra['ways']=ways(extra['routes'],parts[0].marks); verify(parts,extra); shade(parts,rays=8 if FAST else 40,home=True); write_glb(out,parts,extra)
     for p in parts: print('  ',p.name,sum(len(x) for k in p.m for x in p.m[k][0])//3,end='')
     print()
 def merge(to,frm,off):
     """put everything made in one part into another, moved by off"""
     off=A(off,float)
     for k in frm.m: to.m[k][0]+=[P+off for P in frm.m[k][0]]; [to.m[k][i].extend(frm.m[k][i]) for i in (1,2,3)]
-    to.col+=[P+off for P in frm.col]; to.magcol+=[P+off for P in frm.magcol]
+    to.col+=[P+off for P in frm.col]; to.magcol+=[P+off for P in frm.magcol]; to.railcol+=[P+off for P in frm.railcol]
     for k,m in frm.marks.items(): to.marks[k]=dict(m,p=(A(m['p'])+off).tolist())
     for r in ROADS.values():
         if r['on']==frm.name: r['p']=(A(r['p'])+off).round(3).tolist(); r['on']=to.name
@@ -236,6 +234,7 @@ def parapet(p,c,R,a0,a1,h=1.15,layer=6,tint=8,n=None,cap=9):
 def limb_core(name,L,r=2.4,w=4.4,seed=1,tint=0,drum=True,tongue=False,cap=1,captint=0,axle=6,axletint=8,rams=True):
     p=Part(name,seed=seed); end=-L if not tongue else -(L-1.4)
     zs=np.linspace(0,end,max(3,int(abs(end)/2.5))); p.road([(0,r,z) for z in zs],A([0,1.,0]),w,flow=-1)
+    for z in np.arange(-4.4,end+3.4,-4.2): p.box((0,r-.48,z),(w-.3,.46,.42),layer=2,solid=False,lite=True)      # sleepers between the bone and its road
     if drum:
         q,d=arc((0,0,-L),r,90,-125,(0,0,-1),(0,1,0),8); p.road(q,d,w,thick=.3,flow=-1); p.cyl((-w/2-.9,0,-L),(w/2+.9,0,-L),r-.35,layer=2,bevel=.2,seg=28)
         for sx in (-1,1):
@@ -245,10 +244,10 @@ def limb_core(name,L,r=2.4,w=4.4,seed=1,tint=0,drum=True,tongue=False,cap=1,capt
     if rams:
         for sx in (-1,1): ram(p,(sx*1.0,-r*.9,-3.4),(sx*1.0,-r*1.18,-L*.62),.34)
     return p
-def scale(p,at,n,down,w,l,th=.16,lift=.3,layer=0,tint=0,point=.35):
+def scale(p,at,n,down,w,l,th=.16,lift=.3,layer=0,tint=0,point=.35,back=False):
     """one shingle: `at` is the middle of its upper edge, `down` the way it hangs; its lower edge stands off the surface"""
     n=unit(n); d=unit(A(down,float)-n*(A(down,float)@n)); s=np.cross(n,d); f=lambda x,y: A(at,float)+s*x*w+d*y*l+n*(.05+lift*y)
-    prism(p,[f(-.5,0),f(.5,0),f(.5,1-point),f(.30,1-point*.32),f(0,1),f(-.30,1-point*.32),f(-.5,1-point)],unit(n-d*lift/l),th,layer=layer,tint=tint,back=False,hide=(0,))
+    prism(p,[f(-.5,0),f(.5,0),f(.5,1-point),f(.30,1-point*.32),f(0,1),f(-.30,1-point*.32),f(-.5,1-point)],unit(n-d*lift/l),th,layer=layer,tint=tint,back=back,hide=(0,))
 # ---- does it hold together? -------------------------------------------------------------
 def verify(parts,extra,room=1.6):
     """roads: bends, twists, headroom. marks: do they stand on something? prints what is wrong"""

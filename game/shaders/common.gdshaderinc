@@ -6,6 +6,11 @@ global uniform float g_snow;
 global uniform vec3 g_cam;
 global uniform vec4 g_player;
 global uniform vec4 g_foot;
+global uniform vec3 g_air_low;
+global uniform vec3 g_air_blue;
+global uniform vec3 g_air_sun;
+global uniform float g_air_k;
+global uniform vec3 g_sun;
 const float MAP = 4098.0; // 2049 samples, 2 m apart
 const float HALF = 2049.0;
 vec2 map_uv(vec2 p) { return (p + HALF) / MAP; }
@@ -34,11 +39,19 @@ vec3 turf(vec2 p, float dryness) {
 float snow_line(vec3 p, float up) {
 	float n = fbm2(p.xz * .03) * 60.0 + noise2(p.xz * .4) * 9.0;
 	float line = mix(285.0, 175.0, g_snow);
-	return smoothstep(line, line + 26.0, p.y + n - 30.0) * smoothstep(.5, .84, up + (noise2(p.xz * .06) - .5) * .16);
+	return smoothstep(line, line + 26.0, p.y + n - 30.0) * smoothstep(mix(.5, .36, smoothstep(300.0, 430.0, p.y)), mix(.84, .64, smoothstep(300.0, 430.0, p.y)), up + (noise2(p.xz * .06) - .5) * .16);
 }
 vec3 wind_at(vec2 p, float t) {
 	vec2 d = vec2(.86, .5);
 	float a = noise2(p * .018 - d * t * .55), b = noise2(p * .11 - d * t * 1.7);
 	float s = g_wind * (.25 + a * 1.3) + g_wind * (b - .5) * .7;
 	return vec3(d.x * s, 0.0, d.y * s);
+}
+// the air between the eye and a far thing: thick in the valley, thin over the peaks, blue at first, the colour of the horizon in the end, bright towards the sun
+vec4 air(vec3 p) {
+	vec3 v = p - g_cam; float d = length(v), dy = v.y; const float H = 135.0;
+	float a = exp(-max(g_cam.y - 40.0, 0.0) / H), x = dy / H; float k = abs(x) > .01 ? (1.0 - exp(-clamp(x, -4.0, 40.0))) / x : 1.0 - x * .5;
+	float t = g_air_k * max(d - 40.0, 0.0) * (.20 + .50 * a * min(k, 2.2)); float f = 1.0 - exp(-t);
+	float mu = max(dot(v / max(d, .01), g_sun), 0.0); vec3 c = mix(g_air_blue, g_air_low, smoothstep(.45, 1.0, f));
+	c += g_air_sun * (pow(mu, 7.0) * .035 + pow(mu, 40.0) * .10) * f; return vec4(c, f);
 }

@@ -88,10 +88,13 @@ h.ring((0,0,0),Y,1.02,.1,.12,layer=6,seg=36,bevel=.03,solid=False); h.lathe((0,-
 k=new('hook',28); k.lathe((0,.25,0),Y,[(.16,0),(.5,.05),(.55,.16),(.4,.3),(0,.34)],seg=18,layer=2,solid=False); k.cyl((0,-.25,0),(0,.35,0),.09,layer=3,seg=10,solid=False); k.ring((0,-.62,0),X,.5,.12,.14,layer=6,seg=26,solid=False,bevel=.03)
 k=new('hook_glow',29); k.ring((0,-.62,0),X,.37,.07,.06,mat='glow',seg=26,solid=False,bevel=.02)
 # --- a perch: a brass plate let into the floor and a lamp on a bent pole
-r=new('perch',30); r.lathe((0,-.02,0),Y,[(0,0),(1.25,0),(1.3,.03),(1.25,.07),(1.05,.09),(1.0,.05),(0,.05)],seg=36,layer=6,solid=False)
-for i in range(6): a=math.radians(i*60); r.box((math.cos(a)*.72,.06,math.sin(a)*.72),(.5,.05,.12),R=rot(Y,-i*60),layer=3,bevel=.02,solid=False)
-r.tube(smooth([(1.35,0,0),(1.4,1.0,0),(1.42,2.0,0),(1.2,2.7,0),(.75,2.75,0)],20),.055,layer=2); r.lathe((1.35,0,0),Y,[(0,0),(.22,0),(.2,.12),(.1,.2),(0,.2)],seg=14,layer=2,solid=False); r.lathe((.75,2.34,0),Y,[(.26,.30),(.3,.24),(.2,.36),(.06,.44),(0,.46)],seg=16,layer=6,solid=False)
-r=new('perch_lamp',31); r.lathe((.75,2.2,0),Y,[(0,0),(.12,.03),(.19,.14),(.19,.3),(0,.34)],seg=16,mat='glow',solid=False)
+r=new('perch',30); r.lathe((0,0,0),Y,[(0,-.62),(.34,-.6),(.5,-.5),(1.12,-.34),(1.2,-.3),(1.2,-.02),(1.3,-.015),(1.3,.02),(1.26,.045),(1.08,.05),(1.04,.02),(0,.02)],seg=48,layer=6,solid=False)
+r.lathe((0,0,0),Y,[(.3,.02),(.27,.045),(0,.05)],seg=24,layer=3,solid=False)
+for i in range(6): a=math.radians(i*60); r.box((math.cos(a)*.7,.028,math.sin(a)*.7),(.5,.04,.12),R=rot(Y,-i*60),layer=3,bevel=.015,solid=False); a+=math.radians(30); r.lathe((math.cos(a)*1.17,.045,math.sin(a)*1.17),Y,[(.05,0),(.04,.025),(0,.03)],seg=8,layer=2,solid=False)
+r.box((1.27,-.17,0),(.5,.3,.44),layer=2,bevel=.05,solid=False)      # the foot of the lamp post is bolted to the plate
+r.tube(smooth([(1.35,-.05,0),(1.4,1.0,0),(1.42,2.0,0),(1.2,2.66,0),(.96,2.80,0),(.75,2.76,0)],30),.055,seg=12,layer=2); r.lathe((1.35,-.02,0),Y,[(0,0),(.22,0),(.22,.07),(.17,.12),(.09,.17),(.075,.3),(0,.3)],seg=20,layer=2,solid=False); r.lathe((1.41,1.55,0),Y,[(.055,-.05),(.085,-.03),(.085,.03),(.055,.05)],seg=14,layer=6,solid=False)
+r.lathe((.75,2.30,0),Y,[(.305,.02),(.33,0),(.345,.02),(.335,.05),(.29,.13),(.22,.21),(.14,.28),(.10,.34),(.10,.44),(.07,.48),(0,.49)],seg=32,layer=6,solid=False); r.lathe((.75,2.30,0),Y,[(0,.27),(.13,.26),(.21,.19),(.28,.11),(.305,.02)],seg=32,layer=6,tint=0,solid=False)      # a shade with an inside
+r=new('perch_lamp',31); r.lathe((.75,2.17,0),Y,[(0,0),(.07,.012),(.13,.045),(.175,.095),(.198,.16),(.195,.22),(.17,.28),(.12,.33),(.09,.38),(0,.38)],seg=28,mat='glow',solid=False)
 # --- a lost spark: a little glass star in a wire ring
 s_=new('spark',32)
 for i in range(6):

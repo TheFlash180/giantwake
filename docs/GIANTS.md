@@ -18,7 +18,11 @@ Legs bend outwards like a spider's: |reach| must keep hip-to-foot between ~55% a
 
 **Magnet roads** (`road(points, normals, width 4.4)`): the wheel sticks to them at any angle. Bends round convex edges need radius >= 2.0, concave >= 2.6; points every 6-8 degrees; twists gentle (under 12 degrees a metre). Roads must join within 0.3 m and with matching normals, and stand 0.2-0.6 above the surface below. Nothing solid may be nearer than 1.6 m above a road.
 
-**Look:** big readable silhouette first, then plates, frames, pistons, bolts, pipes, chains, lamps; layers and paints vary; `glow` bits sparingly. No floating pieces. Under 110k triangles per body. Paths must read at a glance: pale road = drive, planks (layer 5) = walk.
+**Look:** big readable silhouette first, then plates, frames, pistons, bolts, pipes, chains, lamps; layers and paints vary; `glow` bits sparingly. No floating pieces: `python3 tools/check_pieces.py [names]` lists loose ones, lamps and clamps off the floor and railings in the way; `--hollow` lists faces seen from behind. Small loose pieces are pushed home by the build. Under 140k triangles per body.
+
+**Railings:** `p.railing(points)` (or `rail`) makes the bars and a thin unseen wall 1.15 m high on its own layer (`Player.L_RAIL`) that only Burr feels; `p.guard(points)` is the wall alone, for ropes. Leave them open where a road, a lift, warm air or a turning gangway lands. `tools/test.sh rails` walks and rolls into all of them.
+
+**Paths** must read at a glance: pale road = drive, planks (layer 5) = walk.
 
 **More optional `extra`:** `lamps` (colour of the glowing parts), `moss` and `clean` (0..1), `roads` and `routes` (filled in by `tools/ornaments.py`: `lay()` names a road, `finish()` checks bends, twists, headroom and marks while building; paint numbers 8-15 mean bright metal in paint 0-7). `--fast` builds with rough shading while trying things.
 

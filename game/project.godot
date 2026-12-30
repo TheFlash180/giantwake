@@ -37,6 +37,11 @@ textures/vram_compression/import_s3tc_bptc=true
 occlusion_culling/use_occlusion_culling=false
 
 [shader_globals]
+g_air_low={ "type": "vec3", "value": Vector3(0.6, 0.6, 0.57) }
+g_air_blue={ "type": "vec3", "value": Vector3(0.35, 0.42, 0.5) }
+g_air_sun={ "type": "vec3", "value": Vector3(0.75, 0.62, 0.45) }
+g_air_k={ "type": "float", "value": 0.0009 }
+g_sun={ "type": "vec3", "value": Vector3(0.3, 0.6, 0.3) }
 g_grow={ "type": "float", "value": 0.0 }
 g_wet={ "type": "float", "value": 0.0 }
 g_wind={ "type": "float", "value": 0.15 }

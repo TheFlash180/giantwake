@@ -18,7 +18,7 @@ const GRAV := 25.0
 const FALL_MAX := 42.0
 const WHEEL_TOP := 27.0
 const WHEEL_ACC := 17.0
-const MAG_TOP := 25.0
+const MAG_TOP := 18.0           # on the giants' roads: slower than on the ground, there is little room up there
 const GLIDE := 19.5             # how fast the sail carries, and how fast it sinks
 const SINK := 4.4
 const BRAKE := 38.0             # from full speed to nothing in under a second
@@ -26,6 +26,7 @@ const KICK := 13.0
 const L_SOLID := 1
 const L_MAG := 4
 const L_TREE := 32              # trunks stop Burr but not the camera, which thins them out instead
+const L_RAIL := 16             # railings: low walls that only Burr feels
 
 var ctl: Controls
 var cam: CamRig
@@ -70,7 +71,10 @@ var perch_key := ""
 var strong := false            # the Thresher's gift: a harder kick
 var strength := 0.0            # charge speed, from sparks
 var air_hops := 1
+const OPEN_TOP := 25.0          # on magnet roads that aren't on a giant: the open road at the end
 var mag_top := MAG_TOP
+var open_top := OPEN_TOP
+var keep := 1.0                 # the option: how strongly the wheel finds the middle of a magnet road by itself while the stick is left alone
 var rope_far := 34.0
 var soft := false              # a long fall turns into speed
 var dry := Vector3.ZERO        # last good place out of the water
@@ -90,7 +94,7 @@ signal knocked
 signal tethered(on: bool)
 
 func _init() -> void:
-	collision_layer = 8; collision_mask = L_SOLID | L_TREE
+	collision_layer = 8; collision_mask = L_SOLID | L_RAIL | L_TREE
 	platform_floor_layers = 0; platform_wall_layers = 0
 	floor_snap_length = 0.0; floor_max_angle = deg_to_rad(52); safe_margin = .02; max_slides = 5
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
@@ -166,6 +170,9 @@ func _physics_process(dt: float) -> void:
 	if not global_position.is_finite() or maxf(absf(global_position.x), absf(global_position.z)) > 2040.0: go_perch(); return   # past the edge of the world
 	if h < Game.world.height(global_position.x, global_position.z) - 6.0: put(Vector3(global_position.x, Game.world.height(global_position.x, global_position.z) + 1.5, global_position.z), face)
 	_basis()
+
+## fast enough to break things: nearly flat out for where it rolls
+func rushing() -> bool: return vel.length() > (mag_top * .84 if ride and ride.giant else 21.0)
 
 ## something has hit Burr
 func knock(v: Vector3) -> void:
@@ -279,7 +286,7 @@ func _run_move(wish: Vector3, dt: float) -> void:
 	if grounded and vy < 0.0: vy = -2.0
 	vel = Vector3(flat.x, vy, flat.z)
 	_jumps(dt)
-	if wish.length() > .1 and flat.length() > .6: face = face.slerp(flat.normalized(), 1.0 - exp(-14.0 * dt)).normalized() if face.dot(flat.normalized()) > -.98 else flat.normalized()
+	if wish.length() > .1 and flat.length() > .6: face = face.slerp(flat.normalized(), 1.0 - exp(-14.0 * dt)).normalized() if face.dot(flat.normalized()) > -.98 and face.distance_squared_to(flat.normalized()) > 1e-6 else flat.normalized()
 	_slide(dt, .5)
 
 func _jumps(_dt: float) -> void:
@@ -331,7 +338,7 @@ func _stand_on(dt: float) -> void:
 	var on: MovingPart = null
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i).get_collider()
-		if c is MovingPart: on = c
+		if c is MovingPart: on = MovingPart.under(c)
 	if on == null:
 		var hit := _ray(global_position, global_position - Vector3.UP * 1.4)
 		if hit and hit.collider is MovingPart: on = hit.collider
@@ -401,7 +408,7 @@ func _wheel_move(wish: Vector3, dt: float) -> void:
 			var s := vel.length(); var flatv := vel - cn * vel.dot(cn)
 			if was: flatv = flatv.normalized() * lerpf(flatv.length(), s, .9) if flatv.length() > .1 else flatv
 			vel = flatv
-			var cc := c.get_collider(); _swap(cc if cc is MovingPart else null, dt)
+			var cc := c.get_collider(); _swap(MovingPart.under(cc), dt)
 		else:
 			var hit := -vel.dot(cn); vel -= cn * vel.dot(cn) * (1.12 if driving else 1.25); bump = .4
 			if hit > 9.0: ctl.rumble(.4, .8, .18); landed.emit(hit)
@@ -429,6 +436,30 @@ func _near_mag() -> Dictionary:
 		if h and vel.dot(h.normal) < 3.0: return h
 	return {}
 
+## how far the middle of the road is to the right of this place, looking along `f`; INF where the road has no edges to go by (a drum, a wide deck, a fork)
+func _middle(o: Vector3, n: Vector3, f: Vector3) -> float:
+	var r := f.cross(n).normalized(); var edge := [0.0, 0.0]
+	for s in 2:
+		var d := r * (1.0 if s == 0 else -1.0); var a := 0.0; var b := 6.0
+		if _ray(o + d * b + n * 1.2, o + d * b - n * 1.6, L_MAG): return INF
+		for i in 4:
+			var c := (a + b) * .5
+			if _ray(o + d * c + n * 1.2, o + d * c - n * 1.6, L_MAG): a = c
+			else: b = c
+		edge[s] = (a + b) * .5
+	return (edge[0] - edge[1]) * .5 if edge[0] + edge[1] > 1.6 and edge[0] + edge[1] < 9.0 else INF
+
+var kept := 0.0
+## a light hand on the wheel: it aims a little way ahead at the middle of the road, and lets go as soon as the stick says something
+func _keep_to(dir: Vector3, sp: float, dt: float) -> float:
+	var free := keep * (1.0 - smoothstep(.12, .55, absf(side_in))) * smoothstep(2.0, 6.0, sp); var want := 0.0
+	if free > .01:
+		var ahead := 3.0 + sp * .22; var o := global_position + dir * ahead; var h := _ray(o + up * 2.5, o - up * 4.0, L_MAG)
+		if h:
+			var x := _middle(h.position, h.normal, dir)
+			if x != INF: want = -clampf(atan2(x, ahead) * 2.6, -.75, .75) * free
+	kept = lerpf(kept, want, 1.0 - exp(-9.0 * dt)); return kept * dt
+
 func _mag_move(wish: Vector3, dt: float) -> void:
 	gliding = false
 	if not mag:
@@ -442,17 +473,17 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 		var s := vel.length(); var hard := -vel.dot(h.normal); up = h.normal
 		vel = vel - up * vel.dot(up); vel = vel.normalized() * lerpf(vel.length(), s, .6) if vel.length() > .2 else vel
 		landed.emit(hard); ctl.rumble(.25, .35, .08); global_position = h.position + up * R
-	var sp := vel.length(); var dir := vel / sp if sp > .5 else (face - up * face.dot(up)).normalized()
+	var top := mag_top if ride and ride.giant else open_top; var sp := vel.length(); var dir := vel / sp if sp > .5 else (face - up * face.dot(up)).normalized()
 	var w := wish - up * wish.dot(up)
-	if driving: var r2 := _steer(lerpf(4.2, 1.9, clampf(sp / 28.0, 0, 1)), dt); vel = vel.rotated(up, r2); dir = dir.rotated(up, r2); w = w.rotated(up, r2); face = face.rotated(up, r2); steer_lean = lerpf(steer_lean, side_in * -clampf(sp / 16.0, 0, 1), 1.0 - exp(-7.0 * dt))
+	if driving: var r2 := _steer(lerpf(3.6, 1.7, clampf(sp / 24.0, 0, 1)), dt) + _keep_to(dir, sp, dt); vel = vel.rotated(up, r2); dir = dir.rotated(up, r2); w = w.rotated(up, r2); face = face.rotated(up, r2); steer_lean = lerpf(steer_lean, side_in * -clampf(sp / 16.0, 0, 1), 1.0 - exp(-7.0 * dt))
 	if w.length() > .1:
 		var wd := w.normalized(); var rate := lerpf(5.2, 2.3, clampf(sp / 30.0, 0, 1))
 		if sp < 3.0 or dir.dot(wd) > -.6:
 			var ang := dir.signed_angle_to(wd, up); var turn := 0.0 if driving else _turn(ang, rate, dt)
 			vel = vel.rotated(up, turn); dir = dir.rotated(up, turn)
 			if not driving: steer_lean = lerpf(steer_lean, clampf(ang * 1.2, -1, 1) * clampf(sp / 16.0, 0, 1), 1.0 - exp(-7.0 * dt))
-			var aim_sp := mag_top * w.length()
-			if sp < aim_sp: vel += dir * minf(21.0 * (lerpf(.6, 1.0, w.length()) if driving else w.length()) * (1.0 - .5 * sp / mag_top) * dt, aim_sp - sp + GRAV * .22 * dt)
+			var aim_sp := top * w.length()
+			if sp < aim_sp: vel += dir * minf(21.0 * (lerpf(.6, 1.0, w.length()) if driving else w.length()) * (1.0 - .5 * sp / top) * dt, aim_sp - sp + GRAV * .22 * dt)
 			elif driving: vel = vel.move_toward(dir * aim_sp, 9.0 * dt)
 		else: vel = vel.move_toward(Vector3.ZERO, 38.0 * dt)
 	else:
@@ -460,7 +491,7 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 		if not driving: steer_lean = lerpf(steer_lean, 0.0, 1.0 - exp(-7.0 * dt))
 	if brake > 0.0: vel = vel.move_toward(Vector3.ZERO, BRAKE * brake * dt)
 	if brake < .3 or vel.length() > .5: vel += (Vector3.DOWN - up * Vector3.DOWN.dot(up)) * GRAV * .22 * dt      # a held brake holds, even on a wall
-	if vel.length() > mag_top: vel = vel.move_toward(vel.normalized() * mag_top, (4.0 + (vel.length() - mag_top) * .5) * dt)
+	if vel.length() > top: vel = vel.move_toward(vel.normalized() * top, (4.0 + (vel.length() - top) * .5) * dt)
 	if buffer > 0.0:
 		buffer = 0.0; hopped.emit(false); mag = false; grounded = false; air_t = 0.0; hops = air_hops
 		vel += up * 9.0; global_position += up * .15; up = Vector3.UP; return
@@ -469,7 +500,7 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 	for i in steps:
 		var m := vel * dt / steps; var f := m.normalized() if m.length() > .0001 else dir
 		# something solid in the way?
-		var ahead := _ray(global_position, global_position + f * (R + m.length()), L_SOLID)
+		var ahead := _ray(global_position, global_position + f * (R + m.length()), L_SOLID | L_RAIL)
 		if ahead and ahead.normal.dot(up) < .5:
 			if ahead.collider.collision_layer & L_MAG and _is_mag(ahead): _lean_to(ahead); continue
 			if Game.has("trace"): print("HIT ", ahead.collider, " ", ahead.collider.get_path(), " ", ahead.position)
@@ -486,13 +517,13 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 		grounded = true; ground_n = up; coyote = .1; hops = air_hops; air_t = 0.0
 	else:
 		# over a gap: the magnet keeps pulling for a moment
-		mag = false; grounded = false; coyote = .12; air_t = 0.0; hops = air_hops; lost_mag = .45
+		mag = false; grounded = false; coyote = .12; air_t = 0.0; hops = air_hops; lost_mag = .45 * maxf(1.0, 25.0 / top)      # slower wheels need longer over the same gap
 	if vel.length() > .6: face = vel.normalized()
 
 func _mag_float(dt: float) -> void:
 	lost_mag -= dt; coyote = maxf(0.0, coyote - dt); air_t += dt
 	if buffer > 0.0: lost_mag = 0.0; up = Vector3.UP; _jumps(dt); return
-	vel -= up * 48.0 * dt
+	vel -= up * 48.0 * clampf(pow(vel.length() / 25.0, 2.0), .3, 1.0) * dt      # the same curve through the air at any speed: slower wheels were pulled into the far edge
 	var c := move_and_collide(vel * dt)
 	if c and c.get_collider().collision_layer & L_MAG and vel.length() > 1.0:      # the next piece of road begins a little higher: over its lip
 		var f := vel.slide(up).normalized(); var h := _ray(global_position + up * .5 + f * (R + .25), global_position - up * (R + .3) + f * (R + .25), L_MAG)

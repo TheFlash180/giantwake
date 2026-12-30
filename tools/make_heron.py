@@ -63,7 +63,8 @@ for s in (-1,1):
     p.box((s*11.5,1.2,-16.4),(11.6,.8,.6),layer=0,tint=1,bevel=.12); p.box((s*17.1,1.2,-11.0),(.6,.8,11.4),layer=0,tint=1,bevel=.12)
     for z in (-14.8,-9.6): beam(p,(s*4.4,-3.6,z*.92),(s*15.4,1.0,z),.8,1.0,layer=6); p.piston((s*4.9,-2.6,z+1.6),(s*13.0,-1.4,z+1.6),.34)
     beam(p,(s*4.0,-4.6,-6.0),(s*11.6,-3.0,-8.6),1.1,1.3,layer=6)
-    rail(p,[(s*17.0,2.32,z) for z in np.linspace(-6.0,-16.2,5)]+[(s*x,2.32,-16.3) for x in (13.6,10.2,7.2)])
+    if s<0: rail(p,[(s*17.0,2.32,z) for z in np.linspace(-6.0,-16.3,5)]+[(s*x,2.32,-16.3) for x in (13.6,10.2,7.2)])
+    else: rail(p,[(17.0,2.32,-6.0),(17.0,2.32,-9.4)]); rail(p,[(17.0,2.32,-14.4),(17.0,2.32,-16.3)]+[(x,2.32,-16.3) for x in (13.6,10.2,7.2)])      # open where the warm air sets you down
     # over the shoulder on to the back
     Pen((s*9.4,2.42,-11.8),(-s,0,0),Y).go(9.4-(5.75+2.75)).bend(90,2.75).go(.26).bend(-90,2.15).go(.75).lay(p)
     # wind engines on the chest
@@ -105,7 +106,7 @@ qr,nrr,dr=wing(1,True); ql,nrl,dl=wing(-1,False)
 def tipdeck(s,seed):
     z0,z1=40.6,48.2; c=s*11.4; y=14.5; planks(p,c-3.7,c+3.7,z0,z1,y,seed=seed,along='z'); p.box((c,y-.75,(z0+z1)/2),(1.6,.9,z1-z0),layer=6,bevel=.15)
     for g in (-1,1): beam(p,(c,y-3.4,z0-1.2),(c+g*3.2,y-.6,z1-1.6),.4,layer=2); beam(p,(c+g*3.6,y-.45,z0),(c+g*3.6,y-.45,z1),.35,.6,layer=0,tint=1)
-    rail(p,[(c-3.6,y,z1-3.4),(c-3.6,y,z1-.1),(c,y,z1-.1),(c+3.6,y,z1-.1),(c+3.6,y,z1-3.4)])
+    beam(p,(c-3.75,y-.14,z1+.04),(c+3.75,y-.14,z1+.04),.2,.42,layer=6,solid=False); rail(p,[(c-3.6,y,z1-3.4),(c-3.6,y,z1-.1),(c,y,z1-.1),(c+3.6,y,z1-.1),(c+3.6,y,z1-3.4)])
     q=smooth([(c+s*3.6,y-.4,z1-1.0),(c+s*4.6,y+5,z1+.8),(c+s*3.4,y+9.6,z1),(c+s*1.0,y+11.2,z1-2.4)],10)
     for a,b in zip(q[:-1],q[1:]): beam(p,a,b+(b-a)*.05,.42,.55,layer=0,tint=1,bevel=.08,solid=False)
     hook(p,(c+s*.6,y+8.6,z1-3.4),q[-1]); bowl(p,(c-s*3.6,y+1.7,z1),(0,0,1),.45,seg=12); return y
@@ -151,8 +152,8 @@ beam(p,(0,GY-.4,gz+11.2),(0,GY+3.6,gz+14.4),.35,layer=2); hook(p,(0,GY+3.0,gz+16
 HZc=-39.6; RL=5.5
 p.lathe((0,FY-1.5,HZc),Y,[(0,-1.6),(3.4,-1.4),(6.4,0),(8.1,.7),(8.1,1.35),(7.9,1.5),(0,1.5)],seg=40,layer=6); p.ring((0,FY-.25,HZc),Y,8.35,.4,.4,layer=0,tint=1,seg=40,solid=False)
 planks(p,-3.6,3.6,-33.2,-27.4,FY,seed=51); p.box((0,FY-.8,-31.4),(6.4,1.0,5.8),layer=0,tint=0,bevel=.3); p.box((0,FY-2.4,-31.0),(4.6,2.6,3.6),layer=0,tint=1,bevel=.5)
-for s in (-1,1): beam(p,(s*2.0,FY-4.8,-29.4),(s*4.4,FY-1.4,-36.0),.8,1.0,layer=6); rail(p,[(s*3.5,FY,-27.8),(s*3.5,FY,-30.2),(s*3.5,FY,-32.4)])
-rail(p,[A([math.sin(math.radians(a))*7.9,FY,HZc+math.cos(math.radians(a))*7.9]) for a in range(36,150,14)]); rail(p,[A([-math.sin(math.radians(a))*7.9,FY,HZc+math.cos(math.radians(a))*7.9]) for a in range(36,150,14)])
+for s in (-1,1): beam(p,(s*2.0,FY-4.8,-29.4),(s*4.4,FY-1.4,-36.0),.8,1.0,layer=6); beam(p,(s*3.62,FY-.2,-33.2),(s*3.62,FY-.2,-27.3),.2,.46,layer=6,solid=False); rail(p,[(s*3.5,FY,-27.8),(s*3.5,FY,-30.2)]+[(s*3.5,FY,-32.5)]+[A([s*math.sin(math.radians(a))*7.8,FY,HZc+math.cos(math.radians(a))*7.8]) for a in range(36,150,14)])      # the porch and the walk round the lantern share one rail
+for s in (-1,1): beam(p,(s*2.46,FY-.2,-27.32),(s*3.6,FY-.2,-27.32),.2,.46,layer=6,solid=False)      # not across the road
 for i in range(12):
     a=math.radians(i*30+30); x,z=math.sin(a),math.cos(a)
     if i==11: continue                     # the doorway is behind, to +z
@@ -236,7 +237,7 @@ def rotor(name,R,n,tint,s=1):
         a=i*2*math.pi/n; v=A([math.cos(a),math.sin(a),0]); t=A([-math.sin(a),math.cos(a),0]); slat(d,v*1.0,v*R,R*.42,unit(Z*.8*s+t*.6),th=.14,layer=[0,0,6][i%3],tint=[tint,4,0][i%3],tip=1.35,rib=i%2==0)
     d.ring((0,0,0),Z,R+.12,.24,.4,layer=6,seg=36,solid=False); return d
 cups=Part('cups',seed=2); cups.cyl((0,0,0),(0,2.6,0),.16,layer=6,seg=8,solid=False)
-for i in range(4): a=i*math.pi/2; v=A([math.cos(a),0,math.sin(a)]); t=A([-math.sin(a),0,math.cos(a)]); pole(cups,Y*2.4,Y*2.4+v*2.4,.09); cups.lathe(Y*2.4+v*2.6,t,[(.75,.55),(.6,.1),(.3,-.15),(0,-.2)],seg=12,layer=6,solid=False); cups.lathe(Y*2.4+v*2.6,t,[(0,-.12),(.3,-.06),(.55,.14),(.72,.55)],seg=12,layer=0,tint=5,solid=False)
+for i in range(4): a=i*math.pi/2; v=A([math.cos(a),0,math.sin(a)]); t=A([-math.sin(a),0,math.cos(a)]); pole(cups,Y*2.4,Y*2.4+v*2.4,.09); cups.lathe(Y*2.4+v*2.6,t,[(0,-.2),(.3,-.15),(.6,.1),(.75,.55)],seg=20,layer=6,solid=False); cups.lathe(Y*2.4+v*2.6,t,[(.72,.55),(.55,.14),(.3,-.06),(0,-.12)],seg=12,layer=0,tint=5,solid=False)
 def pennant(name,L,seed,tint):
     d=Part(name,seed=seed); d.chain((0,0,0),(0,-L,0),0,link=.55)
     for i in range(int(L/1.7)): 
@@ -253,7 +254,7 @@ def bone(name,L,seed,tint,drum,tongue_=False):
     d.loft(S,tint=tint,tints=(tint,tint,1-tint if tint<2 else 0),lift=.2,gap=.08,skip=.03,split=.4,var=(0,0,0,6,3))
     m=int((z1-z0)/2.3)
     for i in range(m+1):       # ribs that carry the road
-        z=-(z0+(z1-z0)*i/m); d.box((0,1.72,z),(4.5,.32,.42),layer=6 if i%3==0 else 2,bevel=.07,solid=False)
+        z=-(z0+(z1-z0)*i/m); d.box((0,1.84,z),(4.5,.56,.42),layer=6 if i%3==0 else 2,bevel=.07,solid=False)
         for s in (-1,1): beam(d,(s*2.05,1.6,z),(s*1.15,-.5,z-.02),.24,.34,layer=2,solid=False,up=Z)
     for s in (-1,1): beam(d,(s*2.12,1.55,-z0),(s*2.12,1.55,-z1),.28,.42,layer=0,tint=1,bevel=.06,solid=False)
     end=-L if not tongue_ else -(L-1.4); zs=np.linspace(0,end,int(abs(end)/2.4)); d.road([(0,r,z) for z in zs],Y,W,flow=-1)
@@ -270,7 +271,7 @@ def bone(name,L,seed,tint,drum,tongue_=False):
         for s in (-1,1): c=A([s*1.95,.7,-3.2-i*1.9]); slat(d,c,c+A([s*.75,-1.6,-3.4]),1.5,(s,.35,.1),layer=0,tint=[0,4,1][i%3],tip=.35,rib=False,th=.14)
     return d
 def claw():
-    d=Part('foot',seed=9); d.lathe((0,-3.2,0),Y,[(0,.2),(2.6,.2),(3.2,.6),(3.0,1.2),(2.2,1.9),(1.7,2.8),(1.7,3.4),(0,3.4)],seg=26,layer=6); d.ring((0,-2.2,0),Y,3.3,.4,.4,layer=0,tint=1,seg=26,solid=False); d.lathe((0,-.4,0),Y,[(2.3,0),(2.3,.6),(1.5,1.4),(0,1.6)],seg=20,layer=0,tint=0)
+    d=Part('foot',seed=9); d.lathe((0,-3.2,0),Y,[(0,.2),(2.6,.2),(3.2,.6),(3.0,1.2),(2.2,1.9),(1.7,2.8),(1.7,3.4),(0,3.4)],seg=26,layer=6); d.ring((0,-2.2,0),Y,3.3,.4,.4,layer=0,tint=1,seg=26,solid=False); d.lathe((0,-.4,0),Y,[(1.4,.02),(2.25,0),(2.3,.05),(2.3,.6),(1.5,1.4),(0,1.6)],seg=20,layer=0,tint=0)
     for a,L in ((0,9.5),(-42,8.4),(42,8.4),(118,5.0),(-118,5.0)):      # +z is the way it walks: three long toes, two spurs
         v=A([math.sin(math.radians(a)),0,math.cos(math.radians(a))]); q=smooth([v*1.6-Y*1.4,v*L*.35-Y*1.0,v*L*.72-Y*2.3,v*L-Y*2.75],8)
         for i in range(7): k=1-i/9; d.box((q[i]+q[i+1])/2,(1.7*k+.1,1.25*k+.1,np.linalg.norm(q[i+1]-q[i])+.12),R=look(q[i+1]-q[i]),layer=[0,6][i%2],tint=0,bevel=.16)
@@ -296,4 +297,4 @@ WAYS=dict(a=[[0,BY,-9.0],[2.2,BY,-6.9,'w']]+W_(qr,1,26,3)+W_(qr,33,44,3)+[[11.4,
  over=[[13.6,2.32,-11.8],[9.2,2.4,-11.8,'r'],[5.75,5.3,-11.8,'r'],[2.0,BY,-11.8,'r',2.2]])
 BODIES={'heron':([hull]+spins+legs,dict(thigh=TH,shin=SH,ankle=3.2,r=2.4,curl=5.0,hips=[(s*HX,0,HZ) for s in (-1,1)],outs=[[s*.34,.94] for s in (-1,1)],paints=PAINTS,spin=SPIN,ways=WAYS,look=dict(clean=.62,moss=.22),walk=dict(stand=74,rest=20,reach=20,rest_reach=50,stride=34,swing=.36,lift=14,speed=5.0,splay=1.0,offs=[0,.5])))}
 if __name__=='__main__':
-    ps,ex=BODIES['heron']; shade(ps,rays=28); write_glb(OUT,ps,ex)
+    ps,ex=BODIES['heron']; shade(ps,rays=28,home=True); write_glb(OUT,ps,ex)

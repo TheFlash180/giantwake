@@ -1,5 +1,17 @@
 """Marrow: six legs, a long low back with a cistern on it, and a ribcage of arches. Carries the rain."""
 from legs import *
+_c=Part.chain
+from extras import pole
+Part.chain=_c
+def boards(p,x0,x1,z0,z1,y,n,th=.14,along='x',trim=0,seed=1):
+    """loose boards over a solid floor: every one a little different, their ends not quite in line. Only to be seen"""
+    g=np.random.default_rng(seed)
+    for i in range(n):
+        q=g.uniform(-.09,.05,2); d=-abs(g.normal(0,.012))
+        if along=='x': w=(z1-z0)/n; p.box(((x0+x1)/2+(q[1]-q[0])/2,y-th/2+d,z0+w*(i+.5)),(x1-x0+q[0]+q[1],th,w-.07),layer=5,tint=2,bevel=.035,solid=False,cell=5.3)
+        else: w=(x1-x0)/n; p.box((x0+w*(i+.5),y-th/2+d,(z0+z1)/2+(q[1]-q[0])/2),(w-.07,th,z1-z0+q[0]+q[1]),layer=5,tint=2,bevel=.035,solid=False,cell=5.3)
+def slab(p,c,s,**k):      # the solid of a box and nothing to see
+    q=Part('x'); q.box(c,s,bevel=0,lite=True); p.solid(np.concatenate(q.col))
 OUT=__file__.rsplit('/',1)[0]+'/../game/assets/models/marrow.glb'
 r=2.4; W=4.4
 hull=Part('hull',seed=11); T=0
@@ -13,7 +25,8 @@ S=[sec(z,*prof(z)) for z in ZS]
 hull.loft(S,layer=0,tint=0,tints=(0,0,0,1),lift=.3,gap=.12,skip=.05,var=(0,0,0,0,1,3))
 # the deck: planks laid over the top plates
 for i,z in enumerate(np.arange(-34,35,3.4)):
-    hull.box((0,12.42,z),(10.6,.22,3.1),layer=5,tint=2,bevel=.05,solid=True)
+    slab(hull,(0,12.42,z),(10.6,.22,3.1)); boards(hull,-5.3,5.3,z-1.7,z+1.7,12.53,3,th=.2,seed=i)
+    for s in (-1,1): hull.box((s*4.2,12.2,z),(.4,.36,3.42),layer=2,bevel=.05,solid=False)      # the bearers they lie on
 for sx in (-1,1):
     hull.box((sx*6.05,12.75,0),(.7,1.1,70),layer=2,bevel=.12)                                   # gunwales
     for z in ZS[1:-1:2]: hull.bolts((sx*7.9,-1.5,z),(sx*7.9,8.5,z),6,(sx,0,0),r=.17)
@@ -40,8 +53,8 @@ for z in (-22,22):
     for s in (-1,1): over(s,z)
 # --- catwalks join the shoulders along each side, with gaps to hop
 for s in (-1,1):
-    for z in (-14.3,-11.0,-7.7,7.7,14.3): hull.box((s*10.4,2.0,z),(3.6,.4,2.5),layer=5,tint=2,bevel=.07); hull.box((s*8.6,1.2,z),(2.6,.5,.5),R=rot((0,0,1),s*24),layer=2,bevel=.08,solid=False)
-    hull.tube([(s*12.1,3.3,z)for z in np.linspace(-16,-6,9)],.08,layer=2)
+    for z in (-14.3,-11.0,-7.7,7.7,14.3): slab(hull,(s*10.4,2.0,z),(3.6,.4,2.5)); boards(hull,s*10.4-1.8,s*10.4+1.8,z-1.25,z+1.25,2.2,3,th=.2,seed=int(z*10+200)); [hull.box((s*x,1.88,z),(.3,.3,2.3),layer=2,bevel=.05,solid=False) for x in (9.2,11.7)]; hull.box((s*8.6,1.2,z),(2.6,.5,.5),R=rot((0,0,1),s*24),layer=2,bevel=.08,solid=False)
+    hull.railing([(s*12.05,2.2,z) for z in (-15.4,-13.2,-12.1,-9.9,-8.8,-6.6)],h=1.1,r=.08)
 # --- the hoop: right round the body, belly included
 z=11.0; pts=[];nr=[]
 def add(p,d): pts.extend(list(p)); nr.extend(list(d))
@@ -75,13 +88,13 @@ for i,z in enumerate((-33,-27.5,19.5,25,30.5,35.5)):
     for k in range(len(q)-1):
         a,b=q[k],q[k+1]; m=(a+b)/2; hull.box(m,(1.5,np.linalg.norm(b-a)+.22,.95),R=look((0,0,1),b-a)@np.eye(3),layer=4 if k%6 in (0,) else 3,tint=4,bevel=.2,solid=True)
     for k in (4,12,20): hull.box(q[k],(2.1,1.5,1.5),R=look((0,0,1),q[k+1]-q[k]),layer=6,bevel=.22,solid=False)
-    for k in (8,16): hull.chain(q[k],q[k]+A([0,-4.5-(i%3),0]),.0,link=.5); hull.lathe(q[k]+A([0,-5.6-(i%3),0]),(0,1,0),[(.0,0),(.55,0),(.6,.15),(.35,.8),(.12,1.1),(0,1.1)],seg=12,layer=6,solid=False)
+    for k in (8,16): hull.chain(q[k],q[k]+A([0,-4.5-(i%3),0]),.0,link=.5); hull.lathe(q[k]+A([0,-5.6-(i%3),0]),(0,1,0),[(0,.12),(.44,.10),(.60,-.02),(.66,.02),(.60,.16),(.47,.34),(.40,.62),(.36,.86),(.26,1.02),(.12,1.10),(.10,1.24),(0,1.26)],seg=20,layer=6,solid=False); hull.lathe(q[k]+A([0,-5.75-(i%3),0]),(0,1,0),[(0,0),(.11,.05),(.14,.16),(.06,.28),(0,.3)],seg=10,layer=2,solid=False)
 # rails to swing the eye along
 for s in (-1,1): hull.tube(smooth([(s*8.6,18,-33),(s*8.9,19,-28),(s*9.3,17.5,-14),(s*9.3,17.5,10),(s*9.2,20,20),(s*8.8,19,30),(s*8.4,17.4,36)],50),.17,layer=2)
 # --- tail: a stern gallery with the first clamp
-hull.box((0,9.0,41.2),(11,1.0,7.4),layer=5,tint=2,bevel=.12); hull.box((0,7.6,40.0),(8.6,2.2,5.4),layer=2,bevel=.3)
+slab(hull,(0,9.0,41.2),(11,1.0,7.4)); hull.box((0,8.92,41.2),(10.7,.84,7.1),layer=2,bevel=.1,solid=False); boards(hull,-5.5,5.5,37.5,44.9,9.5,7,th=.18,seed=4); hull.box((0,7.6,40.0),(8.6,2.2,5.4),layer=2,bevel=.3)
 for s in (-1,1): hull.box((s*5.2,10.1,41.2),(.5,1.2,7.4),layer=2,bevel=.1); hull.piston((s*3.6,2.5,37.5),(s*4.4,7.4,43.4),.4)
-for k,(x,y,zc) in enumerate(((3.0,11.2,36.8),(-3.0,10.2,37.6))): hull.box((x,y,zc),(3.4,.6,2.2),layer=5,bevel=.1)
+for k,(x,y,zc) in enumerate(((3.0,11.2,36.8),(-3.0,10.2,37.6))): slab(hull,(x,y,zc),(3.4,.6,2.2)); boards(hull,x-1.7,x+1.7,zc-1.1,zc+1.1,y+.3,2,th=.18,seed=k); [hull.box((x+q*1.3,y-.08,zc),(.36,.4,2.0),layer=2,bevel=.06,solid=False) for q in (-1,1)]; [hull.box((x+q*1.3,(y+9.3)/2-.1,zc+.6),(.3,y-9.4,.3),layer=2,bevel=.05,solid=False) for q in (-1,1)]
 # --- neck and head
 for i in range(7):
     t=i/6; hull.box((0,8.8-t*1.2,-38.5-t*13),(8.2-t*1.4,6.6-t*1.2,2.5),layer=[0,1][i%2],tint=i%2,bevel=.5)
@@ -93,15 +106,15 @@ for s in (-1,1):
     hull.lathe((s*5.9,7.0,-66.6),(s*.75,0,-1),[(1.85,.52),(1.5,.95),(0,1.15)],seg=22,mat='glow',tint=0,solid=False)
     # rain horns
     hp=smooth([(s*4.6,11,-60),(s*6.8,16,-58.5),(s*8.2,22,-60.5),(s*8.8,27,-64.5)],14)
-    for k in range(len(hp)-1): hull.cyl(hp[k],hp[k+1],.95-.045*k,.95-.045*(k+1),seg=14,layer=6,bevel=.02)
-    dv=unit(hp[-1]-hp[-2]); hull.lathe(hp[-1],dv,[(.45,-.2),(.7,.4),(1.5,1.6),(2.7,2.5),(2.75,2.7),(2.5,2.7),(1.3,1.7),(.4,.6)],seg=22,layer=6)
+    for k in range(len(hp)-1): hull.cyl(hp[k],hp[k+1],.95-.045*k,.95-.045*(k+1),seg=20,layer=6,bevel=.02)
+    dv=unit(hp[-1]-hp[-2]); hull.lathe(hp[-1],dv,[(.45,-.2),(.7,.4),(1.5,1.6),(2.2,2.15),(2.7,2.5),(2.82,2.62),(2.75,2.75),(2.5,2.7),(2.0,2.2),(1.3,1.7),(.4,.6)],seg=36,layer=6)
 # the crown: a round floor with the heart's cradle
 hull.lathe((0,11.6,-60.5),(0,1,0),[(0,0),(5.6,0),(5.9,.3),(5.9,.9),(5.7,1.1),(0,1.1)],seg=36,layer=3,tint=0)
 for a in range(0,360,45):
     v=math.radians(a+22.5); x,zc=math.cos(v)*5.4,math.sin(v)*5.4
     if zc>3.9 and abs(x)<3: continue
     hull.box((x,14.2,-60.5+zc),(.8,3.4,.8),R=rot((0,1,0),-a-22.5),layer=4,tint=4,bevel=.15); hull.box((x*.97,16.1,-60.5+zc*.97),(1.1,.6,1.1),R=rot((0,1,0),-a-22.5),layer=6,bevel=.14)
-hull.lathe((0,12.7,-60.5),(0,1,0),[(0,0),(1.9,0),(1.9,.35),(1.3,.6),(1.1,1.2),(1.3,1.45),(1.0,1.5),(0,1.3)],seg=24,layer=6)
+hull.lathe((0,12.7,-60.5),(0,1,0),[(0,0),(1.9,0),(1.9,.35),(1.3,.6),(1.1,1.2),(1.3,1.45),(1.0,1.5),(0,1.3)],seg=36,layer=6)
 # --- marks: what the game needs to find
 M=hull.mark
 for i,h in enumerate(HIPS): M(f'hip{i}',h,(np.sign(h[0]),0,0))
@@ -117,4 +130,4 @@ M('drip',(0,-7,0));M('horn_l',hp[-1]*A([-1,1,1]),(0,.4,-1));M('horn_r',hp[-1],(0
 for i,(x,y,zc) in enumerate(((-4.6,12.6,-29.5),(4.4,12.6,-17.5),(-4.5,12.6,27.6),(4.6,12.6,33.2),(-3.5,12.6,-15.5))): M(f'tree{i}',(x,y,zc))
 parts=[hull,coxa('coxa',tint=1),limb('thigh',30,tint=0,seed=5),limb('shin',38,tint=1,seed=6,drum=False,tongue=True,taper=.72),foot('foot',tint=0),tongue('tongue',tint=1)]
 if __name__=='__main__':
-    shade(parts); write_glb(OUT,parts,dict(thigh=30,shin=38,ankle=3.2,r=r,curl=5.0,hips=HIPS,walk=dict(stand=40,rest=13,reach=20,rest_reach=33,stride=20,swing=.36,lift=8,speed=5.5,splay=1.18,offs=[0,.5,.54,.04,.08,.58])))
+    shade(parts,home=True); write_glb(OUT,parts,dict(thigh=30,shin=38,ankle=3.2,r=r,curl=5.0,hips=HIPS,walk=dict(stand=40,rest=13,reach=20,rest_reach=33,stride=20,swing=.36,lift=8,speed=5.5,splay=1.18,offs=[0,.5,.54,.04,.08,.58])))

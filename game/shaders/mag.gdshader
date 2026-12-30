@@ -23,4 +23,5 @@ void fragment() {
 	float e = (ln * .55 + v) * (.10 + near * 1.5 + awake * .5);
 	ALBEDO = c * mix(1.0, .6, g_wet); ROUGHNESS = mix(.8, .3, g_wet); METALLIC = .1; SPECULAR = .4;
 	EMISSION = glow * e * 2.2; AO = COLOR.r; AO_LIGHT_AFFECT = .4;
+	{ vec4 q9 = air(wp); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; EMISSION = EMISSION * (1.0 - q9.a * .7) + q9.rgb * q9.a; }
 }

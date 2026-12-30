@@ -121,7 +121,7 @@ for ax,r in (((0,1,.35),2.1),((1,.2,0),1.85),((.3,.2,1),1.6)): hull.ring(top+A([
 turn(hull,top+A([0,3.0,0]),(0,1,0),[(0,0),(.5,.25),(.7,.7),(.5,1.15),(0,1.4)],seg=12,mat='glow'); spike(hull,top+A([0,4.4,0]),(0,1,0),.3,9.0)
 turn(hull,(0,PY,DZ),(0,1,0),[(2.3,0),(2.3,.18),(1.9,.3),(1.8,.55),(.7,.7),(.5,.95),(.9,1.0),(1.0,1.12),(0,1.12)],seg=28,layer=3,tint=BL,solid=True); turn(hull,(0,PY+.3,DZ),(0,1,0),[(1.8,0),(2.05,.04),(2.05,.14),(1.8,.2)],seg=28,layer=6,tint=PS)
 for a in range(8): v=pol(5.35,PY,a*45+22.5)+A([0,0,DZ]); hull.tube(smooth([v,v+A([0,3.8,0]),dv(4.2,PY+7.6,a*45+22.5),dv(.6,PY+10.6,a*45+22.5)],9),.14,seg=5,layer=6,tint=SV)
-rail(hull,[pol(9.35,PY,a) for a in range(118,243,6)],layer=6,tint=SV,every=2.4)
+# no railing here: the gangways of the crown land all along this edge as it turns
 # --- below: the lantern belly, its road, and the flat glass of its floor
 BY=-13.2; BR_=7.5
 hoop(hull,[(6.5,-2.0),(BR_-.1,-2.6),(BR_,-3.4),(BR_,-10.6),(BR_-.6,-12.2),(BR_-1.9,BY),(0,BY)][::-1],seg=60,layer=0,tint=3,sharp=30)
@@ -145,7 +145,7 @@ for s in (-1,1): wedge(hull,pol(10.5,2.6,60)+side(60)*s*2.3,pol(13.0,2.54,60)+si
 fl=[pol(r,BY-.35,60) for r in (3.7,1.2,-1.2,-3.8)]; fl=A([A([x*1.,y,z]) for x,y,z in fl]); hull.road(fl,A([0,-1.,0]),10.6,thick=.3); ROADS['floor']=dict(on='hull',p=[pol(r,BY-.35,60).round(3).tolist() for r in (3.7,2.8,1.9)],n=[[0,-1,0]]*3)      # as far as the clamp, which stands in the middle of it
 for a in range(0,360,30):
     if near(a,60)>40: turn(hull,pol(BR_-.9,BY-.2,a),(0,-1,0),[(0,-.3),(.3,0),(.36,.6),(.1,2.0),(0,4.2)],seg=5,layer=3,tint=PS)
-for a in (100,150,210,260,315,350): lamp(hull,pol(12.0,-5.4,a),.75,2.0,hang=1.3,tint=SV)
+for a in (100,150,210,260,315,350): lamp(hull,pol(12.0,-5.4,a),.75,2.0,hang=2.0,tint=SV)
 # ================================================================ the crown: it turns
 R0,R1=21.55,25.45; Y0,Y1=18.4,26.5; BYY=20.7; SP_A=[k*72 for k in range(5)]
 hoop(crown,[(R0,Y0),(R1,Y0),(R1,25.3),(24.5,Y1),(22.5,Y1),(R0,25.3),(R0,Y0)],seg=90,layer=0,tint=0,sharp=20)
@@ -183,7 +183,7 @@ GA=(30,174)
 for a in GA:                                                                    # two gangways to the heart
     b0,b1=pol(21.9,Y1+.12,a),pol(9.75,PY+.05,a); planks(crown,b0,b1,2.5,th=.24,board=1.2,tint=WD,beams=False); Rm=look(b1-b0)
     for s in (-1,1):
-        bar(crown,b0+Rm@A([s*1.3,-.25,0]),b1+Rm@A([s*1.3,-.25,0]),.18,.46,layer=6,tint=SV); q=smooth([b0+Rm@A([s*1.35,.1,0]),b0*.75+b1*.25+Rm@A([s*1.35,1.5,0]),b0*.35+b1*.65+Rm@A([s*1.35,1.2,0]),b1+Rm@A([s*1.35,.2,0])],14); crown.tube(q,.08,seg=4,layer=6,tint=PS)
+        bar(crown,b0+Rm@A([s*1.3,-.25,0]),b1+Rm@A([s*1.3,-.25,0]),.18,.46,layer=6,tint=SV); q=smooth([b0+Rm@A([s*1.35,.1,0]),b0*.75+b1*.25+Rm@A([s*1.35,1.5,0]),b0*.35+b1*.65+Rm@A([s*1.35,1.2,0]),b1+Rm@A([s*1.35,.2,0])],14); crown.tube(q,.08,seg=6,layer=6,tint=PS); w_=lambda u: b0*(1-u)+b1*u+Rm@A([s*1.33,0,0]); crown.guard([w_(.06),w_(.97)],1.15); [turn(crown,x-A([0,.05,0]),(0,1,0),[(0,0),(.16,.02),(.2,.14),(0,.3)],seg=8,layer=6,tint=PS) for x in (q[0],q[-1])]
         for i in (3,6,9): rod(crown,q[i],A([q[i][0],27.0,q[i][2]]),.045,3)
         crown.tube(smooth([b0+Rm@A([s*.8,-4.4,0]),b0*.7+b1*.3+Rm@A([s*.7,-1.6,0]),b0*.35+b1*.65+Rm@A([s*.6,-.5,0])],8),.15,seg=5,layer=3,tint=BL)
 CA=180
@@ -194,8 +194,8 @@ for a in (CA-13.6,CA+13.6): rbox(crown,R1+.1,21.8,a,(.5,7.0,.5),layer=6,tint=PS,
 for y in (18.3,25.3): crown.tube([pol(R1+.35,y,a) for a in np.linspace(CA-13.6,CA+13.6,9)],.2,seg=5,layer=6,tint=PS)
 # ================================================================ the comb behind the crown, and its ledge
 LY=26.5
-deck(hull,27.45,33.0,LY,180-25,180+25,board=1.25); rail(hull,[pol(32.8,LY,a) for a in np.linspace(155.5,172.5,8)],layer=6,tint=SV); rail(hull,[pol(32.8,LY,a) for a in np.linspace(187.5,204.5,8)],layer=6,tint=SV)
-for s in (-1,1): rail(hull,[pol(r,LY,180+s*24.7) for r in (28.0,30.4,32.8)],layer=6,tint=SV)
+deck(hull,27.45,33.0,LY,180-25,180+25,board=1.25); rail(hull,[pol(32.8,LY,a) for a in np.linspace(155.3,172.5,8)],layer=6,tint=SV); [rail(hull,[pol(32.8,LY,a) for a in q],layer=6,tint=SV) for q in ((187.5,189.9,192.3),(201.1,204.7))]      # open where the lift comes up
+for s in (-1,1): rail(hull,[pol(r,LY,180+s*24.7) for r in (28.0,30.4,32.6)],layer=6,tint=SV)
 for r in (28.2,32.2): hull.tube([pol(r,LY-.55,a) for a in np.linspace(155,205,12)],.24,seg=5,layer=3,tint=BL)
 TIPS={}
 for d,h,w in ((14,50,1.0),(25,43,.88),(37,35,.75)):

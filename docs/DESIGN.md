@@ -2,7 +2,7 @@
 
 **One line:** you drive a small self-folding wheel-machine up the legs of walking giants, wake them, and each one brings its weather back to the valley.
 
-- **Burr** (you): a hub with one eye inside a ring tyre, on two legs. Legs for care, wheel for speed. Hold the right trigger to be a wheel: how far is how fast. The left trigger brakes, and the stick only steers; on the pale magnet roads the wheel sticks to anything, walls and undersides included.
+- **Burr** (you): a round helmet with a dark visor and two lit eyes between two tyres, on two legs. The eyes show its mood: glad, hurt, afraid of a fall, set when it rolls (`shaders/face.gdshader`). Left alone it turns round and looks at you. Legs for care, wheel for speed. Hold the right trigger to be a wheel: how far is how fast. The left trigger brakes, and the stick only steers; on the pale magnet roads the wheel sticks to anything, walls and undersides included.
 - **The hook:** the giants' legs and backs *are* the race tracks. Every joint is a drum whose radius equals the road's distance from the bone, so a road up a leg stays whole at any bend, even while the giant walks.
 - **Never lose progress:** a fall costs seconds. A giant has perches; a fall puts you back at the last one.
 - **The valley changes for good** after each giant. Order is free after the first.

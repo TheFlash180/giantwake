@@ -57,7 +57,7 @@ for (x,_,z) in HIPS:
         for x0,x1 in (((14.0,15.9),(20.4,23.4)) if (z<0)==(q>0) else ((14.0,23.4),)):      # a low wall, open towards the galleries
             hull.box((s*(x0+x1)/2,3.0,z+q*6.6),(x1-x0,1.7,.7),layer=0,tint=0,bevel=.14); hull.box((s*(x0+x1)/2,3.95,z+q*6.6),(x1-x0+.4,.24,1.0),layer=6,tint=BR,bevel=.06)
     hull.bolts((s*23.95,1.75,z-5.2),(s*23.95,1.75,z+5.2),8,(s,0,0),r=.17)
-    for k in range(5): bell(hull,(s*(15.6+k*2.0),1.2,z-6.75),.42+.12*(k%3),.95+.2*(k%3),seg=12,bands=False,tint=BR); bell(hull,(s*(15.6+k*2.0),1.2,z+6.75),.42+.12*((k+1)%3),.95+.2*((k+1)%3),seg=12,bands=False,tint=BR)
+    for k in range(5): [bar(hull,(s*(15.6+k*2.0),1.42,z+q*6.1),(s*(15.6+k*2.0),1.3,z+q*6.95),.16,.2) for q in (-1,1)]; bell(hull,(s*(15.6+k*2.0),1.2,z-6.75),.42+.12*(k%3),.95+.2*(k%3),seg=12,bands=False,tint=BR); bell(hull,(s*(15.6+k*2.0),1.2,z+6.75),.42+.12*((k+1)%3),.95+.2*((k+1)%3),seg=12,bands=False,tint=BR)
 # --- the two saddle roads: shoulder, flank, over the back, down the other flank
 def saddle(z,name):
     f=fz(z); a,b=HX*f+1.05,HU*f+1.05; arcp=[]
@@ -190,7 +190,7 @@ H.loft([[hs(i,x,y) for x,y in OL] for i in range(4,7)],layer=0,tint=4,tints=(4,)
 H.loft([[hs(i,x*k_,y*k_) for x,y in OL] for i,k_ in ((6,1.03),(7,1.06),(8,1.0))],layer=0,tint=0,tints=(0,),lift=.4,gap=.13,skip=0,var=(0,1,0),split=.1)   # a pale nose
 planks(H,(0,HT,-33.6),(0,HT,-45.0),7.4,tint=0,beams=False); H.box((0,HT-.5,-39.4),(6.6,.6,11.4),layer=2,bevel=.1); planks(H,(0,HT,-45.1),(0,HT,-51.0),14.8,tint=0,beams=False); H.box((0,HT-.5,-48.0),(14.0,.6,5.4),layer=2,bevel=.1)
 for s in (-1,1): H.box((s*5.6,HT-1.6,-48.4),(.7,2.4,.7),layer=2,bevel=.1,solid=False)
-rail(H,[(-7.2,HT,-46.2),(-7.2,HT,-50.8),(7.2,HT,-50.8),(7.2,HT,-46.2)],tint=BR,every=1.6)
+rail(H,[(-7.2,HT,-47.8),(-7.2,HT,-50.8),(7.2,HT,-50.8),(7.2,HT,-47.8)],tint=BR,every=1.6)
 # the face
 for s in (-1,1):
     e=hs(3,s*.99,.22)+A([0,0,-1.6]); ax=unit(A([s*.93,.06,-.36])); M_=look(ax); turn(H,e-ax*.7,ax,[(0,-.4),(2.0,-.4),(2.25,.3),(2.15,.9),(1.75,1.15),(1.6,.9),(0,.85)],seg=24,layer=6,tint=BR); turn(H,e,ax,[(1.55,.15),(1.3,.5),(.75,.75),(0,.82)],seg=20,mat='glow'); H.box(e+ax*.80,(2.3,.46,.24),R=M_,layer=2,lite=True,solid=False)
@@ -245,14 +245,20 @@ HT=17.0
 for a,b in ((-18.4,-23.4),(-25.2,-29.4),(-31.2,-34.2),(-35.9,-38.6)): planks(hull,(0,FC-.0-(a+18.4)*-.003,a),(0,FC,b),3.6,jitter=.12)
 for z in (-20.2,-27.3,-32.6):
     for s in (-1,1): bar(hull,(s*1.7,FC-.3,z),(s*2.6,13.0,z),.34,layer=2); rod(hull,(s*1.7,FC-.3,z),(s*2.1,FC+1.4,z),.12)
-for s in (-1,1): hull.tube(smooth([(s*2.1,FC+1.4,-20.2),(s*2.15,FC+1.0,-23.6),(s*2.1,FC+1.4,-27.3),(s*2.15,FC+1.05,-30.0),(s*2.1,FC+1.4,-32.6)],26),.07,seg=5,layer=5)
+for s in (-1,1): hull.tube(smooth([(s*2.1,FC+1.4,-20.2),(s*2.15,FC+1.0,-23.6),(s*2.1,FC+1.4,-27.3),(s*2.15,FC+1.05,-30.0),(s*2.1,FC+1.4,-32.6)],26),.07,seg=5,layer=5); hull.guard([(s*2.08,FC,-20.3),(s*2.08,FC,-32.5)],1.35); [turn(hull,(s*2.1,FC+1.3,z),(0,1,0),[(0,0),(.16,.02),(.2,.14),(.13,.28),(0,.34)],seg=8,layer=6,tint=BR) for z in (-20.2,-27.3,-32.6)]
 # --- flank galleries, with gaps -------------------------------------------------------------
 for s in (-1,1):
     for z0,z1 in ((-9.6,-6.8),(-5.0,-1.6),(.8,7.2),(9.6,12.4),(14.2,17.4)):
         planks(hull,(s*18.1,2.18,z0),(s*18.1,2.18,z1),4.2)
         for z in (z0+.5,z1-.5): bar(hull,(s*19.6,1.6,z),(s*14.6,-2.6,z),.42,layer=2)
-    hull.tube(smooth([(s*20.3,3.3+.35*math.cos(z*1.1),z) for z in np.linspace(-10,18,29)],60),.08,seg=5,layer=5)
-    for k,z in enumerate(np.linspace(-8.8,16.8,14)): r=(.5,.75,.4,.95,.55)[k%5]; rod(hull,(s*20.0,1.7,z),(s*20.0,1.0-(k%3)*.5,z),.09); bell(hull,(s*20.0,1.15-(k%3)*.5,z),r,r*2,seg=14,bands=r>.7,tint=BR if k%3 else 9)
+    for zs in ((-9.35,-6.95,-4.75,-1.85,1.05,6.95,9.85,12.15,14.45,17.15),) if s<0 else ((-9.35,-6.95,-4.75,-1.85,1.05),(6.95,9.85,12.15,14.45,17.15)):      # a rope from post to post; on the right the road down to the belly goes through
+        rp=[]
+        for a,b in zip(zs[:-1],zs[1:]): rp+=[(s*20.05,3.3-.3*4*u*(1-u)*(1.4 if b-a>4 else 1),a+(b-a)*u) for u in np.linspace(0,1,6)[:-1]]
+        hull.tube(rp+[(s*20.05,3.3,zs[-1])],.08,seg=6,layer=5); hull.guard([(s*20.05,2.18,zs[0]),(s*20.05,2.18,zs[-1])],1.1)
+        for z in zs: hull.tube([(s*20.05,2.1,z),(s*20.05,3.36,z)],.1,seg=6,layer=2); turn(hull,(s*20.05,3.3,z),(0,1,0),[(0,0),(.17,.02),(.22,.14),(.14,.28),(0,.34)],seg=8,layer=6,tint=BR); turn(hull,(s*20.05,2.18,z),(0,1,0),[(.24,0),(.22,.07),(.1,.14)],seg=8,layer=2)
+    for k,z in enumerate((-9.1,-7.5,-4.6,-3.2,-2.0,1.2,3.0,4.8,6.6,10.0,11.8,14.6,16.0,17.0)):
+        if s>0 and 1.8<z<6.2: continue      # the road goes through here
+        r=(.5,.75,.4,.95,.55)[k%5]; rod(hull,(s*20.0,2.0,z),(s*20.0,1.0-(k%3)*.5,z),.09); bell(hull,(s*20.0,1.15-(k%3)*.5,z),r,r*2,seg=14,bands=r>.7,tint=BR if k%3 else 9)
 # --- under the belly --------------------------------------------------------------------------
 P,n=bend([(16.6,2.28,4),(22.6,2.28,4),(22.6,-2.4,4),(15.6,-2.4,4),(9.4,-7.0,4),(7.0,-7.0,4)],[2.2,2.2,7,3.5],(0,1,0)); lay(hull,'under',P,n)
 for x,y in ((20.4,-1.5),(16.9,-1.6)): bar(hull,(x,1.8,2.4),(x,y,2.4),.4,layer=2); bar(hull,(x,1.8,5.6),(x,y,5.6),.4,layer=2)
@@ -314,6 +320,7 @@ def garland(a,b,sag,n=9,flags=True):
         else: bell(hull,q,.34,.75,seg=10,bands=False,clapper=False,tint=BR)
 for s in (-1,1):
     garland((s*7.9,F2+3.0,TZ-7.9),(s*7.4,18.2,-33.0) if False else (s*2.1,FC+1.4,-27.3),2.0,n=22); garland((s*7.9,F2+6.5,TZ+7.9),(s*4.9,MT+.8,MZ+3),1.2,n=8); garland((s*5.0,MT-.6,MZ+8.8),(s*5.1,RC+1.1,32.0),3.0,n=20)
+bar(hull,(18.2,1.6,7.0),(18.2,1.6,9.8),.4,.3)
 # censers that breathe steam, on the balcony and the rump
 for nm,p_ in (('jet_a',(-16.0,F0,11.6)),('jet_b',(4.0,RC,33.0)),('jet_c',(18.2,2.2,8.4))):
     p_=A(p_,float); turn(hull,p_-A([0,.8,0]),(0,1,0),[(0,-.6),(.5,-.4),(.9,.2),(.75,.8),(.45,1.1),(.55,1.35),(.3,1.4),(.28,1.0),(0,1.0)],seg=14,layer=6,tint=BR,solid=True); M(nm,p_+A([0,.6,0]),(0,0,-1),(0,1,0))
@@ -346,7 +353,7 @@ shin=limb_core('shin',38,seed=6,drum=False,tongue=True)
 SZ=np.linspace(-2.2,-35.6,11); shin.loft([[(-hw,1.85,z),(-hw*1.02,.2,z),(-hw*.66,lo,z),(hw*.66,lo,z),(hw*1.02,.2,z),(hw,1.85,z)] for z in SZ for t in [(-z-2.2)/33.4] for hw in [2.45*(1-.22*t)] for lo in [-(2.2-.7*t+.7*math.sin(t*np.pi)*(1-t))]],layer=0,tint=0,tints=(0,0,1),lift=.26,gap=.1,skip=.0,var=(0,0,1),split=.3)
 for z in (-6,-13,-20,-27): t=(-z-2.2)/33.4; hw=2.45*(1-.22*t)+.42; [shin.box((sx*hw,.1,z),(.3,3.4,.7),layer=6,tint=BR,bevel=.08,solid=False) for sx in (-1,1)]; shin.box((0,-(2.75-.5*t),z),(2*hw,.5,.7),layer=6,tint=BR,bevel=.08,solid=False)
 for i,z in enumerate((-30.0,-31.9,-33.8)):                                 # feathering above the hoof
-    for a in np.linspace(-150,-30,6): v=math.radians(a); d=A([math.cos(v),math.sin(v),0]); scale(shin,A([d[0]*2.2,.3+d[1]*1.9,z]),d,(0,0,-1),1.35,2.6,th=.14,lift=.55,layer=0,tint=(0,1,0)[i],point=.45)
+    for a in np.linspace(-150,-30,6): v=math.radians(a); d=A([math.cos(v),math.sin(v),0]); scale(shin,A([d[0]*2.2,.3+d[1]*1.9,z]),d,(0,0,-1),1.35,2.6,th=.14,lift=.55,layer=0,tint=(0,1,0)[i],point=.45,back=True)
 for sx in (-1,1):
     for k in range(3): links(shin,(sx*2.5,-1.7,-9.5-7*k),(sx*2.5,-1.7,-14.5-7*k),.8,sag=1.0); bell(shin,(sx*2.5,-2.8,-12-7*k),.42,.9,seg=10,bands=False,clapper=False,tint=BR,axis=(0,-.5,-1))
 foot_=Part('foot',seed=7)

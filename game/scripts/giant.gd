@@ -88,7 +88,7 @@ func _build() -> void:
 	var shapes := {}
 	for k in data.parts:
 		var d: Dictionary = data.parts[k]; shapes[k] = {}
-		for t in ["col", "mag"]:
+		for t in ["col", "mag", "rail"]:
 			if d.has(t):
 				var f := blob.slice(int(d[t][0]), int(d[t][0]) + int(d[t][1])); var v := PackedVector3Array(); v.resize(f.size() / 3)
 				for i in v.size(): var j := i - (i % 3) + (3 - i % 3) % 3; v[i] = Vector3(f[j * 3], f[j * 3 + 1], f[j * 3 + 2])   # turned over: Godot counts corners the other way
@@ -124,6 +124,9 @@ func _part(k: String, meshes: Dictionary, shapes: Dictionary) -> Array:
 		if t == "mag": b.collision_layer = 1 | 4
 		if shapes[k].has(t): var c := CollisionShape3D.new(); c.shape = shapes[k][t]; b.add_child(c)
 		add_child(b, true); out.append(b)
+	if shapes[k].has("rail"):      # low walls along the railings: only Burr feels them, not the camera, the rope or the mites
+		var w := MovingPart.new(); w.giant = self; w.name = k + "_rail"; w.of = out[0]; w.collision_layer = Player.L_RAIL
+		var wc := CollisionShape3D.new(); wc.shape = shapes[k].rail; w.add_child(wc); add_child(w, true); out.append(w)
 	var mi := MeshInstance3D.new(); mi.mesh = meshes[k]; mi.lod_bias = 2.0
 	for i in mi.mesh.get_surface_count():
 		var nm: String = mi.mesh.surface_get_material(i).resource_name if mi.mesh.surface_get_material(i) else "hull"
@@ -136,6 +139,7 @@ func _part(k: String, meshes: Dictionary, shapes: Dictionary) -> Array:
 func _move(p: Array, t: Transform3D) -> void:
 	p[0].move_to(t)
 	if p[1].get_child_count(): p[1].move_to(t)      # a piece without a magnet road has nothing there
+	if p.size() > 2: p[2].move_to(t)
 
 func mark(k: String) -> Transform3D:
 	var m: Dictionary = marks[k]; var f := Vector3(m.f[0], m.f[1], m.f[2]); var u := Vector3(m.u[0], m.u[1], m.u[2])

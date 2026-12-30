@@ -4,7 +4,8 @@ var p: Player
 var m: Node
 var fails := 0
 func _ready() -> void:
-	m = get_parent(); p = Game.player; await get_tree().physics_frame; await run(); print("RESULT ", "FAIL %d" % fails if fails else "ok"); get_tree().quit(1 if fails else 0)
+	m = get_parent(); p = Game.player; await get_tree().physics_frame; if Game.opt("road", "") != "": Game.set_.road_speed = float(Game.opt("road", "1")); m.apply_play()      # --road=.6: a careful driver on the giants
+	await run(); print("RESULT ", "FAIL %d" % fails if fails else "ok"); get_tree().quit(1 if fails else 0)
 func run() -> void: pass
 func check(ok: bool, what: String) -> void:
 	print("  ", "ok   " if ok else "FAIL ", what)

@@ -95,19 +95,17 @@ def vine(p,a,L,seed=0,tint=1,out=(0,0,0),dense=2.2,size=.8):
     p.tube(q,.06,seg=4,layer=1,tint=tint)
     for i in range(int(L*dense)):
         u=(i+g.random())/(L*dense)*k; j=min(int(u),k-1); c=q[j]+(q[j+1]-q[j])*(u-j); an=g.random()*6.283; leaf(p,c,(math.cos(an),g.uniform(-.5,.3),math.sin(an)),size*g.uniform(.7,1.25),size*.55,tint=tint if g.random()<.7 else (tint+1 if tint<7 else tint))
-def tuft(p,c,r=1.,h=1.6,n=22,seed=0,tint=1,layer=1,spread=.7):
-    """a clump of grass or reeds"""
+def tuft(p,c,r=1.,h=1.6,n=22,seed=0,tint=1,layer=1,spread=.7,box=None):
+    """a clump of grass or reeds; box: (x0,x1,z0,z1), the planter it grows in"""
     g=np.random.default_rng(seed); c=A(c,float)
     for i in range(n):
-        an=g.random()*6.283; q=g.random()**.6*r; b=c+A([math.cos(an)*q,0,math.sin(an)*q]); d=A([math.cos(an)*spread*g.uniform(.3,1),1.,math.sin(an)*spread*g.uniform(.3,1)]); leaf(p,b,d,h*g.uniform(.6,1.15),h*.13,n=(math.cos(an+1.6),0,math.sin(an+1.6)),tint=tint,layer=layer,bend=.12)
+        an=g.random()*6.283; q=g.random()**.6*r; b=c+A([math.cos(an)*q,-.04,math.sin(an)*q]); b=b if box is None else A([np.clip(b[0],box[0],box[1]),b[1],np.clip(b[2],box[2],box[3])]); d=A([math.cos(an)*spread*g.uniform(.3,1),1.,math.sin(an)*spread*g.uniform(.3,1)]); leaf(p,b,d,h*g.uniform(.6,1.15),h*.13,n=(math.cos(an+1.6),0,math.sin(an+1.6)),tint=tint,layer=layer,bend=.12)
 def sheaf(p,c,h=3.4,r=.9,seed=0,tint=2,lean=(0,0,0)):
     """a tied sheaf of straw"""
     g=np.random.default_rng(seed); c=A(c,float); a=unit(Y+A(lean,float)); R=look(a)
-    p.lathe(c,a,[(r*1.05,0),(r*.62,h*.45),(r*.62,h*.52),(r*.95,h*.8),(0,h*.86)],seg=9,layer=0,tint=tint,solid=False,smooth=False); p.lathe(c+a*h*.46,a,[(r*.70,-.16),(r*.76,0),(r*.70,.16)],seg=10,layer=2,solid=False)
+    p.lathe(c,a,[(r*1.05,0),(r*.62,h*.45),(r*.62,h*.52),(r*.95,h*.8),(0,h*.86)],seg=22,layer=0,tint=tint,solid=False); p.lathe(c+a*h*.46,a,[(r*.70,-.16),(r*.76,-.09),(r*.76,.09),(r*.70,.16)],seg=22,layer=2,solid=False)
     for i in range(16): an=g.random()*6.283; q=g.random()*r*.8; b=c+R@A([math.cos(an)*q,math.sin(an)*q,h*.72]); leaf(p,b,a+R@A([math.cos(an),math.sin(an),0])*.55,h*.42*g.uniform(.8,1.2),.16,n=R@A([-math.sin(an),math.cos(an),0]),layer=0,tint=tint,bend=.1)
-def rail(p,pts,h=1.1,layer=2,r=.07,every=1):
-    pts=[A(q,float) for q in pts]; p.tube([q+Y*h for q in pts],r,seg=5,layer=layer) if len(pts)>2 else pole(p,pts[0]+Y*h,pts[1]+Y*h,r,seg=5,layer=layer)
-    for q in pts[::every]: pole(p,q,q+Y*h,r*.9,seg=5,layer=layer)
+def rail(p,pts,h=1.1,layer=2,r=.07,every=None,**k): p.railing(pts,h,every,r,layer,post=2,**k)
 def bowl(p,c,axis,r,layer=6,tint=0,glow=0,seg=24,depth=.6):
     """a lamp in its brass bowl"""
     p.lathe(c,axis,[(0,-r*.55*depth/.6),(r*.6,-r*.45*depth/.6),(r*.95,-r*.1),(r*1.08,r*.1),(r*1.08,r*.34),(r*.90,r*.38),(r*.84,r*.2),(0,r*.2)],seg=seg,layer=layer,tint=tint); p.lathe(c,axis,[(r*.82,r*.21),(r*.6,r*.42),(0,r*.52)],seg=seg,mat='glow',tint=glow,solid=False)

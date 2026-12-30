@@ -34,6 +34,7 @@ The "Build" action (`.github/workflows/build.yml`) makes the installer, then ins
 Speed on a real graphics card, sound, music, how the controls feel, rumble. No person has played it with a controller yet, unless the owner has said so.
 
 ## Things learnt
+- Second hunt (30 December 2026, one picture from the ground and one at each clamp of all five giants): found a pale strip along the paths, a flat sun and a too dark Widow, all mended. Still to look at: inside the giants, the backs, the village, and one more hunt after this. Run at most three `film.sh` at once, and end what a stopped run leaves behind: each takes about 3 GB.
 - In GDScript `if a: x; if b: y` and then `else:` on the next line belongs to the inner `if`. It emptied the menu, once.
 - Fog in the air (High and Ultra only) lies over everything behind it, so it must stay thin on a clear day.
 - `Game.testing` is also true for `--fetch` (the copy that finishes a download after closing), so what it must do needs `Updates.starts()`. A test can't see such a switch, because it is marked the same way: only the real Windows run did.

@@ -37,7 +37,11 @@ void sky() {
 		for (int i = 0; i < 3; i++) { float f = float(i); float x = u.x * .5 + sin(u.y * 1.1 + t * .08 + f * 2.1) * .55 + f * .45 - .4; w += exp(-x * x * 26.0) * (.55 + .45 * n2(vec2(u.y * .9 + t * .015, f * .3 + u.x * .1))); }
 		c += mix(vec3(.12, .95, .55), vec3(.55, .25, .95), smoothstep(.2, .9, d.y)) * w * aurora * .55 * smoothstep(.03, .3, d.y);
 	}
-	if (LIGHT0_ENABLED) c += LIGHT0_COLOR * smoothstep(.99985, .99996, mu) * 26.0 * (1.0 - cover * .4);
+	if (LIGHT0_ENABLED) {
+		// a small burning heart, and light that spills round it: without that it is a paper disc
+		c += LIGHT0_COLOR * smoothstep(.99988, .99997, mu) * 26.0 * (1.0 - cover * .4);
+		if (!AT_CUBEMAP_PASS) c += mix(LIGHT0_COLOR, sun_glow, .35) * min(LIGHT0_ENERGY, 1.6) * (pow(mu, 5200.0) * 3.2 + pow(mu, 900.0) * .75 + pow(mu, 160.0) * .20) * (1.0 - cover * .35);
+	}
 	if (d.y > .0) {
 		vec2 p = d.xz / (d.y + .11) * .62;
 		float a = dens(p);

@@ -55,13 +55,13 @@ void fragment() {
 	s.r = .95;
 	// where the blades end the meadow goes on: tufts with dark between them, as deep in colour as the grass before it
 	{ float px = max(length(dx), length(dy)), tu = mix(noise2(p * vec2(.9, 1.0)), .5, smoothstep(.35, 1.1, px)), cl = mix(noise2(p * .31 + 3.0), .5, smoothstep(1.2, 3.5, px)), bd = noise2(p * .09 + 7.0);
-	s.c *= mix(1.0, (.42 + .48 * tu + .34 * cl + .24 * bd) * .86, smoothstep(40.0, 150.0, dist) * (1.0 - ctl.r)); }
+	s.c *= mix(1.0, (.42 + .48 * tu + .34 * cl + .24 * bd) * .86, smoothstep(40.0, 150.0, dist)); }
 	if (ctl.b > .02) { S t = melt(rd(q / 4.0, 2.0, dx / 4.0, dy / 4.0), 2.0, mid, p); t.c *= mix(vec3(1.0, .86, .62), vec3(.75, 1.0, .6), green_at(p)) * 1.45; over(s, t, ctl.b); }
 	float up = N.y;
 	float edge = (mac - .5) * .16; float rag = (noise2(p * .8) + noise2(p * 2.3) * .6 - .8) * .15 * (1.0 - far);      // a ragged line between turf, moss and rock, not a ruled one
 	float mossy = smoothstep(.90, .82, up + edge + rag * .3);
 	if (mossy > .01) { S t = melt(rd(q / 6.5, 7.0, dx / 6.5, dy / 6.5), 7.0, mid, p); t.c *= vec3(.62, .64, .6); over(s, t, mossy * .85); }
-	if (ctl.r > .02) { S t = melt(rd(q / 4.0, 4.0, dx / 4.0, dy / 4.0), 4.0, mid, p); t.c *= 1.25; over(s, t, ctl.r * (.75 + mac * .5)); }
+	if (ctl.r > .02) { S t = melt(rd(q / 4.0, 4.0, dx / 4.0, dy / 4.0), 4.0, mid, p); t.c *= 1.25; over(s, t, min(ctl.r * 1.9, 1.0) * (.75 + mac * .5)); }      // begins where moss and blades end, or a pale strip of bare turf runs along the path
 	float shore = smoothstep(36.0, 30.5, wp.y + mac * 4.0);
 	if (shore > .01) { S t = melt(rd(q / 3.2, 6.0, dx / 3.2, dy / 3.2), 6.0, mid, p); t.c *= vec3(.36, .33, .28); over(s, t, shore); }
 	float cliff = smoothstep(.80, .66, up + edge + rag);

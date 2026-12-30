@@ -1,3 +1,12 @@
+**Giantwake 1.6.0**
+
+New in 1.6.0:
+
+- **A fuller valley:** young firs along the woods, low bushes on the meadow, and no line any more where the grass ends.
+- **Better mountains and light:** uneven bands of rock instead of stripes, a sun that glares, and trees in the shadow of a mountain are dark.
+- **Easier to see near Widow:** the dusk there is lighter.
+- **Tidied up:** no tree grows through a house, and none stands under a line of lamps or on a springboard.
+
 **Giantwake 1.5.0**
 
 New in 1.5.0:

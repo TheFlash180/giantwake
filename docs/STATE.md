@@ -34,11 +34,11 @@ The "Build" action (`.github/workflows/build.yml`) makes the installer, then ins
 Speed on a real graphics card, sound, music, how the controls feel, rumble. No person has played it with a controller yet, unless the owner has said so.
 
 ## Things learnt
-- Second hunt (30 December 2026, one picture from the ground and one at each clamp of all five giants): found a pale strip along the paths, a flat sun and a too dark Widow, all mended. Still to look at: inside the giants, the backs, the village, and one more hunt after this. Run at most three `film.sh` at once, and end what a stopped run leaves behind: each takes about 3 GB.
+- Second hunt (30 December 2026, one picture from the ground and one at each clamp of all five giants): found a pale strip along the paths, a flat sun and a too dark Widow, all mended. Then the village and every other lamp: trees stood in the round hut and rocks could lie on springboards, so nothing grows or lies where something was built (`_built` in `flora.gd`; a new thing in the valley goes in that list). Still to look at: the hearts of all but Heron, and one more hunt after this. Run at most three `film.sh` at once, and end what a stopped run leaves behind: each takes about 3 GB.
 - In GDScript `if a: x; if b: y` and then `else:` on the next line belongs to the inner `if`. It emptied the menu, once.
 - Fog in the air (High and Ultra only) lies over everything behind it, so it must stay thin on a clear day.
 - `Game.testing` is also true for `--fetch` (the copy that finishes a download after closing), so what it must do needs `Updates.starts()`. A test can't see such a switch, because it is marked the same way: only the real Windows run did.
-- After `day:` in a film add `warm:30`: the lake mirrors the old sky for some drawn frames, and looked white at night. `mist:1` gives the morning mist.
+- After `day:` in a film add `warm:30`: the lake mirrors the old sky for some drawn frames, and looked white at night. `mist:1` gives the morning mist. `lamp:marrow,3` stands Burr at a lamp. After the machine restarts the first pictures take minutes.
 - `tools/film.sh` turns the 3D picture off while waiting (`disable_3d`), because turning the whole render loop off stalls the software driver.
 - Physics sees a moved body one step late; `MovingPart` keeps seen, now and carry.
 - Magnet roads need collision layer 1|4.

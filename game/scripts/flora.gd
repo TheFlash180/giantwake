@@ -178,6 +178,17 @@ func _sweep(pts: Array, r: float, ring: bool) -> void:
 		for k in n:
 			var p := a.lerp(b, float(k) / n); var c := int(ceil(r / 8.0))
 			for dx in range(-c, c + 1): for dz in range(-c, c + 1): if (dx * dx + dz * dz) * 64.0 <= r * r: open_ground[clampi(int(p.x / 8.0) + 200 + dx, 0, 399) + 400 * clampi(int(p.y / 8.0) + 200 + dz, 0, 399)] = 1
+## places where something was built: x, z, how far around them nothing grows or lies
+var built: PackedVector3Array = []
+func _built() -> void:
+	built.append(Vector3(Life.VILLAGE.x, Life.VILLAGE.y, 29.0))
+	for q in Story.STONES: built.append(Vector3(q[0], q[1], 5.0))
+	for q in Yard.BOARDS: built.append(Vector3(q[0], q[1], 8.0)); built.append(Vector3(q[2], q[3], 5.0))
+	for q in Yard.LINES: for i in q[1].size() - 1:
+		for k in 12: var a := Vector2(q[1][i][0], q[1][i][1]).lerp(Vector2(q[1][i + 1][0], q[1][i + 1][1]), k / 11.0); built.append(Vector3(a.x, a.y, 9.0))
+func is_built(x: float, z: float, more := 0.0) -> bool:
+	for q in built: var dx := q.x - x; var dz := q.y - z; var r := q.z + more; if dx * dx + dz * dz < r * r: return true
+	return false
 func is_open(x: float, z: float) -> bool: return open_ground[clampi(int(x / 8.0) + 200, 0, 399) + 400 * clampi(int(z / 8.0) + 200, 0, 399)] == 1
 
 var leaf := PackedByteArray()
@@ -185,7 +196,7 @@ var leaf := PackedByteArray()
 func canopy(x: float, z: float) -> float: return minf(leaf[clampi(int(x / 8.0) + 200, 0, 399) + 400 * clampi(int(z / 8.0) + 200, 0, 399)] / 6.0, 1.0) if leaf.size() else 0.0
 
 func _trees() -> void:
-	_clear()
+	_clear(); _built(); var gone := 0
 	var lods := [tree_meshes(0), tree_meshes(1)]
 	if ResourceLoader.exists("res://assets/tex/firfar_a.png"): lods.append(tree_meshes(2))
 	for l in lods.size(): for q: ArrayMesh in lods[l]: for i in q.get_surface_count(): tree_mats[l].append(q.surface_get_material(i)); (q.surface_get_material(i) as ShaderMaterial).set_shader_parameter("height_map", w.height_tex)
@@ -203,9 +214,10 @@ func _trees() -> void:
 			var s := rng.randf_range(.55, 1.2) * (1.0 if c.b > .5 else .8)
 			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * rng.randf_range(.9, 1.1), s, s * rng.randf_range(.9, 1.1)))
 			b = Basis(Vector3(1, 0, 0), rng.randf_range(-.04, .04)) * b
-			var key := Vector2i(int(floor(x / CELL)), int(floor(z / CELL)))
+			var key := Vector2i(int(floor(x / CELL)), int(floor(z / CELL))); var v := rng.randi() % 3
+			if is_built(x, z): gone += 1; continue      # after the dice, so that every other tree stays where it was
 			if not cells.has(key): cells[key] = [[], [], []]
-			cells[key][rng.randi() % 3].append(Transform3D(b, Vector3(x, y, z)))
+			cells[key][v].append(Transform3D(b, Vector3(x, y, z)))
 			tree_spots.append(Vector3(x, z, s)); total += 1
 			for ox in [-1, 0, 1]:
 				for oz in [-1, 0, 1]: leaf[clampi(int(x / 8.0) + 200 + ox, 0, 399) + 400 * clampi(int(z / 8.0) + 200 + oz, 0, 399)] += 1
@@ -231,7 +243,7 @@ func _trees() -> void:
 		tree_nodes.append([far, 3, room + 1.0])
 	_young(lods[1])
 	tree_reach(75.0, 210.0)
-	if Game.testing: print("a cell reaches ", wide); print("trees ", total, " in ", cells.size(), " cells")
+	if Game.testing: print("a cell reaches ", wide); print("trees ", total, " (", gone, " stood where something is built) in ", cells.size(), " cells")
 
 ## between the grass and the grown trees: young firs along the edge of the woods, and low spreading ones in groups on the open meadow. Nothing solid
 var young := []
@@ -244,8 +256,6 @@ func _young(ms: Array) -> void:
 		for i in c.get_surface_count(): var mt: ShaderMaterial = q.surface_get_material(i).duplicate(); c.surface_set_material(i, mt); young_mats.append(mt)
 		meshes.append(c)
 	for i in 3: var bm := (ms[i] as ArrayMesh).surface_get_material(0).duplicate() as ShaderMaterial; bm.set_shader_parameter("height", 6.0); young_mats.append(bm); meshes.append(_bush(60 + i, bm))
-	var keep: PackedVector2Array = []      # none under the lines of lamps
-	for q in Yard.LINES: for i in q[1].size() - 1: for k in 12: keep.append(Vector2(q[1][i][0], q[1][i][1]).lerp(Vector2(q[1][i + 1][0], q[1][i + 1][1]), k / 11.0))
 	var cells := {}; var sp := 7.0; var cnt := int(2700.0 / sp); var n := 0
 	for j in cnt:
 		for i in cnt:
@@ -254,13 +264,11 @@ func _young(ms: Array) -> void:
 			var can := canopy(x, z); var low := can <= 0.0
 			if k > (.30 * smoothstep(.12, .42, gl.get_noise_2d(x, z)) if low else .34 * (1.0 - can)): continue
 			var c := w.control(x, z)
-			if c.r > .05 or c.a > .6 or is_open(x, z): continue
+			if c.r > .05 or c.a > .6 or is_open(x, z) or is_built(x, z): continue
 			var y := w.height(x, z)
 			if y < w.water_y + 4.0 or y > 260.0 or w.normal(x, z).y < .80: continue
 			var s := lerpf(.07, .26, a * a); var b := Basis(Vector3.UP, turn).scaled(Vector3.ONE * s)
 			if low:
-				var at := Vector2(x, z); var near_ := false; for q in keep: if q.distance_squared_to(at) < 100.0: near_ = true; break
-				if near_: continue
 				s = lerpf(.5, 1.5, a * a); v += 3; b = Basis(Quaternion(Vector3.UP, w.normal(x, z))) * Basis(Vector3.UP, turn).scaled(Vector3(s, s * lerpf(.75, 1.15, k / .3), s))
 			var key := Vector2i(int(floor(x / CELL)), int(floor(z / CELL)))
 			if not cells.has(key): cells[key] = [[], [], [], [], [], []]
@@ -339,7 +347,7 @@ func _stones() -> void:
 				if not cells.has(key): cells[key] = {}
 				if not cells[key].has(v): cells[key][v] = []
 				var tf := Transform3D(b, Vector3(x, y, z) - up * s * k[10] * 1.5); var low: bool = not k[5] and not fern      # small stones and fallen trunks: solid too, all but the smallest, and none where giants and runs go
-				if low and is_open(x, z): continue
+				if low and is_open(x, z) or not fern and is_built(x, z, s): continue
 				cells[key][v].append(tf); if not low or s > .85: solid.append([v, tf])
 		var mats := []
 		for m in ms: mats.append(null if fern else (skin if own else rock_mat(m, k[8], k[9])))

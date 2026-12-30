@@ -104,6 +104,12 @@ func _build() -> void:
 	for k in x.get("spin", {}): spins.append([_part(k, meshes, shapes), x.spin[k], 0.0]); turned[k] = spins[-1][0][0]
 	for k in ["moss", "clean"]: if x.has(k): hull_mat.set_shader_parameter(k, float(x[k]))
 	if x.has("lamps"): for q in glows: q.set_shader_parameter("colour", Color(x.lamps))
+
+## its own lamps: dim asleep, bright awake; k from 0 to 1 lights them one after another, from the feet up
+func kindle(k: float, full: float) -> void:
+	for i in glows.size():
+		var r: float = float({"tongue": 0, "foot": 1, "shin": 2, "thigh": 3, "coxa": 4, "hull": 5, "crown": 7}.get(glows[i].get_meta("part"), 6)) + (i % 5) * .17
+		glows[i].set_shader_parameter("power", lerpf(.15, full, smoothstep(r / 9.0, r / 9.0 + .06, k)))
 var turned := {}                # name -> the solid of a turning piece
 
 func set_paints(p: Array) -> void:
@@ -122,7 +128,7 @@ func _part(k: String, meshes: Dictionary, shapes: Dictionary) -> Array:
 		var nm: String = mi.mesh.surface_get_material(i).resource_name if mi.mesh.surface_get_material(i) else "hull"
 		if nm == "hull": mi.set_surface_override_material(i, hull_mat)
 		else:
-			var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % nm); mi.set_surface_override_material(i, m); (mags if nm == "mag" else glows).append(m)
+			var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % nm); mi.set_surface_override_material(i, m); m.set_meta("part", k); (mags if nm == "mag" else glows).append(m)
 	out[0].add_child(mi); out[0].set_meta("mesh", mi)
 	return out
 
@@ -164,7 +170,7 @@ func _home(l: Leg, ahead: float) -> Vector3:
 func _physics_process(dt: float) -> void:
 	clock += dt
 	if leader: speed = leader.speed; rise = leader.rise; s = leader.s - lag; stepping_free = leader.stepping_free; shudder = leader.shudder
-	else: s += speed * dt
+	else: s += speed * dt; _shudder(dt)
 	var rate := maxf(speed / stride, .0)
 	if stepping_free > 0.0: rate = maxf(rate, stepping_free)
 	cycle += rate * dt
@@ -211,6 +217,13 @@ func _pose(dt: float) -> void:
 		_move(q[0], t * Transform3D(Basis(Vector3(d.axis[0], d.axis[1], d.axis[2]).normalized(), a), Vector3(d.p[0], d.p[1], d.p[2])))
 var hy := 0.0
 var shudder := Transform3D.IDENTITY
+var shake_t := 1.0
+var shake_k := 0.0
+## moved with the giant's own steps: a tween would leap ahead when time stands still for a blow, and fling whoever just let go.
+## The tall ones turn less, or the top of the needle whips
+func _shudder(dt: float) -> void:
+	if shake_t >= 1.0: return
+	shake_t = minf(1.0, shake_t + dt / 1.3); var t := shake_t; var k := shake_k * (1.0 - t); shudder = Transform3D(Basis(Vector3.BACK, sin(t * 26.0) * .012 * k * minf(1.0, 24.0 / stand)), Vector3(0, sin(t * 31.0) * .16 * k, 0))
 
 func _leg(l: Leg, t: Transform3D) -> void:
 	var hip := t * l.hip; var up := t.basis.y; var d := l.at - hip; var out := d - up * d.dot(up)

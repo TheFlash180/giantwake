@@ -1,4 +1,4 @@
-extends "res://tests/base.gd"
+extends "res://tests/ways.gd"
 ## Drive from the ground up each leg of a giant to its back.
 func run() -> void:
 	var g: Giant = m.giants[Game.opt("giant", "marrow")]

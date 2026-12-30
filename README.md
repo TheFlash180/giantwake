@@ -6,7 +6,7 @@ You are Burr, a small courier machine that runs on two legs and folds into a whe
 
 - For Windows 10 or 11 (64-bit). Free. There is a Linux copy too.
 - Full controller support (Xbox, PlayStation, Switch and most others), or keyboard and mouse. Every button can be changed.
-- One player, offline, no account, nothing collected.
+- One player, no account, nothing collected. It plays offline. When it starts it asks its download page if there is a newer version, and can update itself; Options, Play, *New versions* turns that off.
 
 **To play:** download `Giantwake-Setup.exe` from [Releases](../../releases) and run it. It needs no administrator. Windows may say the maker is unknown, because a signing certificate costs money: choose *More info*, then *Run anyway*.
 

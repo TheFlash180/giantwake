@@ -25,6 +25,16 @@ func run() -> void:
 		elif pg == "credits": check(at() != null, pg)
 		else: await walk(pg)
 		await press(JOY_BUTTON_B); await secs(.1); check(m.menu.page == "title", pg + " left with B")
+	# a new version: the line in the menu, and its page in every state
+	var u := Updates; u.new_ = {"version": "9.0.0", "size": 250000000, "notes": ["One", "Two", "Three", "Four", "Five", "Six", "Seven"]}; u.last_fail = "No connection."
+	for tx in [1.0, 1.4]:
+		Game.set_.text = tx
+		for st in [u.FOUND, u.LOADING, u.READY, u.STUCK]:
+			u.state = st; u.plan = "close" if st != u.FOUND else ""
+			for pg in ["title", "pause", "update"]:
+				m.menu.open(pg, true); await secs(.3); if tx == 1.0: await walk("%s, new version %d" % [pg, st])
+				for b in m.menu.body.find_children("*", "Button", true, false): if b.get_global_rect().end.y > m.menu.root.size.y - 100.0: check(false, "%s %d: “%s” is off the page at letters %.1f" % [pg, st, b.text, tx])
+	Game.set_.text = 1.0; u.state = u.NONE; u.new_ = {}; u.plan = ""; m.menu.open("title", true); await secs(.2)
 	m.menu.close(); m.phase = "play"; Game.S.stones = ["stone0", "stone3"]; for i in [0, 3]: m.valley.stones[i].read = true
 	Game.S.awake = ["marrow"]
 	for pg in ["pause", "journal", "map", "paint"]:

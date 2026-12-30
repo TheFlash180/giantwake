@@ -31,6 +31,7 @@ func _ready() -> void:
 	tip = Ui.label("", 24, Ui.DIM); tip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); tip.offset_left = 132; tip.offset_top = -142; tip.offset_bottom = -108; root.add_child(tip)
 	ctl.device_changed.connect(func(): if page != "": _foot(); _mouse(); if page == "options" and tab == 4 and ctl.catching == "": _again.call_deferred())
 	ctl.caught.connect(func(_c, _p): if page == "options": _build())
+	Updates.turned.connect(func(): if page in ["title", "pause", "update"]: _again.call_deferred())
 	root.resized.connect(func(): if page != "": _again.call_deferred())
 
 func _again() -> void: if page != "": _keep(); _build()
@@ -138,7 +139,7 @@ func _p_title() -> void:
 	if Game.started(): _b(v, "Continue", main.begin.bind(false), 38); _b(v, "New journey", _fresh)
 	else: _b(v, "Begin", main.begin.bind(false), 38)
 	if range(1, Game.SLOTS + 1).any(func(i): return i != Game.set_.slot and Game.used(i)): _b(v, "Journeys", open.bind("journeys"))
-	_b(v, "Options", open.bind("options")); _b(v, "Credits", open.bind("credits")); _b(v, "Quit", main.quit)
+	_b(v, "Options", open.bind("options")); _b(v, "Credits", open.bind("credits")); _b(v, "Quit", main.quit); _update_line(v)
 	var ver := Ui.label("Version " + str(ProjectSettings.get_setting("application/config/version")), 20, Color(Ui.PALE, .7)); ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); ver.position += Vector2(-40, -30); ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN; body.add_child(ver)
 
 ## a new journey goes where nothing is lost; only when all three are in use must one make room
@@ -162,8 +163,42 @@ func _p_sure() -> void:
 	_b(v, "No, go back", back); _b(v, "Yes, begin again", func(): Game.choose(again_); Game.new_game(); main.restart())
 
 func _p_pause() -> void:
-	var v := _col(110, _hh() * .13); _head(v, "Resting"); v.add_child(Ui.label(main.goal_text(), 26, Ui.AMBER)); v.add_child(Ui.gap(14)); _b(v, "Carry on", close, 38); _b(v, "Map", open.bind("map")); _b(v, "Journal", open.bind("journal")); _b(v, "Paint", open.bind("paint")); _b(v, "Take a photo", main.photo.bind(true))
-	_b(v, "Options", open.bind("options")); _b(v, "Leave to title", func(): Game.save_game(); main.restart()); _b(v, "Quit the game", main.quit)
+	var v := _col(110, _hh() * (.13 if Updates.state in [Updates.NONE, Updates.LOOKING] or Game.set_.text < 1.1 else .03)); _head(v, "Resting"); v.add_child(Ui.label(main.goal_text(), 26, Ui.AMBER)); v.add_child(Ui.gap(14)); _b(v, "Carry on", close, 38); _b(v, "Map", open.bind("map")); _b(v, "Journal", open.bind("journal")); _b(v, "Paint", open.bind("paint")); _b(v, "Take a photo", main.photo.bind(true))
+	_b(v, "Options", open.bind("options")); _b(v, "Leave to title", func(): Game.save_game(); main.restart()); _b(v, "Quit the game", main.quit); _update_line(v)
+
+## one more line under the others, only while there is something new
+func _update_line(v: Container) -> void:
+	var u := Updates; if not u.state in [u.FOUND, u.LOADING, u.READY, u.STUCK]: return
+	v.add_child(Ui.gap(10)); var b := Ui.button("Update to %s" % u.new_.version, open.bind("update"), 30); b.add_theme_color_override("font_color", Ui.AMBER); b.set_meta("n", 90); v.add_child(b)
+
+func _p_update() -> void:
+	if is_instance_valid(Updates.toast): Updates.toast.queue_free()
+	var u := Updates; var nw: String = u.new_.get("version", ""); var mb := " (%d MB)" % roundi(u.new_.get("size", 0) / 1048576.0)
+	var v := _col(110, _hh() * .13, 900); _head(v, "Giantwake %s" % nw if nw != "" else "Up to date")
+	if nw == "" or u.state == u.NONE: _b(v, "Back", back); return
+	if u.missed(): v.add_child(Ui.label("The last try did not go in. Nothing is lost, and you can try again.", 26, Ui.AMBER)); v.add_child(Ui.gap(12))
+	for s in u.new_.notes: v.add_child(Ui.label("·  " + s, 27, Color(Ui.PALE, .88)))
+	v.add_child(Ui.gap(22))
+	if u.by_hand: _b(v, "Open the download page", func(): OS.shell_open(u.HOME + "/latest"), 36); _b(v, "Back", back); return
+	match u.state:
+		u.FOUND:
+			_say(_b(v, "Update now" + mb, u.begin.bind("now"), 36), "The game closes, updates and opens again. Your journey is kept.")
+			_say(_b(v, "Update when I close the game" + mb, func(): u.begin("close"); back()), "It is fetched while you play and goes in after you leave. Your journey is kept.")
+			_say(_b(v, "Not now", func(): u.later(); back()), "Your version goes on working. The choice stays in this menu.")
+		u.LOADING:
+			var l := Ui.label("", 27, Ui.PALE); var bar := ColorRect.new(); bar.color = Color(Ui.PALE, .14); bar.custom_minimum_size = Vector2(620, 6); bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; var k := ColorRect.new(); k.color = Ui.AMBER; k.size = Vector2(0, 6); bar.add_child(k)
+			v.add_child(l); v.add_child(Ui.gap(8)); v.add_child(bar); v.add_child(Ui.gap(20))
+			var show_ := func(): k.size.x = 620.0 * u.share(); l.text = "Fetching the update: %d%%" % int(u.share() * 100.0) + ("" if u.plan == "now" else ".  You can go on playing.")
+			show_.call(); var t := Timer.new(); t.wait_time = .1; t.autostart = true; t.timeout.connect(show_); bar.add_child(t)
+			if u.plan == "now": _say(_b(v, "Go on playing, update when I close the game", func(): u.begin("close"); back(), 32), "Going back does the same.")
+			else: _say(_b(v, "Update now, as soon as it is here", u.begin.bind("now"), 32), "The game closes, updates and opens again. Your journey is kept."); _b(v, "Back", back)
+			_b(v, "Stop", func(): u.later(); back())
+		u.READY:
+			v.add_child(Ui.label("It is here, and goes in when you close the game.", 27, Ui.PALE)); v.add_child(Ui.gap(10))
+			_say(_b(v, "Back", back, 34), ""); _say(_b(v, "Update now", u.begin.bind("now")), "The game closes, updates and opens again. Your journey is kept.")
+		u.STUCK:
+			v.add_child(Ui.label(u.last_fail + " What has arrived is kept.", 27, Ui.PALE)); v.add_child(Ui.gap(10))
+			_b(v, "Try again", func(): u.begin(u.plan if u.plan != "" else "now"), 36); _b(v, "Open the download page", func(): OS.shell_open(u.HOME + "/latest")); _b(v, "Not now", func(): u.later(); back())
 
 func _p_credits() -> void:
 	var v := _col(110, 110, 1200); _head(v, "Credits")
@@ -226,7 +261,7 @@ func _p_options() -> void:
 			_pick(s, "Sound when the game is behind another window", "back_sound", on, yn)
 		2:
 			_slide(s, "Mouse speed", "sens", .2, 3, .1, main.apply_play); _slide(s, "Stick speed", "pad_sens", .3, 2.5, .1, main.apply_play); _pick(s, "Invert camera up and down", "invert", on, yn, main.apply_play); _pick(s, "Invert camera left and right", "invert_x", on, yn, main.apply_play)
-			_slide(s, "Wheel steering", "steer", .5, 2, .1, main.apply_play); _slide(s, "Speed on the giants", "road_speed", .6, 1.4, .1, main.apply_play); _slide(s, "Keeps to the middle", "keep", 0, 1.5, .25, main.apply_play); _slide(s, "Camera follows the wheel", "assist", 0, 1.5, .25, main.apply_play); _pick(s, "Wheel button", "roll_toggle", [false, true], ["Hold", "Press once"]); _pick(s, "Hints and marks", "hints", on, yn)
+			_slide(s, "Wheel steering", "steer", .5, 2, .1, main.apply_play); _slide(s, "Speed on the giants", "road_speed", .6, 1.4, .1, main.apply_play); _slide(s, "Keeps to the middle", "keep", 0, 1.5, .25, main.apply_play); _slide(s, "Camera follows the wheel", "assist", 0, 1.5, .25, main.apply_play); _pick(s, "Wheel button", "roll_toggle", [false, true], ["Hold", "Press once"]); _pick(s, "New versions", "updates", ["ask", "auto", "off"], ["Tell me", "Update by itself", "Do not look"]); _pick(s, "Hints and marks", "hints", on, yn)
 		3:
 			_pick(s, "Size of the letters", "text", [.85, 1.0, 1.2, 1.4], ["Small", "Normal", "Large", "Very large"], func(): root.theme = Ui.theme(); _keep(); _build.call_deferred()); _pick(s, "Dark panel behind words", "contrast", on, yn)
 			_slide(s, "Camera shake", "shake", 0, 1, .1, main.apply_play); _pick(s, "Colour of the marks", "mark", [0, 1, 2, 3, 4], ["Amber", "White", "Blue", "Green", "Pink"]); _pick(s, "View leans on magnet roads", "tilt", [1.0, .5, 0.0], ["Full", "Half", "Level"], main.apply_play); _slide(s, "Speed widens the view", "rush", 0, 1, .1, main.apply_play); _slide(s, "Lightning flashes", "flashes", 0, 1, .1); _slide(s, "Rumble", "rumble", 0, 1, .1, func(): ctl.rumble(.6, .6, .15))

@@ -25,6 +25,10 @@ func _do(k: String, v: String) -> void:
 			m.burr.look_at_p = m.burr.to_global(Vector3(0, .5, -6)); if o[2] != 9.0: m.burr.mood = o[2]
 			await _t(.35)
 		"wait": await _t(float(v))
+		"update":      # a new version as the player meets it: update:<found|loading|ready|stuck>, then toast: or page:update
+			var u := Updates; u.new_ = {"version": "1.3.0", "size": 259306207, "notes": ["Driving with a controller", "On the giants", "Burr has a face", "The mountains", "Gliding"]}
+			u.state = {"found": u.FOUND, "loading": u.LOADING, "ready": u.READY, "stuck": u.STUCK}[v]; u.plan = "" if v == "found" else "close"; u.got = 111000000; u.last_fail = "No connection."; u.http = HTTPRequest.new(); u.set_process(false); u.gone = true; u.turned.emit()
+		"toast": Updates._tell(); await _t(.6)
 		"warm": get_viewport().disable_3d = false; for i in int(v): await get_tree().process_frame
 		"snap":
 			get_viewport().disable_3d = false; for i in 4: await get_tree().process_frame

@@ -1,4 +1,8 @@
-**Giantwake 1.1.0**
+**Giantwake 1.2.0**
+
+New in 1.2.0:
+
+- **Updates by themselves:** the game says in a corner when there is a new version. *Update now* closes it, updates and opens it again. *Update when I close the game* does it after you leave. *Options, Play, New versions* sets it to ask, to happen by itself, or never. This version still has to be installed by hand, over the old one.
 
 New in 1.1.0, from the first player's notes:
 

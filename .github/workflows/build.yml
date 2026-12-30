@@ -30,10 +30,13 @@ jobs:
   windows:
     needs: build
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/download-artifact@v4
         with: { name: setup }
+      - uses: actions/checkout@v4
+        with: { path: repo, sparse-checkout: tools }
+      - run: cp repo/tools/serve_update.py .
       - name: Install, play, uninstall
         shell: pwsh
         run: |
@@ -45,8 +48,22 @@ jobs:
           if (-not $p.WaitForExit(900000)) { "still running after 15 minutes"; $p.Kill() }
           "exit $($p.ExitCode)"; Get-Content proof\proof.txt -ErrorAction SilentlyContinue
           Get-ChildItem "$env:APPDATA" -Recurse -Filter godot*.log -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName proof\; Get-Content $_.FullName | Select-Object -First 60 }
+          # the installed game replaces itself, both ways, from a pretend page on this computer
+          $py = Start-Process python -ArgumentList 'serve_update.py','Giantwake-Setup.exe','99.0.0','18473','20000' -PassThru -RedirectStandardOutput proof\server.txt -RedirectStandardError proof\server_err.txt; Start-Sleep 5
+          $bad = 0
+          foreach ($how in 'now','close') {
+            Set-Content "$d\LICENCES.txt" 'old'; Remove-Item "$env:APPDATA\Godot\app_userdata\Giantwake\update" -Recurse -ErrorAction SilentlyContinue
+            Start-Process "$d\Giantwake.exe" -ArgumentList '--audio-driver','Dummy','--',"--proof=$PWD\proof","--update=$how",'--feed=http://127.0.0.1:18473/latest.json'
+            $done = $false; foreach ($i in 1..120) { Start-Sleep 5; if ((Get-Content "$d\LICENCES.txt" -TotalCount 1 -ErrorAction SilentlyContinue) -ne 'old') { $done = $true; break } }
+            Start-Sleep 15; $left = @(Get-Process Giantwake -ErrorAction SilentlyContinue).Count
+            "update $how`: went in $done after $($i * 5) s, games open afterwards $left (now: 1, close: 0), leftovers $((Get-ChildItem $d -Filter *.new).Count)" | Tee-Object proof\update.txt -Append
+            Get-Content "proof\$how.txt" -ErrorAction SilentlyContinue | Tee-Object proof\update.txt -Append
+            if (-not $done -or $left -ne $(if ($how -eq 'now') { 1 } else { 0 })) { $bad = 1 }
+            Get-Process Giantwake* -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
+          }
+          Stop-Process $py.Id -Force -ErrorAction SilentlyContinue
           Start-Process "$d\Uninstall.exe" -ArgumentList '/S' -Wait; Start-Sleep 5; "left after uninstall: $(Test-Path "$d\Giantwake.exe")"
-          if (-not (Test-Path proof\proof.txt)) { exit 1 }
+          if ($bad -or -not (Test-Path proof\proof.txt)) { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: proof, path: proof, retention-days: 5 }
@@ -61,4 +78,5 @@ jobs:
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           V=$(grep -oP 'config/version="\K[^"]+' game/project.godot)
-          gh release create "v$V" out/Giantwake-Setup.exe out/Giantwake-linux.tar.gz --title "Giantwake $V" --notes-file packaging/release-notes.md --target "$GITHUB_SHA" $([[ $V == 0.* ]] && echo --prerelease)
+          python3 tools/latest.py out/Giantwake-Setup.exe "$V" packaging/release-notes.md > out/latest.json; cat out/latest.json
+          gh release create "v$V" out/latest.json out/Giantwake-Setup.exe out/Giantwake-linux.tar.gz --title "Giantwake $V" --notes-file packaging/release-notes.md --target "$GITHUB_SHA" $([[ $V == 0.* ]] && echo --prerelease)

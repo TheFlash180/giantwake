@@ -10,6 +10,7 @@ All tests: `tools/test.sh <name> [--giants=heron,...] [--bare]`; `tools/check.sh
 - Ten runs, sparks and waystones can all be reached: `runs`, `runs --stones`, `runs --sparks`. How long a clean climb takes, for the climb medals: `times` (it measures; some of its climbs miss, so it is no pass or fail).
 - Every screen with a controller alone: `pad`. Old faults stay mended: `bugs`. Saving and loading: `again`. Random buttons: `monkey`. Script cost: `cost`.
 - The valley with a controller, trees and stones and all, at full throttle: `roam`. It also has `--slab` (kerbs, a drop, a dead end), `--things` (nothing may hold Burr; 10 minutes) and `--seen` (the camera has room at the clamps). It needs the trees, so start it without `--bare`: the line `tools/test.sh` runs, with `--test=roam`. Every leg reaches its foot, asleep on a hillside and walking: `feet`.
+- New versions (`scripts/updates.gd`): `update`, with a pretend page (`tools/serve_update.py`) that also drops, cuts and spoils. The Build action makes the installed game replace itself on Windows, both ways. The game reads `latest.json` beside the newest release; `tools/latest.py` makes it from the bold words of the first list in the release notes. The page has to be public for anyone's game to see it.
 - Small life that comes with each giant, and the keepers' village (`life.gd`, `tools/make_life.py`): `life`, and `life --awake=marrow,wether` for a loaded save.
 - Pictures of any moment: `tools/film.sh` (`ARGS=--quality=2` for the High preset).
 

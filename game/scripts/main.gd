@@ -38,6 +38,7 @@ const BODIES := {  # one body, or several in a line: [model, metres behind the f
 const WAY := Vector3(.83, 0, -.55)    # out of the hollow, where Burr wakes
 
 func _ready() -> void:
+	if Game.has("fetch"): return      # no window and nobody here: only the rest of an update is being fetched
 	Game.main = self; Game.player = null; Engine.time_scale = 1.0; get_tree().paused = false
 	var boot := Boot.new(); add_child(boot); await get_tree().process_frame
 	if Menu.MapView.tex == null: Menu.MapView.tex = load("res://assets/ui/map.webp")
@@ -92,7 +93,7 @@ func _notification(w: int) -> void:
 
 # --- the title -----------------------------------------------------------------------
 func title() -> void:
-	phase = "title"; pl.frozen = true; hud.hidden = true; cam.held = _title_cam; Sound.tune("menu", 2.0); hud.black.modulate.a = 1.0; hud.fade(0.0, 2.5); menu.open("title"); weather.mist(not Game.started())
+	phase = "title"; pl.frozen = true; hud.hidden = true; cam.held = _title_cam; Sound.tune("menu", 2.0); hud.black.modulate.a = 1.0; hud.fade(0.0, 2.5); menu.open("title"); weather.mist(not Game.started()); Updates.welcome()
 
 func _title_cam(c: Camera3D, _dt: float) -> void:
 	var g: Giant = giants.get("marrow"); var o := g.pos if g else ground(0, 500); var a := 2.3 + clock * .012; var r := 150.0; var p := o + Vector3(sin(a) * r, 0, cos(a) * r); p.y = maxf(Game.world.height(p.x, p.z) + 5.0, o.y + 16.0)

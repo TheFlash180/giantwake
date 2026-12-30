@@ -357,10 +357,36 @@ def floors(p,far=.33,deep=1.6):
     if not pick: return
     pick=np.array(pick); c=T[pick].mean(1); a=ar[pick]/2; keep=[i for i,q,k in zip(pick,c,range(len(pick))) if a[np.linalg.norm(c-q,axis=1)<1.1].sum()>.5]
     if keep: p.solid(T[keep].reshape(-1,3)); print('   floors:',p.name,len(keep),'faces, %.0f m2'%(ar[keep].sum()/2))
+LAMP=[(0,0)]+[(r*math.cos(a),r*math.sin(a)) for r in (.6,1.22) for a in np.arange(0,6.28,.39)]
+def lamp_fits(t,mag,hips,c,u,f):
+    """what is wrong with a lamp's round plate here, and how far under c the floor lies"""
+    from mathutils import Vector
+    r=f.cross(u); hs=np.array([9. if h[0] is None else h[3]-.6 for h in (t.ray_cast(c+r*x+f*y+u*.6,-u,2.0) for x,y in LAMP)]); m=float(np.median(hs)); why=[]
+    if (np.abs(hs-m)>.07).mean()>.04: why.append('uneven %.2f..%.2f'%(hs.min(),hs.max()))
+    b=c-u*m; hit=sum(t.ray_cast(b+u*q,r*math.cos(a)+f*math.sin(a),1.22)[0] is not None for q in (.25,.8,1.6,2.4) for a in np.arange(0,6.28,.52))
+    if hit: why.append('%d things in the way'%hit)
+    if mag and any(mag.find_nearest(b+r*x+f*y,.12)[0] is not None for x,y in LAMP): why.append('on a road')
+    if any((Vector(h)-c).length<4.6 for h in hips): why.append('where a leg turns')
+    return why,m
+def lamps(p,far=4.):
+    """every lamp stands flat and clear: if not where it was put, then on the nearest spot that is"""
+    from mathutils import Vector
+    ks=[k for k in p.marks if k.startswith('perch')]
+    if not ks: return
+    t=tree(np.concatenate([np.concatenate(p.m[k][0]) for k in ('hull','mag') if p.m[k][0]])); mag=tree(np.concatenate(p.magcol)) if p.magcol else None; hips=[A(m['p']) for k,m in p.marks.items() if k.startswith('hip')]
+    for k in ks:
+        q=p.marks[k]; c,u,f=[Vector(A(q[i])) for i in 'puf']; f=(f-u*f.dot(u)).normalized(); w,_=lamp_fits(t,mag,hips,c,u,f)
+        if not w: continue
+        r=f.cross(u); at=sorted(((x*x+y*y)**.5,x,y) for x in np.arange(-far,far+.1,.25) for y in np.arange(-far,far+.1,.25))
+        for d,x,y in at:
+            if d>far: print('   LAMP',p.name,k,[round(v,1) for v in c],', '.join(w),': no room near'); break
+            e=c+r*x+f*y; w2,m2=lamp_fits(t,mag,hips,e,u,f)
+            if not w2 and abs(m2)<.45: q['p']=[float(v) for v in e]; print('   lamp %s moved %.1f m to %s: %s'%(k,d,[round(v,1) for v in e],', '.join(w))); break
 def write_glb(path,parts,extra=None):
     from mathutils import Vector
     for p in parts:
         if p.name in ('hull','thigh','shin','foot','coxa','crown','mill','house_a','house_b','house_c'): floors(p)
+    for p in parts: lamps(p)
     for p in parts:      # the plate of a perch lies on the floor that is seen, wherever the mark is
         for n,m in p.marks.items():
             if not n.startswith('perch'): continue

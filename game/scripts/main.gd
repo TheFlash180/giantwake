@@ -39,6 +39,7 @@ const WAY := Vector3(.83, 0, -.55)    # out of the hollow, where Burr wakes
 func _ready() -> void:
 	Game.main = self; Game.player = null; Engine.time_scale = 1.0; get_tree().paused = false
 	var boot := Boot.new(); add_child(boot); await get_tree().process_frame
+	if Menu.MapView.tex == null: Menu.MapView.tex = load("res://assets/ui/map.webp")
 	var t := Time.get_ticks_msec(); var w := World.new(); w.name = "World"; add_child(w); w.progress.connect(boot.to); await w.build()
 	if Game.testing: print("world ms ", Time.get_ticks_msec() - t)
 	fx = Fx.new(); add_child(fx); weather = Weather.new(w); weather.main = self; add_child(weather); weather.set_process(not Game.has("shot") and not Game.has("bake")); w.set_mood(World.MOODS[Game.opt("mood", "still")])
@@ -58,6 +59,7 @@ func _ready() -> void:
 	if Game.has("test"): boot.queue_free(); phase = "play"; add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return
 	if Game.has("bake"): boot.queue_free(); _bake(); return
 	if Game.has("shot"): boot.queue_free(); phase = "play"; hud.visible = Game.has("hud"); _shot(); return
+	if DisplayServer.get_name() != "headless": await Warm.up(self)
 	title(); boot.go()
 	if Game.straight: Game.straight = false; begin()
 	if Game.has("proof"): add_child(load("res://scripts/proof.gd").new(self))
@@ -193,7 +195,7 @@ func _teach() -> void:
 		if Game.is_awake(id): continue
 		var lv: Level = levels[id]
 		if pl.ride == null and pl.grounded and S.awake.is_empty() and not hinted.has("climb"): for b in lv.bodies: for q in b.legs: if (q.parts[4][0] as MovingPart).now.origin.distance_to(o) < 26.0: hint("climb", 8.0)
-		if pl.ride and pl.ride == pl.ride.giant.hull and pl.ride.giant in lv.bodies: if lv.left(): hint("clamps", 6.0)
+		if pl.ride and pl.ride.giant and pl.ride == pl.ride.giant.hull and pl.ride.giant in lv.bodies: if lv.left(): hint("clamps", 6.0)
 		elif lv.left() == 0: hint("heart", 6.0)
 		if not hinted.has("mite") and pl.ride: for mi: Mite in lv.mites: if mi.alive and mi.at().distance_to(o) < 15.0: hint("mite", 7.0)
 		for c in levels[id].clamps: if c.hits < 3 and o.distance_to(levels[id].world_at(c.g, c.t, c.on).origin) < 9.0: hint(c.lesson(), 8.0)
@@ -265,7 +267,8 @@ func spark_total() -> int:
 	return n
 
 func make_spark(parent: Node3D, t: Transform3D, key: String) -> Dictionary:
-	var n := Node3D.new(); n.transform = t; parent.add_child(n); var a := Props.make("spark", _spark_glow()); var b := Props.make("spark_ring"); n.add_child(a); n.add_child(b); a.visibility_range_end = 260; b.visibility_range_end = 90; valley.turning.append(n)
+	var n := Node3D.new(); n.transform = t; parent.add_child(n); var a := Props.make("spark", _spark_glow()); var b := Props.make("spark_ring"); n.add_child(a); n.add_child(b); a.visibility_range_end = 260; b.visibility_range_end = 90; for q in [a, b]: q.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # they turn with the picture, not with the physics
+	valley.turning.append(n)
 	return {node = n, key = key}
 var _sg: ShaderMaterial
 func _spark_glow() -> ShaderMaterial:

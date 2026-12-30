@@ -75,9 +75,9 @@ func _tail_out() -> void:
 
 func _board(q: Array) -> void:
 	var a: Vector3 = main.ground(q[0], q[1]); var b: Vector3 = main.ground(q[2], q[3], 1.2); var f := (b - a).slide(Vector3.UP).normalized(); var t := Transform3D(Basis.looking_at(f, Vector3.UP), a); var pins := []
-	_add("board", t, 700.0); _solid("board", t); var plate := _add("board_plate", t * Transform3D(Basis.IDENTITY, Vector3(0, 1.3, 3.0)), 700.0); _solid("board_plate", plate.global_transform)
+	_add("board", t, 700.0); _solid("board", t); var plate := _add("board_plate", t * Transform3D(Basis.IDENTITY, Vector3(0, 1.3, 3.0)), 700.0); _solid("board_plate", plate.global_transform); plate.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	for i in q[6]:
-		var o: Vector3 = a - f * (7.0 * (q[6] - i) + 1.0); o.y = Game.world.height(o.x, o.z); var pt := Transform3D(t.basis, o); var g := Props.glow(Color(1.0, .62, .2) if q[6] == 1 else Color(1.0, .8, .4), .5); var n := _add("latch", pt, 500.0); n.add_child(Props.make("latch_lamp", g)); pins.append({at = o + Vector3.UP, node = n, y = o.y, g = g, t = 0.0})
+		var o: Vector3 = a - f * (7.0 * (q[6] - i) + 1.0); o.y = Game.world.height(o.x, o.z); var pt := Transform3D(t.basis, o); var g := Props.glow(Color(1.0, .62, .2) if q[6] == 1 else Color(1.0, .8, .4), .5); var n := _add("latch", pt, 500.0); n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON; n.add_child(Props.make("latch_lamp", g)); pins.append({at = o + Vector3.UP, node = n, y = o.y, g = g, t = 0.0})
 	boards.append({at = a, to = b, f = f, t = t, plate = plate, base = plate.transform, pins = pins, T = q[4], g = q[5], up = 0.0, busy = 0.0, said = false})
 
 func _vent(q: Array) -> void:

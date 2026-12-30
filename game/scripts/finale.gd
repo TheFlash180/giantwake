@@ -65,18 +65,24 @@ func _lay_base() -> void:
 		p.y = y / 41.0; base_p[i] = p
 	for i in n: base_x[i] = (base_p[(i + 3) % n] - base_p[posmod(i - 3, n)]).slide(Vector3.UP).normalized().cross(Vector3.UP)
 
-## the highest thing on a giant's back, every 4 metres
+## one picture later: false when the valley has been left meanwhile
+func _breath() -> bool: await get_tree().process_frame; return is_inside_tree()
+
+## the highest thing on a giant's back, every 4 metres. Measured once for each model, a piece at a time: the picture must not stop
+static var profiles := {}
 func _profile(g: Giant) -> Dictionary:
+	if profiles.has(g.id): return profiles[g.id]
 	var out := {}
 	for b in g.hull_parts:
 		for c in b.get_children():
 			if not c is MeshInstance3D: continue
 			for s in c.mesh.get_surface_count():
 				var v: PackedVector3Array = c.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+				if not await _breath(): return out
 				for i in range(0, v.size(), 3):
 					var q := v[i]
 					if absf(q.x) < 13.0: var z := int(roundf(q.z / 4.0)); if q.y > out.get(z, -99.0): out[z] = q.y
-	return out
+	profiles[g.id] = out; return out
 
 func _lay() -> void:
 	_lay_base(); var cur := 70.0; var tops := []; walkers.clear(); gates.clear(); var mids := []
@@ -84,7 +90,8 @@ func _lay() -> void:
 		if not main.giants.has(id): continue
 		var bodies: Array[Giant] = main.levels[id].bodies; var back := 0.0; var front := 0.0; var prof := []
 		for g in bodies:
-			var pr := _profile(g); prof.append(pr)
+			var pr := await _profile(g); prof.append(pr)
+			if not is_inside_tree(): return
 			for z in pr: back = maxf(back, z * 4.0 + g.lag); front = maxf(front, -(z * 4.0 + g.lag))
 		var mid := cur + back
 		for i in bodies.size(): for z in prof[i]: tops.append(Vector2(mid - bodies[i].lag - z * 4.0, bodies[i].stand + prof[i][z] + 7.5))
@@ -95,10 +102,12 @@ func _lay() -> void:
 		var d := i * STEP; var y := 15.0
 		for q: Vector2 in tops: y = maxf(y, q.y - absf(q.x - d) * .62)
 		y0[i] = y
+		if i % 300 == 299 and not await _breath(): return
 	for i in rows:
 		var y := 0.0; var w := 0.0
 		for k in range(-12, 13): var g2 := 13.0 - absf(k); y += y0[clampi(i + k, 0, rows - 1)] * g2; w += g2
 		cy[i] = y / w
+	if not await _breath(): return
 	# it swings wide where there is room, and rolls right over between some of them
 	for i in rows:
 		var d := i * STEP; var room := 1.0
@@ -106,6 +115,7 @@ func _lay() -> void:
 		var ends := smoothstep(20.0, 80.0, d) * smoothstep(20.0, 90.0, total - d)
 		cx[i] = sin(d * .0235) * (5.0 + 19.0 * room) * ends
 	_open_road(total)
+	if not await _breath(): return
 	for i in rows: var a := cx[mini(i + 8, rows - 1)] + cx[maxi(i - 8, 0)] - 2.0 * cx[i]; cr[i] = clampf(a * .55, -.75, .75)
 	for k in mids.size() - 1:
 		if k % 2 == 1: continue
@@ -116,7 +126,8 @@ func _lay() -> void:
 	gates.append({d = total - 22.0, id = "", done = false})
 	for q: Array in [[240.0, 340.0, 1.0], [730.0, 850.0, -1.0]]:      # two slow rolls, right over
 		for i in rows: cr[i] += float(q[2]) * TAU * smoothstep(out_at + float(q[0]), out_at + float(q[1]), i * STEP)
-	_beads(total)
+	_beads(total); laid = true
+var laid := false
 
 ## heights and bends of the open road: [metres on, height above the ground]
 const HILLS := [[0, 0], [95, 36], [131, 38], [147, 35], [200, 32], [290, 44], [360, 42], [380, 42], [412, 38], [470, 32], [570, 74], [640, 40], [664, 41], [681, 37], [780, 48], [900, 40], [1000, 62]]
@@ -163,7 +174,9 @@ func begin() -> void:
 	main.runs.stop(false); on = true; ending = false; var p: Player = Game.player; p.frozen = true; p.vel = Vector3.ZERO; main.hud.cinema(true); Sound.tune("", 2.0)
 	await main.hud.fade(1.0, 1.0).finished
 	main.hud.speak("All five are awake.\nThey are going round the lake together,\nthe way they used to.", "", 5.0)
-	_lay(); lead = 0.0; gate = 0; pd = 5.0; lamp = 5.0; t = 0.0
+	await _lay()
+	if not laid: return
+	lead = 0.0; gate = 0; pd = 5.0; lamp = 5.0; t = 0.0
 	for g in walkers:
 		for b in main.levels[g.id if main.levels.has(g.id) else _id_of(g)].bodies: b.route.clear(); b.set_meta("old", b.speed); b.route.append_array((main.giants.marrow as Giant).route if b != main.giants.marrow else _marrow_route()); b.route_len = base_len; b.step_len = base_len / b.route.size()
 	for g in walkers:
@@ -215,7 +228,7 @@ func _tile() -> MovingPart:
 	var q := MovingPart.new(); q.collision_layer = 1 | 4; var s := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(HALF * 2.0, .3, STEP * 1.16); s.shape = b; s.position.y = -.15; q.add_child(s); add_child(q); return q
 
 func _physics_process(dt: float) -> void:
-	if not on: return
+	if not on or not laid: return
 	lead += PACE * dt
 	for g in walkers: g.speed = PACE
 	if ending: main.weather.force.mood = _late(); _solid(); return
@@ -263,7 +276,7 @@ func _gather(dt: float, p: Player, o: Vector3) -> void:
 func goals() -> Array: return [{at = gates[gate].node.global_position + Vector3.UP * 3.0, col = Color(.5, 1.0, .8)}] if gate < gates.size() and not ending else []
 
 func _process(dt: float) -> void:
-	if not on or rows == 0 or skin == null: return
+	if not on or not laid or skin == null: return
 	var s0 := lead - PACE * (1.0 - Engine.get_physics_interpolation_fraction()) * get_physics_process_delta_time()
 	mat.set_shader_parameter("dawn", smoothstep(.4, .85, pd / (rows * STEP)))
 	for q in gates: var f := frame(q.d, s0); q.node.global_transform = Transform3D(f.basis.scaled(Vector3.ONE * 1.2), f.origin)

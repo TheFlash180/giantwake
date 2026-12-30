@@ -34,7 +34,7 @@ var paint := [Color("d9d0b8"), Color("d8752a"), Color("2b2c2e"), Color("8a8a84")
 func _init(player: Player) -> void: p = player
 
 func _ready() -> void:
-	top_level = true; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	process_physics_priority = 20; top_level = true; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	mat = ShaderMaterial.new(); mat.shader = _thin("res://shaders/hull.gdshader"); thin.append(mat)
 	mat.set_shader_parameter("tex_a", load("res://assets/tex/hull_a.webp")); mat.set_shader_parameter("tex_n", load("res://assets/tex/hull_n.webp"))
 	mat.set_shader_parameter("scale", .8); mat.set_shader_parameter("moss", 0.0); mat.set_shader_parameter("clean", .72)
@@ -78,6 +78,11 @@ func _mesh(m: Mesh, to: Node3D, g: ShaderMaterial) -> MeshInstance3D:
 	for i in m.get_surface_count(): mi.set_surface_override_material(i, g if m.surface_get_material(i).resource_name == "glow" else mat)
 	return mi
 
+## the wheel turns with the physics: remember the last two steps, and draw what lies between
+var spin_a := 0.0
+var spin_b := 0.0
+func _physics_process(_dt: float) -> void: spin_a = spin_b; spin_b = p.spin
+
 func _process(dt: float) -> void:
 	dt = minf(dt, .05); clock += dt
 	var t := p.get_global_transform_interpolated(); var up := t.basis.y
@@ -95,11 +100,12 @@ func _process(dt: float) -> void:
 	core.position = Vector3(0, h + bob, 0)
 	var roll := p.steer_lean * -.5 * f
 	core.basis = Basis(Vector3.BACK, roll + lean.x * (1.0 - f)) * Basis(Vector3.RIGHT, -lean.y * (1.0 - f)) * Basis.from_scale(Vector3(1.0 - squash * .25, 1.0 + squash * .5 * (1.0 - f), 1.0 - squash * .25))
+	var turned := lerpf(spin_a, spin_b, Engine.get_physics_interpolation_fraction())
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0; var r: Node3D = rims[i][0]
 		var size := lerpf(.60, 1.0, fold)
 		r.transform = Transform3D(Basis(Vector3.BACK, s * lerpf(-.30, 0.0, fold)) * Basis(Vector3.UP, s * lerpf(.16, 0, fold)), Vector3(s * lerpf(.33, .275, fold), lerpf(.03, 0, f), lerpf(.05, 0, f)))
-		rims[i][1].transform = Transform3D(Basis(Vector3.RIGHT, -p.spin - walk * .4 * (1.0 - f)).scaled(Vector3(s * lerpf(.85, 1.0, f), size, size)), Vector3.ZERO)
+		rims[i][1].transform = Transform3D(Basis(Vector3.RIGHT, -turned - walk * .4 * (1.0 - f)).scaled(Vector3(s * lerpf(.85, 1.0, f), size, size)), Vector3.ZERO)
 	_eye(dt, f); _legs(dt, f, lv, run); _mast(dt, acc)
 	glow_back.set_shader_parameter("power", (.12 + 1.5 * clampf(p.charge / p.charge_max, 0, 1)) * (1.0 if p.charge >= .98 else .45))
 	glow_rim.set_shader_parameter("power", .2 + f * clampf(sp / 25.0, 0, 1.6) + p.kick_t * 5.0 + (1.0 if p.mag else 0.0))

@@ -25,7 +25,19 @@ func _ready() -> void:
 	var lim := AudioEffectHardLimiter.new(); lim.ceiling_db = -.5; AudioServer.add_bus_effect(0, lim)
 	for i in 14: var p := AudioStreamPlayer.new(); p.bus = "Effects"; add_child(p); flat.append(p)
 	for i in 18: var p := AudioStreamPlayer3D.new(); p.bus = "Effects"; p.max_distance = 1200; p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE; p.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(p); space.append(p)
-	volumes()
+	volumes(); if not quiet: _ask()
+
+## every sound is read from the disk by the other threads while the valley is made, so that none has to be when it is first heard
+var asked := []
+var held := []
+func _ask() -> void:
+	for d in ["sfx/", "voice/", "loop/", "music/"]:
+		for f in ResourceLoader.list_directory(DIR + d): if f.ends_with(".ogg") and ResourceLoader.load_threaded_request(DIR + d + f) == OK: asked.append(DIR + d + f)
+func _keep() -> void:
+	for i in mini(asked.size(), 4):
+		var f: String = asked.pop_front(); var st := ResourceLoader.load_threaded_get_status(f)
+		if st == ResourceLoader.THREAD_LOAD_LOADED: held.append(ResourceLoader.load_threaded_get(f))
+		elif st == ResourceLoader.THREAD_LOAD_IN_PROGRESS: asked.append(f)
 
 func volumes() -> void:
 	for k in [["Master", "master"], ["Music", "music"], ["Effects", "effects"], ["Voices", "voices"]]:
@@ -114,6 +126,7 @@ func tune(n: String, fade := 4.0) -> void:
 func drive(v: float) -> void: layer_want = clampf(v, 0, 1)
 
 func _process(dt: float) -> void:
+	if asked.size(): _keep()
 	duck = maxf(0.0, duck - dt)
 	if get_tree().paused: for n in MOVING: if is_instance_valid(loops.get(n)): loop(n, 0.0, loops[n].pitch_scale)   # nobody else quietens these while the world stands still
 	_layer = move_toward(_layer, layer_want, dt * .4)

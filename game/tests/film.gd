@@ -89,9 +89,26 @@ func _do(k: String, v: String) -> void:
 		"title": m.title(); await _t(1.0)
 		"end":
 			Game.S.awake = Game.ORDER.duplicate(); m.weather.fast = true; m.finale.begin(); await _t(9.0); var e: Finale = m.finale; e.pd = (e.rows - 4) * Finale.STEP; var et: Transform3D = e.frame(e.pd, e.lead); p.put(et.origin + et.basis.y * .8, -et.basis.z); e._end(); await _t(2.0)
+		"quality": m.gfx.level = int(v); m.gfx.apply()
+		"count": await _count(v)
 		"photo": m.photo(v == "1"); await _t(.6)
 		"tail": var tr: Vector3 = m.yard.rungs[0].global_position; var tb: Vector3 = m.giants.marrow.hull.now.basis.z.slide(Vector3.UP).normalized(); p.put(m.ground(tr.x + tb.x * float(v), tr.z + tb.z * float(v), .7), -tb); m.cam.pitch = .25; m.weather.fast = true; await _t(.6)
 		"stone": var sv: Dictionary = m.valley.stones[int(v)]; var so: Vector3 = sv.at + (sv.f as Vector3) * 7.0; p.put(m.ground(so.x, so.z, .7), -sv.f); m.weather.fast = true; await _t(1.2)
+
+## what the picture is made of: how much goes away when each kind of thing is hidden
+func _count(title: String) -> void:
+	var w := Game.world; var fl: Array = w.flora.get_children().filter(func(n): return n is MultiMeshInstance3D and not n in w.flora.grass); var trees: Array = w.flora.tree_nodes.map(func(q): return q[0]); var hulls := []; var props := []
+	for g: Giant in m.giants.values(): for q in g.find_children("*", "GeometryInstance3D", true, false): (hulls if q.get_parent() is MovingPart and q == q.get_parent().get_meta("mesh", null) else props).append(q)
+	Engine.time_scale = 0.0; var vp := get_viewport(); vp.disable_3d = false; vp.mesh_lod_threshold = Gfx.P[m.gfx.level].lod * vp.size.y / 1080.0      # counts as on a full screen, whatever the size of the window
+	var all := await _sum(); print("%s, %s: %.2f M triangles, %d draws, %d objects" % [title, Gfx.NAMES[m.gfx.level], all.x / 1e6, all.y, all.z]); w.sun.shadow_enabled = false; var s := await _sum(); print("   shadows   %.2f M  %d" % [(all.x - s.x) / 1e6, all.y - s.y]); w.sun.shadow_enabled = true
+	for q in [["ground", [w.eye]], ["grass", w.flora.grass], ["trees", trees], ["stones", fl.filter(func(n): return not n in trees)], ["giants", hulls], ["on giants", props], ["the rest", [m.yard, m.valley, m.life, m.runs, m.finale, m.burr]]]:
+		var was: Array = q[1].filter(func(n): return n.visible); for n in was: n.visible = false
+		var b := await _sum(); for n in was: n.visible = true
+		if was.size(): print("   %-9s %.2f M  %d" % [q[0], (all.x - b.x) / 1e6, all.y - b.y])
+	Engine.time_scale = 1.0; get_viewport().disable_3d = true
+func _sum() -> Vector3:
+	for i in 2: await get_tree().process_frame
+	await RenderingServer.frame_post_draw; return Vector3(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 
 func _gaps(f: Finale) -> void:
 	for i in f.holes.size():

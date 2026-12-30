@@ -83,7 +83,7 @@ func _jet(g: Giant, t: Transform3D) -> void:
 
 func _gate(g: Giant, t: Transform3D) -> void:
 	var lamp := []; for i in 4: lamp.append(Props.glow(glow_c, .06))
-	var n := Props.make("gate_frame", lamp[0]); n.transform = t; g.hull.add_child(n); var l := Props.make("gate_l"); var r := Props.make("gate_r"); n.add_child(l); n.add_child(r)
+	var n := Props.make("gate_frame", lamp[0]); n.transform = t; g.hull.add_child(n); var l := Props.make("gate_l"); var r := Props.make("gate_r"); n.add_child(l); n.add_child(r); for q in [l, r]: q.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # a tween slides them, with the picture
 	var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(5.0, 4.7, .6); c.shape = b; c.transform = t * Transform3D(Basis.IDENTITY, Vector3(0, 2.35, 0)); g.hull.add_child(c)
 	gate = {g = g, t = t, l = l, r = r, solid = c, lamp = lamp, open = false}
 

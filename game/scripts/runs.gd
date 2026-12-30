@@ -31,7 +31,7 @@ func _ready() -> void:
 		list.append({name = r[0], pts = pts, dirs = dirs, len = c.get_baked_length()})
 	for i in list.size():
 		var g := Props.glow(Color(.45, .8, 1.0), .5); var h := _hoop(i, 0, g); h.set_meta("glow", g); start_nodes.append(h)
-	ghost_node = Node3D.new(); add_child(ghost_node); ghost_node.visible = false
+	ghost_node = Node3D.new(); add_child(ghost_node); ghost_node.visible = false; ghost_node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	for s in [-1.0, 1.0]: var m := Props.make("spark_ring", null, Props.hull_mat()); m.scale = Vector3.ONE * 1.3; m.rotation.y = PI * .5; m.position.x = s * .2; m.transparency = .35; ghost_node.add_child(m)
 	var gm := Props.make("spark", Props.glow(Color(.5, .85, 1.0), 1.2)); ghost_node.add_child(gm)
 
@@ -59,7 +59,8 @@ func begin(i: int) -> void:
 	stop(false); on = i; next = 1; t = 0.0; count = 3.0; rec.clear(); var p: Player = Game.player; var r: Dictionary = list[i]
 	p.put(r.pts[0] - r.dirs[0] * 5.0 + Vector3.UP * 1.0, r.dirs[0]); p.frozen = true
 	for k in range(1, r.pts.size()): var g := Props.glow(Color(1.0, .62, .2), .25); var h := _hoop(i, k, g); h.set_meta("glow", g); hoops.append(h)
-	ghost = PackedFloat32Array(Game.S.ghosts.get("run%d" % i, [])); ghost_node.visible = ghost.size() > 7; Sound.tune("chase", 1.0); start_nodes[i].get_meta("glow").set_shader_parameter("power", 1.6); main.hud.note(r.name, "Best " + Ui.clock(Game.S.times.get("run%d" % i, 0.0)) if Game.S.times.has("run%d" % i) else "Gold " + Ui.clock(par(i)[0])); _light()
+	ghost = PackedFloat32Array(Game.S.ghosts.get("run%d" % i, [])); ghost_node.visible = ghost.size() > 7; if ghost_node.visible: ghost_node.position = Vector3(ghost[0], ghost[1], ghost[2]); ghost_node.reset_physics_interpolation()
+	Sound.tune("chase", 1.0); start_nodes[i].get_meta("glow").set_shader_parameter("power", 1.6); main.hud.note(r.name, "Best " + Ui.clock(Game.S.times.get("run%d" % i, 0.0)) if Game.S.times.has("run%d" % i) else "Gold " + Ui.clock(par(i)[0])); _light()
 
 func _light() -> void: for k in hoops.size(): hoops[k].get_meta("glow").set_shader_parameter("power", 2.2 if k == next - 1 else (.5 if k == next else .12)); hoops[k].visible = k >= next - 1
 

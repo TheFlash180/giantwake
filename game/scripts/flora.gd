@@ -42,18 +42,41 @@ func _blades(count: int, segs: int, spread: float, width: float) -> ArrayMesh:
 func _grass() -> void:
 	#       tile, count, blades, segments, spread, blade width, near, reach, height
 	for g in [[44.0, 17000, 9, 3, .26, .021, 0.0, 21.0, .56], [120.0, 28000, 8, 2, .5, .05, 17.0, 58.0, .60], [330.0, 34000, 6, 1, 1.0, .15, 50.0, 160.0, .66]]:
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = _blades(g[2], g[3], g[4], g[5]); mm.instance_count = g[1]
-		for i in mm.instance_count: mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(rng.randf() * g[0], 0, rng.randf() * g[0])))
-		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm
+		var mesh := _blades(g[2], g[3], g[4], g[5]); var side: float = g[0] / CUT; var lots := []; for i in CUT * CUT: lots.append(PackedVector3Array())
+		for i in g[1]: var x: float = rng.randf() * g[0]; var z: float = rng.randf() * g[0]; lots[mini(int(x / side), CUT - 1) + CUT * mini(int(z / side), CUT - 1)].append(Vector3(x, 0, z))
 		var m := w.ground_mat("res://shaders/grass.gdshader")
 		m.set_shader_parameter("tile", g[0]); m.set_shader_parameter("near", g[6]); m.set_shader_parameter("reach", g[7]); m.set_shader_parameter("tall", g[8])
-		mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.custom_aabb = AABB(Vector3(-5000, -50, -5000), Vector3(10000, 1200, 10000))
-		mi.set_meta("full", g[1]); add_child(mi); grass.append(mi)
+		var bed := {tile = g[0], near = g[6], from = g[6], reach = g[7], mat = m, lots = [], share = 1.0, at = Vector3.INF}; beds.append(bed)
+		for l: PackedVector3Array in lots:
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = l.size()
+			for i in l.size(): mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, l[i]))
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); grass.append(mi); bed.lots.append(mi)
 
-func grass_amount(k: float) -> void:
-	for g in grass: g.multimesh.visible_instance_count = int(g.get_meta("full") * k); g.visible = k > 0.0
+const CUT := 5                     # each bed of grass is five by five plots, so the plots behind the eye aren't drawn
+var beds := []
+var amount := 1.0
+var seen_from := Vector3.INF
+
+func grass_amount(k: float) -> void: amount = k; seen_from = Vector3.INF
+
+## The beds go along with the eye: the shader moves every tuft a whole bed on when it falls behind. Here each plot learns where its tufts are now.
+## Seen from high up, on a giant's back, the finest blades are thinner than a dot of the screen: then the next bed takes their place, bit by bit
+func follow(at: Vector3) -> void:
+	var all := seen_from == Vector3.INF; var up := at.y - w.height(at.x, at.z); seen_from = at
+	for b in beds.size():
+		var q: Dictionary = beds[b]; var room: float = q.tile * .02      # nothing to do until the eye has gone this far
+		if not all and absf(at.x - q.at.x) < room and absf(at.z - q.at.z) < room and absf(up - q.at.y) < 1.0: continue
+		q.at = Vector3(at.x, up, at.z); var gone := 0.0 if b == 2 else smoothstep(24.0, 46.0, up) if b == 0 else smoothstep(62.0, 105.0, up); var share := amount * (1.0 - gone)
+		if share != q.share: q.share = share; for mi in q.lots: mi.multimesh.visible_instance_count = int(mi.multimesh.instance_count * share)
+		if b > 0: var before: float = beds[b - 1].share / maxf(amount, .001); if absf(q.near * before - q.from) > .01: q.from = q.near * before; q.mat.set_shader_parameter("near", q.from)
+		var t: float = q.tile; var s := t / CUT; var half := t * .5; var xs := []; var zs := []
+		for i in CUT:      # from where to where this row of plots is, or all the way when it is split over both ends
+			var x := at.x + fposmod(i * s - at.x + half, t) - half; var z := at.z + fposmod(i * s - at.z + half, t) - half
+			xs.append([x, x + s] if x + s <= at.x + half - room and x >= at.x - half + room else [at.x - half, at.x + half]); zs.append([z, z + s] if z + s <= at.z + half - room and z >= at.z - half + room else [at.z - half, at.z + half])
+		for i in CUT * CUT:
+			var x: Array = xs[i % CUT]; var z: Array = zs[i / CUT]; var dx := maxf(maxf(x[0] - at.x, at.x - x[1]), 0.0); var dz := maxf(maxf(z[0] - at.z, at.z - z[1]), 0.0); var fx := maxf(at.x - x[0], x[1] - at.x); var fz := maxf(at.z - z[0], z[1] - at.z); var mi: MultiMeshInstance3D = q.lots[i]
+			mi.visible = share > 0.0 and dx * dx + dz * dz < (q.reach + room * 1.5) * (q.reach + room * 1.5) and fx * fx + fz * fz > q.from * q.from * .55
+			if mi.visible: var e := room + 2.0; var y := w.span(x[0] - e, x[1] + e, z[0] - e, z[1] + e); mi.custom_aabb = AABB(Vector3(x[0] - e, y.x, z[0] - e), Vector3(x[1] - x[0] + e * 2.0, y.y - y.x, z[1] - z[0] + e * 2.0))
 
 var tree_nodes := []
 func tree_reach(a: float, b: float) -> void:
@@ -61,7 +84,8 @@ func tree_reach(a: float, b: float) -> void:
 		var m: MultiMeshInstance3D = t[0]
 		if t[1] == 0: m.visibility_range_end = a
 		elif t[1] == 1: m.visibility_range_begin = a; m.visibility_range_end = b; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if b > 150.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		else: m.visibility_range_begin = b
+		elif t[1] == 2: m.visibility_range_begin = b
+		else: m.visibility_range_begin = b + t[2]
 
 # --- trees ---------------------------------------------------------------------
 func _fir(sd: int, h: float, whorls: int, per: int, cards: ShaderMaterial, bark: ShaderMaterial) -> ArrayMesh:
@@ -166,12 +190,22 @@ func _trees() -> void:
 			for ox in [-1, 0, 1]:
 				for oz in [-1, 0, 1]: leaf[clampi(int(x / 8.0) + 200 + ox, 0, 399) + 400 * clampi(int(z / 8.0) + 200 + oz, 0, 399)] += 1
 	var ranges := [[0.0, 75.0], [75.0, 210.0], [210.0, 0.0]] if lods.size() == 3 else [[0.0, 75.0], [75.0, 0.0]]
+	var blocks := {}
 	for key in cells:
 		for v in 3:
 			var list: Array = cells[key][v]
 			if list.is_empty(): continue
 			for l in lods.size():
 				var mi := _multi(lods[l][v], list, ranges[l], l < 2); tree_nodes.append([mi, l])
+				if l < 2: continue
+				var bk := Vector3i(key.x >> 2, v, key.y >> 2)
+				if not blocks.has(bk): blocks[bk] = [[], []]
+				blocks[bk][0].append(mi); blocks[bk][1].append_array(list)
+	# far away sixteen cells of trees are drawn as one: a thousand draws less
+	for bk in blocks:
+		var far := _multi(lods[2][bk.y], blocks[bk][1], [ranges[2][0] + 200.0, 0.0], false); var o := far.position + far.get_aabb().get_center(); var room := 0.0
+		for mi in blocks[bk][0]: room = maxf(room, o.distance_to(mi.position + mi.get_aabb().get_center())); mi.visibility_parent = mi.get_path_to(far)
+		tree_nodes.append([far, 3, room + 1.0])
 	if Game.testing: print("trees ", total, " in ", cells.size(), " cells")
 
 func _multi(mesh: Mesh, list: Array, rg: Array, shadows: bool, mat: Material = null) -> MultiMeshInstance3D:
@@ -195,8 +229,9 @@ func _solid_trunks() -> void:
 	for t in tree_spots:
 		var key := Vector2i(int(floor(t.x / 256.0)), int(floor(t.y / 256.0)))
 		if not bodies.has(key):
-			var b := StaticBody3D.new(); b.collision_layer = 1; add_child(b); bodies[key] = b
+			var b := StaticBody3D.new(); b.collision_layer = 1; bodies[key] = b
 		PhysicsServer3D.body_add_shape(bodies[key].get_rid(), shape.get_rid(), Transform3D(Basis.IDENTITY, Vector3(t.x, w.height(t.x, t.y) + 5.0, t.y)))
+	for k in bodies: add_child(bodies[k])      # last, or it is worked out anew for every tree
 	set_meta("trunk", shape)
 
 # --- stones, ferns, dead wood ----------------------------------------------------
@@ -217,9 +252,13 @@ func _stones() -> void:
 			["mountainside", 74.0, .8, 2.3, 900.0, true, 1, .8, .7, .6, .3], ["namaqualand_cliff_01", 58.0, .8, 2.4, 800.0, true, 1, .7, .8, .6, .3], ["dead_tree_trunk_02", 24.0, .8, 1.7, 160.0, false, 2, .35, .2, .55, .12], ["fern_02", 3.4, .8, 1.7, 46.0, false, 2, .5, 0.0, 0.0, .02]]:
 		var ms := _meshes_in(M + k[0] + ".glb"); var cells := {}; var sp: float = k[1]; var cnt := int(2700.0 / sp); var solid := []
 		if k[0] == "fern_02": cnt = int(2500.0 / sp)
+		var fern: bool = k[0] == "fern_02"; var woods := PackedByteArray(); var bw := cnt / 4 + 1
+		if fern:      # half a million places to ask about, most of them in the open: look at blocks of sixteen first
+			woods.resize(bw * bw)
+			for j in bw: for i in bw: woods[j * bw + i] = 1 if maxf(w.control((i * 4 + 1 - cnt * .5) * sp, (j * 4 + 1 - cnt * .5) * sp).b, w.control((i * 4 + 3 - cnt * .5) * sp, (j * 4 + 3 - cnt * .5) * sp).b) > .3 else 0
 		for j in cnt:
 			for i in cnt:
-				if rng.randf() > k[7]: continue
+				if fern and woods[j / 4 * bw + i / 4] == 0 or rng.randf() > k[7]: continue
 				var x := (i - cnt * .5 + rng.randf_range(-.48, .48)) * sp; var z := (j - cnt * .5 + rng.randf_range(-.48, .48)) * sp
 				var c := w.control(x, z)
 				if c.r > .06 or (k[5] and is_open(x, z)): continue
@@ -236,16 +275,23 @@ func _stones() -> void:
 				var tf := Transform3D(b, Vector3(x, y, z) - up * s * k[10] * 1.5)
 				cells[key][v].append(tf); solid.append([v, tf])
 		var mats := []
-		for m in ms: mats.append(null if k[0] == "fern_02" else rock_mat(m, k[8], k[9]))
+		for m in ms: mats.append(null if fern else rock_mat(m, k[8], k[9]))
+		if k[0] == "boulder_01" and ResourceLoader.exists("res://assets/world/boulder_01.res"): ms = [load("res://assets/world/boulder_01.res")]      # the same one, with lighter forms for far away
 		for key in cells:
-			for v in cells[key]: _multi(ms[v], cells[key][v], [0.0, k[4]], k[0] != "fern_02", mats[v])
-		if k[5]: _solid(ms, solid)
+			for v in cells[key]: stone_nodes.append([_multi(ms[v], cells[key][v], [0.0, k[4]], not fern, mats[v]), k[4], k[5]])
+		if k[5]: _solid(k[0], ms, solid)
 
-func _solid(ms: Array, list: Array) -> void:
-	var shapes := []
-	for m in ms: shapes.append(m.create_convex_shape(true, true))
-	var body := StaticBody3D.new(); body.collision_layer = 1; add_child(body)
+var stone_nodes := []
+## how fine the stones are, and how far the small ones and the ferns are seen
+func stone_detail(bias: float, far: float) -> void:
+	for q in stone_nodes: q[0].lod_bias = bias; q[0].visibility_range_end = q[1] if q[2] else q[1] * far
+
+func _solid(n: String, ms: Array, list: Array) -> void:
+	var shapes := []; var f := "res://assets/world/%s.solid" % n       # from tools/bake_stones.gd
+	if FileAccess.file_exists(f): var s := ConvexPolygonShape3D.new(); s.points = FileAccess.get_file_as_bytes(f).to_vector3_array(); shapes.append(s)
+	else: for m in ms: shapes.append(m.create_convex_shape(true, true))
+	var body := StaticBody3D.new(); body.collision_layer = 1
 	for it in list:
 		var t: Transform3D = it[1]
 		PhysicsServer3D.body_add_shape(body.get_rid(), shapes[it[0]].get_rid(), t)
-	body.set_meta("shapes", shapes)
+	add_child(body); body.set_meta("shapes", shapes)

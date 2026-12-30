@@ -88,7 +88,7 @@ func _lesson(dt: float) -> void:
 		if ctl.held(DO[hint_id]) or (hint_id == "move" and ctl.move().length() > .3): hint_t = minf(hint_t, 1.6)
 		else: hint_t = maxf(hint_t, 1.7)
 	if hint_t <= -.6: hint_id = ""; if queue.size(): var q: Array = queue.pop_front(); say_hint(q[0], q[1])
-func _show_hint(id: String) -> void: var t: String = Story.HINTS[id]; hint_id = id; _fill(hint, t if not Game.set_.roll_toggle else t.replace("Hold {roll}", "Press {roll}").replace("Keep {roll} held:", "Stay a wheel:"))
+func _show_hint(id: String) -> void: var t: String = Story.HINTS[id] if not (Game.set_.taps and Story.TAPS.has(id)) else Story.TAPS[id]; hint_id = id; _fill(hint, t if not Game.set_.roll_toggle else t.replace("Hold {roll}", "Press {roll}").replace("Keep {roll} held:", "Stay a wheel:"))
 
 func note(title: String, sub := "") -> void:
 	for c in note_box.get_children(): note_box.remove_child(c); c.queue_free()

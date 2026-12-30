@@ -11,7 +11,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
 | Gameplay | Five giants, each freed its own way; 10 runs, 80 sparks | No new player has been watched. Unknown: where they get lost, what bores them, how long it lasts, whether the five feel different enough |
 | Looks | Mountains, weather, Burr, giants redone | Burr's movement is all computed, with few gestures |
 | Sound | Effects from real recordings, own music | Never heard on real speakers by the maker of the changes; the music was called "ok", which is not enough |
-| Comfort | Every key can change, large letters, colour choice, no-shake, level view, no flashes | English only. No single-press choice for everything that is held |
+| Comfort | Every key can change, large letters, colour choice, no-shake, level view, no flashes | English only. |
 | Getting it | Installer, own updates | Windows warns about an unknown maker (a certificate costs money, so this stays) |
 
 ## The work, in this order
@@ -34,7 +34,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - **Gate:** testers score both 4 of 5 or better.
 8. **Steadiness.** Done: after a crash the next start offers a report file to send by hand. Long runs on real machines.
    - **Gate:** 20 hours of play by testers with no crash and no lost journey.
-9. **Comfort and language.** Hold-or-press for every held button. All words in one table, so languages can be added.
+9. **Comfort and language.** Done: hold or press for the wheel, the tether and the glide. All words in one table, so languages can be added.
    - **Gate:** the whole game with one hand's fewest buttons, and with sound off, without losing anything.
 
 ## What testers are asked

@@ -20,6 +20,7 @@ The "Build" action (`.github/workflows/build.yml`) makes the installer, then ins
 - `scripts/bench.gd` is the speed test (Options, Picture, from the title): four views in four qualities, then what each thing costs; writes `speed_test.txt`. `tools/film.sh x title wait:1 bench:all snap:a` runs it here (slow), `bench:forest,.5,2` shows one view.
 - The action "Try the update" tries only the update on Windows, with the installer of a finished Build run: minutes, with a log of each step.
 - Burr's feet on slopes, steps and decks, standing and running, measured: `soles`.
+- Pressing once instead of holding (Options, Play): `taps`.
 - `scripts/trouble.gd`: after a crash or a freeze the next start writes `trouble.txt` (where it was, the computer, the end of the log, no names) and the title offers it once. Two starts in a row that never reach the title: the lightest picture. Test: `trouble`.
 - `scripts/gauge.gd` writes `speed.txt` beside the save on the player's computer: pictures a second per place, long hitches. Ask the owner for it before tuning speed.
 

@@ -65,6 +65,7 @@ var wheel_shape: CollisionShape3D
 var wind_lift := 0.0
 var airy: MovingPart = null    # the air that lifts belongs to this one, and walks with it
 var jump_held := false
+var sail := false               # for who would rather press than hold: open until the next press
 var steer_lean := 0.0
 var safe_t := 0.0
 var perch_key := ""
@@ -151,7 +152,9 @@ func _physics_process(dt: float) -> void:
 	var wish := _drive(mv, gas) if driving and wheel else _wish(mv)
 	if not wheel or (not driving and wish.length() < .1): turn_v = 0.0
 	if want_wheel != wheel: _shift(want_wheel)
-	buffer = .15 if ctl.hit("jump") else maxf(0.0, buffer - dt)
+	var leap := ctl.hit("jump"); buffer = .15 if leap else maxf(0.0, buffer - dt)
+	if grounded or mag or rope or not Game.set_.taps: sail = false
+	elif leap and coyote <= 0.0: sail = hops > 0 or not sail      # a second hop opens it, a press after that closes or opens it
 	jump_held = ctl.held("jump"); mag_off -= dt
 	kick_t = maxf(0.0, kick_t - dt)
 	charge = minf(charge_max, charge + dt * (.55 if grounded else .16) * (1.0 + strength))
@@ -278,7 +281,7 @@ func _run_move(wish: Vector3, dt: float) -> void:
 		if flat.length() > keep: flat = flat.normalized() * keep
 		if wish.length() < .1: flat = flat.move_toward(Vector3.ZERO, 5.0 * dt)
 	var vy := vel.y
-	gliding = can_glide and not grounded and jump_held and air_t > .28 and vy < 1.0 + wind_lift
+	gliding = can_glide and not grounded and (jump_held or sail) and air_t > .28 and vy < 1.0 + wind_lift
 	var g := GRAV * (1.0 if (jump_held and vy > 0.0) or vy < 0.0 else 1.9)
 	if absf(vy) < 1.6 and jump_held: g *= .6
 	if gliding: vy = move_toward(vy, lerpf(-SINK, -2.1, clampf(wind_lift * .5, 0, 1)) + wind_lift, 46.0 * dt); hops = 0 if hops == 0 else hops
@@ -549,13 +552,15 @@ func _tether(dt: float) -> void:
 	if not can_tether: aim = null; return
 	aim = null if rope else _find_anchor()
 	var hold := ctl.strength("tether") > .3 or (ctl.pad and ctl.strength("brake") > .3 and brake == 0.0)      # on legs and in the air the brake finger throws the rope
+	var raw := hold
+	if Game.set_.taps: hold = raw and not _was_hold if rope == null else not (raw and not _was_hold)      # one press throws it, the next lets go
 	if rope == null:
 		if hold and aim and not _was_hold:
 			grip = null; rope = aim; rope_len = global_position.distance_to(rope.global_position); haul = rope.has_meta("pull"); ctl.rumble(.3, .1, .08); tug = 0.0; strain = 0.0; slack = 9.0
 			if haul: var fl := rope.global_position - global_position; rope_flat = maxf((fl - up * fl.dot(up)).length(), 1.3)
 			else: mag = false; up = Vector3.UP; grounded = false
 			tethered.emit(true)
-	_was_hold = hold
+	_was_hold = raw
 	if rope == null: return
 	if haul:
 		if not hold: let_go()

@@ -38,6 +38,7 @@ func _trace() -> void:
 					p = h.position; var ax := up.cross(h.normal); if ax.length() > .001: f = f.rotated(ax.normalized(), up.angle_to(h.normal))
 					up = h.normal; ok = true; break
 			if not ok: break
+			if lv.perches.any(func(q): return q.g == g and (g.hull.seen * q.t.origin).distance_to(p) < 3.4): break      # a lamp is a safe place
 			out.append(hullt.affine_inverse() * Transform3D(Basis.looking_at(f * sg, up), p))
 		return out
 	var a: Array = walk.call(-1.0); a.reverse(); path.clear()

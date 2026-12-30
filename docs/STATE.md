@@ -9,6 +9,7 @@ All tests: `tools/test.sh <name> [--giants=heron,...] [--bare]`; `tools/check.sh
 - The whole game in one go, from an empty save through the ending: `T=1500 tools/test.sh journey` (or in parts, `--from=heron --to=wether`). The triggers, the brake and the sail: `drive`. Leaving at awkward moments: `leave`. The first yard, the posts and the quick ways back up all five giants (`yard.gd`, `lifts.gd`): `yard` (only the last four: `yard --lifts`).
 - Ten runs, sparks and waystones can all be reached: `runs`, `runs --stones`, `runs --sparks`. How long a clean climb takes, for the climb medals: `times` (it measures; some of its climbs miss, so it is no pass or fail).
 - Every screen with a controller alone: `pad`. Old faults stay mended: `bugs`. Saving and loading: `again`. Random buttons: `monkey`. Script cost: `cost`.
+- The valley with a controller, trees and stones and all, at full throttle: `roam`. It also has `--slab` (kerbs, a drop, a dead end), `--things` (nothing may hold Burr; 10 minutes) and `--seen` (the camera has room at the clamps). It needs the trees, so start it without `--bare`: the line `tools/test.sh` runs, with `--test=roam`. Every leg reaches its foot, asleep on a hillside and walking: `feet`.
 - Small life that comes with each giant, and the keepers' village (`life.gd`, `tools/make_life.py`): `life`, and `life --awake=marrow,wether` for a loaded save.
 - Pictures of any moment: `tools/film.sh` (`ARGS=--quality=2` for the High preset).
 

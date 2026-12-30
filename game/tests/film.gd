@@ -103,6 +103,9 @@ func _do(k: String, v: String) -> void:
 		"lift":      # beside a giant's quick way up: lift:heron,18
 			var lq := v.split(","); var ld: Dictionary = m.yard.lifts.on[lq[0]]; p.put(m.ground(ld.g.pos.x + 70, ld.g.pos.z, .7), Vector3.FORWARD); await _t(.3); var lo: Vector3 = ld.board.at if ld.has("board") else ld.solid.now.origin if ld.has("solid") else ld.g.hull.now * (Lifts.AIR if ld.has("air") else Lifts.ROPE); var la: Vector3 = (lo - (ld.g.pos as Vector3)).slide(Vector3.UP).normalized(); if lq.size() > 2: la = la.rotated(Vector3.UP, float(lq[2]))
 			p.put(m.ground(lo.x + la.x * float(lq[1]), lo.z + la.z * float(lq[1]), .7), -la); m.cam.pitch = .3; m.weather.fast = true; await _t(.7); p.put(m.ground(lo.x + la.x * float(lq[1]), lo.z + la.z * float(lq[1]), .7), -la); m.cam.pitch = .3; await _t(.1)
+		"mite":      # behind a rust-eater: mite:widow,0
+			var mq := v.split(","); var mi: Mite = m.levels[mq[0]].mites[int(mq[1])]; var mt := mi.g.hull.now * mi.node.transform; p.put(mt.origin + mt.basis.y * .9 + mt.basis.z * 5.5, -mt.basis.z, mi.g.hull); await _t(.3)
+		"post": var po: Vector3 = m.yard.posts[int(v)].at; p.put(m.ground(po.x + 6.0, po.z + 5.0, .7), Vector3(-6, 0, -5)); m.weather.fast = true; await _t(.8)
 		"stone": var sv: Dictionary = m.valley.stones[int(v)]; var so: Vector3 = sv.at + (sv.f as Vector3) * 7.0; p.put(m.ground(so.x, so.z, .7), -sv.f); m.weather.fast = true; await _t(1.2)
 
 ## what the picture is made of: how much goes away when each kind of thing is hidden

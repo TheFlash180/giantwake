@@ -311,7 +311,7 @@ func _slide(dt: float, snap: float) -> void:
 const STAIR := .52
 func _step_up(dt: float) -> bool:
 	var go := Vector3(vel.x, 0, vel.z); if go.length() < .2: return false
-	go = go.normalized() * maxf(go.length() * dt, .16); var t := global_transform
+	go = go.normalized() * maxf(go.length() * dt, .26); var t := global_transform
 	if test_move(t, Vector3.UP * STAIR): return false
 	t.origin += Vector3.UP * STAIR
 	if test_move(t, go): return false
@@ -319,6 +319,10 @@ func _step_up(dt: float) -> bool:
 	if not test_move(t, Vector3.DOWN * (STAIR + .05), k) or k.get_normal().y < .7: return false
 	var to := t.origin + k.get_travel(); if to.y - global_position.y < .03: return false
 	global_position = to; return true
+
+## what the wheel met is the edge of something low with a level top
+func _edge(at: Vector3, n: Vector3) -> bool:
+	var o := at + Vector3(vel.x, 0, vel.z).normalized() * .08; var h := _ray(o + Vector3.UP * .4, o - Vector3.UP * .15); return not h.is_empty() and h.normal.dot(ground_n) > .96 and h.normal.dot(n) < .95
 
 func _soft(fall: float) -> void:
 	if soft and wheel and fall > 12.0: vel += face * minf((fall - 12.0) * .55, 14.0)
@@ -391,6 +395,7 @@ func _wheel_move(wish: Vector3, dt: float) -> void:
 		var c := move_and_collide(left, false, .02, true)
 		if not c: break
 		var cn := c.get_normal(); left = c.get_remainder()
+		if was and cn.y < .97 and _edge(c.get_position(), cn) and _step_up(dt): vel *= .985; got = true; break      # a kerb is a bump, not a ramp and not a wall
 		if cn.dot(Vector3.UP) > .55:
 			got = true; ground_n = cn
 			var s := vel.length(); var flatv := vel - cn * vel.dot(cn)

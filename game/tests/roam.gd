@@ -1,5 +1,5 @@
 extends "res://tests/base.gd"
-## A controller let loose in the valley as it is, trees and stones and all: how the wheel, the legs and the camera take it. tools/test.sh roam --full
+## A controller let loose in the valley as it is, trees and stones and all: how the wheel, the legs and the camera take it. `--slab`: kerbs, a drop, a dead end. `--things`: nothing in the valley may hold Burr
 var note := []
 var last_v := Basis.IDENTITY
 func go(gas: float, x := 0.0) -> void: p.ctl.fake = {"roll": gas, "move": Vector2(x, 0)}
@@ -71,7 +71,53 @@ func things() -> void:
 		var u := p.global_position.y - Game.world.height(p.global_position.x, p.global_position.z)
 		if not ok or u < -.5: bad += 1; print("    held by ", a[0], " at ", o, " Burr at ", b, " way ", k)
 	check(bad == 0, "nothing in the valley holds Burr: %d of %d tries" % [bad, n])
+func box(at: Vector3, size: Vector3) -> StaticBody3D:
+	var b := StaticBody3D.new(); b.collision_layer = 1; var c := CollisionShape3D.new(); var q := BoxShape3D.new(); q.size = size; c.shape = q; b.add_child(c); m.add_child(b); b.global_position = at; return b
+## kerbs, a drop, a dead end: on a flat slab high up, by the triggers and the stick
+func slab() -> void:
+	p.ctl.pad = true; var o := Vector3(200, 220, 300); var f := Vector3.FORWARD; var all := [box(o - Vector3.UP * .5, Vector3(60, 1, 300))]; await secs(.2); var go := func(gas: float, x := 0.0, br := 0.0) -> void: p.ctl.fake = {"roll": gas, "move": Vector2(x, -1.0 if absf(x) < .9 else 0.0), "brake": br}
+	for h in [.12, .25, .4, .6]:
+		var k := box(o + f * 60.0 + Vector3.UP * h * .5, Vector3(60, h, 40)); all.append(k)
+		for ang in [0.0, .6]:
+			for wheel in [true, false]:
+				go.call(0.0); p.put(o + f * 24.0 + Vector3(-12.0 * ang * 1.4, 1, 0), f.rotated(Vector3.UP, -ang)); await secs(.4); go.call(1.0 if wheel else 0.0); var lo := 99.0; var jolt := 0.0
+				for i in 60 * (3 if wheel else 6): var v0 := p.vel; await tick(); lo = minf(lo, p.vel.slide(Vector3.UP).length()) if -(p.global_position.z - o.z) > 36.0 else lo; jolt = maxf(jolt, (p.vel - v0).length())
+				if h < .5 and ang == 0.0: check(lo > (16.0 if wheel else 9.0) and jolt < 6.0, "%s over a kerb of %.2f m: slowest %.1f m/s, hardest knock %.1f" % ["the wheel" if wheel else "legs", h, lo, jolt]); continue
+				print("    kerb %.2f m, %s at %d degrees: over %s, slowest %.1f, hardest knock %.1f" % [h, "wheel" if wheel else "legs", rad_to_deg(ang), p.global_position.y > o.y + h + .4 or -(p.global_position.z - o.z) > 78.0, lo, jolt])
+		all.erase(k); k.queue_free(); await tick()
+	# off the end at full speed and down on the slab below: does it roll on
+	var low := box(o + f * 210.0 - Vector3.UP * 7.0, Vector3(60, 1, 160)); go.call(0.0); p.put(o + f * 90.0 + Vector3.UP, f); await secs(.4); go.call(1.0); var best := 0.0; var air := 0; var after := 0.0
+	for i in 60 * 6:
+		await tick(); if p.global_position.y > o.y - 1.0: best = p.vel.slide(Vector3.UP).length()
+		elif not p.grounded: air += 1
+		elif after == 0.0: after = p.vel.slide(Vector3.UP).length()
+	print("    off a 6.5 m drop at %.1f m/s: %.1f s in the air, rolls on at %.1f" % [best, air / 60.0, after]); low.queue_free()
+	# a dead end 6 m wide: in, brake, out again
+	for x in [-3.5, 3.5]: all.append(box(o + f * 20.0 + Vector3(x, 2, 0), Vector3(1, 4, 24)))
+	all.append(box(o + f * 32.0 + Vector3.UP * 2, Vector3(8, 4, 1))); go.call(0.0); p.put(o + f * 10.0 + Vector3.UP, f); await secs(.4); go.call(.6); await secs(2.0); var out := 0.0
+	while out < 10.0 and -(p.global_position.z - o.z) > 6.0:
+		var a := p.face.signed_angle_to(-f, Vector3.UP); p.ctl.fake = {"roll": .5 if absf(a) < 1.0 else .15, "move": Vector2(clampf(-a * 1.6, -1, 1) if absf(a) < 2.9 else 1.0, 0)}; await tick(); out += 1.0 / 60
+	check(out < 6.0, "out of a dead end 6 m wide in %.1f s" % out)
+	# legs: off the edge late, and a press before the ground
+	p.ctl.fake = {"wish": f}; p.put(o + f * 140.0 + Vector3.UP, f); while p.global_position.y > o.y - .2 and p.air_t < .08: await tick()
+	p.ctl.fake["jump!"] = true; p.ctl.fake["jump"] = 1.0; await tick(); await tick(); check(p.vel.y > 5.0, "a jump a moment after the edge still counts")
+	for b in all: b.queue_free()
+## at every clamp and gate, facing it: can the player see Burr
+func seen() -> void:
+	p.ctl.pad = true; var bad := 0; var n := 0
+	for id in m.levels:
+		var lv: Level = m.levels[id]
+		for i in lv.clamps.size():
+			var c: Clamp = lv.clamps[i]; var line := ""
+			for a in 8:
+				var q := c.at(); var d := q.basis * Vector3(sin(a * PI / 4), 0, cos(a * PI / 4)); p.ctl.fake = {"wish": Vector3.ZERO}; p.put(q.origin + d * 3.4 + q.basis.y * .7, -d, c.on); await secs(1.2)
+				if p.global_position.distance_to(q.origin) > 5.0: line += "  -"; continue      # nowhere to stand
+				var r: float = m.cam.dist * m.cam._near; n += 1; line += " %.1f" % r; if r < 2.0: bad += 1
+			print("    ", id, " ", i, " ", c.kind, ": metres from the eye to Burr", line)
+	check(bad < n * .1, "at the clamps the camera has room: too close in %d of %d" % [bad, n])
 func run() -> void:
+	if Game.has("seen"): await seen(); p.ctl.fake = {}; p.ctl.pad = false; return
+	if Game.has("slab"): await slab(); p.ctl.fake = {}; p.ctl.pad = false; return
 	if Game.has("things"): await things(); p.ctl.fake = {}; return
 	p.ctl.pad = true; await legs(); await drive()
 	p.ctl.fake = {}; p.ctl.pad = false

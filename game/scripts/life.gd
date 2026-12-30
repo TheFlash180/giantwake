@@ -233,7 +233,9 @@ func _slow() -> void:
 	for dx in [-1, 0, 1]: for dz in [-1, 0, 1]:
 		for f in frogs.get(k + Vector2i(dx, dz), []):
 			var d: float = f[0].distance_to(o)
-			if d < 4.6 and not wetted.has(f): wetted[f] = true; var at: Vector3 = f[0] + f[1] * 3.4; at.y = shown_lake; if Game.world.depth(at) > .1: Fx.burst("splash", at, Vector3.UP, .35); Sound.play("splash", at, -10.0, 1.7, 4.0)
+			if d < 4.6 and not wetted.has(f):
+				wetted[f] = true; var at: Vector3 = f[0] + f[1] * 3.4; at.y = shown_lake
+				if Game.world.depth(at) > .1: Fx.burst("splash", at, Vector3.UP, .35); Sound.play("splash", at, -10.0, 1.7, 4.0)
 			elif d > 9.0: wetted.erase(f)
 
 func _come(id: String) -> void:

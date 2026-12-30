@@ -22,6 +22,9 @@ var to_mid := Vector2.ZERO
 var to_zoom := 1.0
 var spots := []                 # {name, at, kind, go?, ...}
 var chosen := -1
+var aimed := false              # the place in the middle is meant, not the thing chosen with the cross
+var cross := Vector2.ZERO       # when all of the paper is in sight it cannot move: then the cross goes over it instead
+var full_t := -9.0              # when a sixth mark was refused
 var free := false               # the stick moved the paper: what is nearest to the middle is chosen
 var held := false               # the mouse has it
 var clock := 0.0
@@ -120,7 +123,8 @@ func _tell(i: int) -> void:
 		h.add_child(Ui.label(r[1], 23, Ui.PALE, 2))
 	words.add_child(Ui.gap(14))
 	if q.has("go"): var h2 := HBoxContainer.new(); h2.add_theme_constant_override("separation", 12); h2.add_child(Ui.Glyph.new("ok_", menu.ctl, 34)); h2.add_child(Ui.label(act, 26, Ui.AMBER, 2)); words.add_child(h2)
-	elif not spots.any(func(s): return s.has("go")): var t2 := Ui.label("Read a waystone and you can travel back to it from here.", 22, Ui.DIM); t2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t2.custom_minimum_size.x = sl.custom_minimum_size.x; words.add_child(t2)
+	if q.kind != "burr": var h3 := HBoxContainer.new(); h3.add_theme_constant_override("separation", 12); h3.add_child(Ui.Glyph.new("mark_", menu.ctl, 34)); h3.add_child(Ui.label("Take the mark away" if main.way.find(_what(i), 6.0) >= 0 else "Mark it, to follow", 26, Way.PINK, 2)); words.add_child(h3)
+	if not spots.any(func(s): return s.has("go")): var t2 := Ui.label("Read a waystone and you can travel back to it from here.", 22, Ui.DIM); t2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t2.custom_minimum_size.x = sl.custom_minimum_size.x; words.add_child(t2)
 
 func _all_sparks(l: Level) -> int:
 	var n := 0
@@ -128,14 +132,34 @@ func _all_sparks(l: Level) -> int:
 	return n
 
 func _choose(i: int) -> void:
+	if not free: aimed = false
 	if i == chosen: return
 	chosen = i; Sound.play("ui_move", Vector3.INF, -6)
 	if not free: to_mid = _inside(_flat(spots[i].at), to_zoom) if not _seen(spots[i].at) else to_mid
 	marks.queue_redraw()
 func _seen(at_: Vector3) -> bool: var p := _to(_flat(at_), to_mid, to_zoom); return Rect2(Vector2.ONE * 90, view.size - Vector2.ONE * 180).has_point(p)
 func _go(i: int) -> void:
-	if not spots[i].has("go"): Sound.play("ui_back", Vector3.INF, -8); return
+	if not spots[i].has("go"): if spots[i].kind != "burr": _mark_spot(i)
+	if not spots[i].has("go"): return
 	Sound.play("ui_ok"); var q: Dictionary = spots[i].go; menu.close(); main.travel(q)
+
+# --- the player's own marks --------------------------------------------------------------
+## on what is under the middle (or was chosen with the cross); on nothing in particular: on the bare place
+func mark() -> void:
+	if aimed: _mark_at(to_mid + cross / _scale(to_zoom))
+	elif chosen >= 0 and spots[chosen].kind != "burr": _mark_spot(chosen)
+	else: Sound.play("ui_back", Vector3.INF, -8)
+func _what(i: int) -> Variant: var q: Dictionary = spots[i]; return q.id if q.kind in ["giant", "unmet"] else [q.at.x, q.at.z]
+func _mark_spot(i: int) -> void: _marked(main.way.toggle(_what(i), 6.0))
+func _mark_at(m: Vector2) -> void:
+	var room := 24.0 / _scale(to_zoom); var best := -1
+	for i in main.way.list().size(): var a: Vector3 = main.way.at(main.way.list()[i]); if _flat(a).distance_to(m) < room: _marked(main.way.toggle(main.way.list()[i])); return
+	for i in spots.size(): if spots[i].kind != "burr" and _flat(spots[i].at).distance_to(m) < room: best = i; room = _flat(spots[i].at).distance_to(m)
+	if best >= 0: _mark_spot(best)
+	else: _marked(main.way.toggle([m.x, m.y], 1.0))
+func _marked(k: int) -> void:
+	Sound.play(["ui_back", "ui_back", "ui_ok"][k + 1], Vector3.INF, -4); if k < 0: full_t = clock
+	shown = -2; marks.queue_redraw()
 
 ## the next place in turn: first those one can go to
 func turn(d: int) -> void:
@@ -160,12 +184,15 @@ func _process(dt: float) -> void:
 		st = Vector2(Input.get_joy_axis(ctl.device, JOY_AXIS_LEFT_X), Input.get_joy_axis(ctl.device, JOY_AXIS_LEFT_Y)); var st2 := Vector2(Input.get_joy_axis(ctl.device, JOY_AXIS_RIGHT_X), Input.get_joy_axis(ctl.device, JOY_AXIS_RIGHT_Y)); if st2.length() > st.length(): st = st2
 		z = Input.get_joy_axis(ctl.device, JOY_AXIS_TRIGGER_RIGHT) - Input.get_joy_axis(ctl.device, JOY_AXIS_TRIGGER_LEFT)
 	else: z = float(Input.is_physical_key_pressed(KEY_EQUAL) or Input.is_physical_key_pressed(KEY_KP_ADD)) - float(Input.is_physical_key_pressed(KEY_MINUS) or Input.is_physical_key_pressed(KEY_KP_SUBTRACT)); st = Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+	var mean := to_mid + cross / _scale(to_zoom)
 	if absf(z) > .08: to_zoom = clampf(to_zoom * exp(z * 1.9 * dt), _least(), 5.0); to_mid = _inside(to_mid, to_zoom)
 	if st.length() > .22:
-		free = true; to_mid = _inside(to_mid + st * (st.length() - .15) * dt * view.size.x * .85 / _scale(to_zoom), to_zoom); var best := -1; var near := 70.0
-		for i in spots.size(): var d := _to(_flat(spots[i].at), to_mid, to_zoom).distance_to(view.size * .5); if d < near: near = d; best = i
+		free = true; aimed = true; var lim := Vector2.ONE * SPAN * .47; mean = (mean + st * (st.length() - .15) * dt * view.size.x * .85 / _scale(to_zoom)).clamp(-lim, lim); to_mid = _inside(mean, to_zoom); var best := -1; var near := 70.0
+		for i in spots.size(): var d := _to(_flat(spots[i].at), to_mid, to_zoom).distance_to(_to(mean, to_mid, to_zoom)); if d < near: near = d; best = i
 		if best >= 0 and best != chosen: (spots[best].b as Button).grab_focus()
 	elif ctl.pad: free = false
+	if aimed: to_mid = _inside(mean, to_zoom); var hv := view.size * .5 - Vector2.ONE * 24.0; cross = ((mean - to_mid) * _scale(to_zoom)).clamp(-hv, hv)
+	else: cross = Vector2.ZERO
 	var k := 1.0 - exp(-14.0 * dt); var was := [mid, zoom]; zoom = lerpf(zoom, to_zoom, k); mid = mid.lerp(to_mid, k); last = {zoom = to_zoom}
 	if was != [mid, zoom]: _place()
 	elif Engine.get_process_frames() % 2 == 0: marks.queue_redraw()
@@ -178,6 +205,7 @@ func _mouse(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: _wheel(e)
 		elif e.button_index == MOUSE_BUTTON_LEFT: held = e.pressed
+		elif e.button_index == MOUSE_BUTTON_RIGHT and e.pressed: _mark_at(mid + (view.get_local_mouse_position() - view.size * .5) / _scale(zoom))
 	elif e is InputEventMouseMotion and held: free = true; to_mid = _inside(to_mid - e.relative / _scale(to_zoom), to_zoom); mid = to_mid; _place()
 
 # --- what is drawn on it ---------------------------------------------------------------
@@ -221,7 +249,18 @@ func _draw_marks() -> void:
 	var f := _flat(P.face).normalized(); if f.length() < .5: f = Vector2.UP
 	var sd := Vector2(-f.y, f.x); var pulse := fmod(clock * .7, 1.0); D.draw_arc(me, 12.0 + pulse * 26.0, 0, TAU, 40, Color(1, 1, 1, .6 * (1.0 - pulse)), 2.0, true)
 	D.draw_colored_polygon([me + f * 19.0 * u, me - f * 12.0 * u + sd * 13.0 * u, me - f * 5.5 * u, me - f * 12.0 * u - sd * 13.0 * u], Color(.05, .055, .06, .9)); D.draw_colored_polygon([me + f * 14.5 * u, me - f * 8.5 * u + sd * 9.0 * u, me - f * 3.5 * u, me - f * 8.5 * u - sd * 9.0 * u], Color(1, 1, 1))
-	if free and menu.ctl.pad: var m := view.size * .5; for k in 4: var d := Vector2.RIGHT.rotated(k * PI * .5); D.draw_line(m + d * 8.0, m + d * 18.0, Color(1, 1, 1, .8), 2.0, true)
+	# the player's own way: from Burr to mark after mark
+	var way: Array = main.way.list(); var from := me; var pk := Way.PINK
+	for i in way.size():
+		var c := at(main.way.at(way[i])); var ln := from.distance_to(c); var di := (c - from) / maxf(ln, 1.0); var s0 := 16.0 + (fmod(clock * 16.0, 16.0) if i == 0 else 0.0)
+		while s0 < ln - 12.0: var e0 := minf(s0 + 8.0, ln - 12.0); D.draw_line(from + di * s0, from + di * e0, Color(.05, .05, .06, .6), 6.0, true); D.draw_line(from + di * s0, from + di * e0, pk if i == 0 else Color(pk, .6), 3.0, true); s0 += 16.0
+		from = c
+	for i in range(way.size() - 1, -1, -1):
+		var c := at(main.way.at(way[i])); var hd := c + Vector2(0, -24) * u
+		for k in 2: var r := (13.0 if k == 0 else 10.5) * u; var cl := Color(.04, .04, .05, .9) if k == 0 else pk; D.draw_circle(hd, r, cl); D.draw_colored_polygon([hd + Vector2(-r * .85, r * .5), hd + Vector2(r * .85, r * .5), c + Vector2(0, 2.0 - k * 5.0) * u], cl)
+		var fs := Ui.size(17 * u); var tw2 := Ui.f_bold.get_string_size(str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; D.draw_string(Ui.f_bold, hd + Vector2(-tw2 * .5, fs * .36), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(.08, .05, .07))
+	if clock - full_t < 2.5: _text(Vector2(view.size.x * .5, view.size.y - 60), "Five marks at most. Take one away first.", 24, Ui.PALE, Ui.f_bold)
+	if aimed and menu.ctl.pad: var m := view.size * .5 + cross; for k in 4: var d := Vector2.RIGHT.rotated(k * PI * .5); D.draw_line(m + d * 8.0, m + d * 18.0, Color(1, 1, 1, .8), 2.0, true)
 	# the frame, north, and how long two hundred metres are
 	D.draw_rect(Rect2(Vector2.ONE, view.size - Vector2.ONE * 2), Color(Ui.PALE, .28), false, 2.0); var n := Vector2(view.size.x - 44, 52); D.draw_colored_polygon([n + Vector2(0, -26), n + Vector2(9, 6), n + Vector2(0, 0)], Ui.PALE); D.draw_colored_polygon([n + Vector2(0, -26), n + Vector2(-9, 6), n + Vector2(0, 0)], Color(Ui.PALE, .45)); _text(n + Vector2(0, 30), "N", 20, Ui.PALE, Ui.f_bold)
 	var L := 200.0 * _scale(zoom); var b := view.size - Vector2(40 + L, 30); D.draw_line(b, b + Vector2(L, 0), Color(.03, .03, .04, .7), 7.0); D.draw_line(b, b + Vector2(L, 0), Ui.PALE, 3.0); _text(b + Vector2(L * .5, -10), "200 m", 18, Ui.PALE, Ui.f_ui)

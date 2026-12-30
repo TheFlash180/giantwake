@@ -18,6 +18,7 @@ var gauge: Gauge
 var trouble: Trouble
 var rest: Rest
 var finale: Finale
+var way: Way
 var life: Life
 var photo_on := false
 var phase := "load"               # load, title, intro, play, end, leave
@@ -50,7 +51,7 @@ func _ready() -> void:
 	for k in ["grow", "wet", "wind", "snow"]: if Game.has(k): RenderingServer.global_shader_parameter_set("g_" + k, float(Game.opt(k)))
 	await _giants(boot)
 	ctl = Controls.new(); add_child(ctl); pl = Player.new(); pl.ctl = ctl; add_child(pl); cam = CamRig.new(pl, ctl); add_child(cam); feel = Feel.new(pl, ctl); add_child(feel); burr = Burr.new(pl); pl.add_child(burr); add_child(BurrSound.new(self))
-	hud = Hud.new(self); add_child(hud); menu = Menu.new(self); add_child(menu); runs = Runs.new(self); add_child(runs); yard = Yard.new(self); add_child(yard); valley = Valley.new(self); add_child(valley); rest = Rest.new(self); add_child(rest); finale = Finale.new(self); add_child(finale); life = Life.new(self); add_child(life)
+	hud = Hud.new(self); add_child(hud); menu = Menu.new(self); add_child(menu); runs = Runs.new(self); add_child(runs); yard = Yard.new(self); add_child(yard); valley = Valley.new(self); add_child(valley); rest = Rest.new(self); add_child(rest); finale = Finale.new(self); add_child(finale); way = Way.new(self); add_child(way); life = Life.new(self); add_child(life)
 	for id in Game.ORDER:
 		if not giants.has(id): continue
 		var b: Array[Giant] = []; for g: Giant in giants.values(): if (g == giants[id] or g.leader == giants[id]) and not g in b: b.append(g)
@@ -208,7 +209,7 @@ func _teach() -> void:
 	if pl.ride and not pl.grounded: fall_top = maxf(fall_top, o.y)
 	elif pl.ride: fall_top = o.y
 	elif pl.grounded:
-		if fall_top - o.y > 13.0 and pl.perch_on: hud.prompt("recall", "Back to the last lamp"); held_t += get_process_delta_time(); if held_t > 9.0: fall_top = -1e9; held_t = 0.0
+		if fall_top - o.y > 13.0 and pl.perch_on: hud.prompt("recall", "Back to the last lamp"); held_t += get_process_delta_time(); fall_top = fall_top if held_t <= 9.0 else -1e9; held_t = held_t if held_t <= 9.0 else 0.0
 		elif fall_top - o.y <= 13.0: fall_top = -1e9
 	for id in levels:
 		if Game.is_awake(id): continue

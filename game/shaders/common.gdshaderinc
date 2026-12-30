@@ -50,6 +50,13 @@ vec3 wind_at(vec2 p, float t) {
 	float s = g_wind * (.25 + a * 1.3) + g_wind * (b - .5) * .7;
 	return vec3(d.x * s, 0.0, d.y * s);
 }
+// past the reach of the shadow maps the light on a far thing is worked out from the shape of the land: a mountain throws its shadow, clouds drift over
+vec3 far_light(sampler2D hm, vec2 p, float y, int steps, float t) {
+	vec2 cp = p * .00125 - vec2(.86, .5) * t * .0045; float cloud = mix(.58, 1.12, smoothstep(.34, .66, noise2(cp) * .7 + noise2(cp * 2.7 + 4.0) * .3));
+	vec2 l = normalize(g_sun.xz + 1e-5); float rise = g_sun.y / max(length(g_sun.xz), .05), dark = 0.0, st = 26.0;
+	for (int i = 0; i < steps; i++) { dark = max(dark, smoothstep(0.0, 16.0 + st * .06, textureLod(hm, map_mir(p + l * st), 0.0).r - y - rise * st)); st *= 1.75; }
+	return cloud * mix(vec3(1.0), vec3(.40, .46, .60), dark);
+}
 // the air between the eye and a far thing: thick in the valley, thin over the peaks, blue at first, the colour of the horizon in the end, bright towards the sun
 vec4 air(vec3 p) {
 	vec3 v = p - g_cam; float d = length(v), dy = v.y; const float H = 135.0;

@@ -140,6 +140,7 @@ func name_of(a: String) -> String:
 	if a == "look": return ("RS" if kind == "xbox" else "R stick") if pad else "Mouse"
 	if a == "back_": return pad_name(1) if pad else "Esc"
 	if a == "ok_": return pad_name(0) if pad else "Enter"
+	if a == "mark_": return pad_name(2) if pad else "F"
 	if a == "tab_l": return pad_name(9) if pad else "Q"
 	if a == "tab_r": return pad_name(10) if pad else "E"
 	return pad_name(code(a, 2)) if pad else key_name(code(a, 0))

@@ -3,6 +3,8 @@ render_mode cull_disabled, diffuse_burley, world_vertex_coords;
 #include "res://shaders/common.gdshaderinc"
 uniform sampler2D card_a : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D card_n : filter_linear_mipmap, repeat_disable;
+uniform sampler2D height_map : filter_linear, repeat_disable;
+uniform int far_shade = 5;
 uniform float height = 18.0;
 uniform float flat_card = 0.0;
 uniform float baking = 0.0;
@@ -12,6 +14,7 @@ varying float shade;
 varying vec3 tint;
 varying float up;
 varying vec3 wp;
+varying flat vec3 lit;      // what the far mountains and clouds leave of the sun
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	float k = clamp((VERTEX.y - o.y) / height, 0.0, 1.2);
@@ -24,6 +27,8 @@ void vertex() {
 	vec3 dead = mix(vec3(1.35, .95, .72), vec3(1.05, .92, .80), r), live = mix(vec3(.62, .82, .50), vec3(.95, 1.0, .62), r);
 	there = handover(o + vec3(0.0, height * .5, 0.0), band); if (there.x <= 0.0 || there.y >= 1.0) VERTEX = o;
 	tint = mix(dead, live, g) * mix(.75, 1.1, hash12(o.xz * 5.1));
+	float away = smoothstep(200.0, 420.0, distance(o, g_cam)); lit = vec3(1.0);
+	if (away > 0.0 && baking < .5) lit = mix(lit, far_light(height_map, o.xz, o.y + height * .5, far_shade, TIME), away);
 }
 void fragment() {
 	if (IN_SHADOW_PASS ? there.x < .5 || there.y >= .5 : gone(there, FRAGCOORD.xy)) discard;
@@ -36,9 +41,10 @@ void fragment() {
 	if (!IN_SHADOW_PASS && baking < .5) ALPHA *= veil(wp, FRAGCOORD.xy);
 	vec3 n = texture(card_n, UV).xyz * 2.0 - 1.0;
 	NORMAL = normalize(normalize(FRONT_FACING ? NORMAL : -NORMAL) + (vec3(n.x, n.y, 0.0)) * .55);
-	float sn = smoothstep(.2, .75, g_snow) * smoothstep(105.0, 165.0, wp.y + hash12(floor(wp.xz * .1)) * 25.0) * smoothstep(-.1, .5, up) * smoothstep(.3, .6, fbm2(UV * 23.0) + .25 * shade);
+	float sn = smoothstep(.2, .75, g_snow) * smoothstep(150.0, 225.0, wp.y + hash12(floor(wp.xz * .1)) * 25.0) * smoothstep(-.1, .5, up) * smoothstep(.3, .6, fbm2(UV * 23.0) + .25 * shade);
 	ALBEDO = mix(ALBEDO, vec3(.60, .66, .74), sn * .8);
-	ROUGHNESS = .82; SPECULAR = .2;
+	// the grazing shine of a low sun turned whole woods to cream
+	ALBEDO *= lit; ROUGHNESS = .82; SPECULAR = .2 * smoothstep(120.0, 25.0, distance(wp, g_cam));
 	AO = mix(.68, 1.0, shade); AO_LIGHT_AFFECT = .3;
 	BACKLIGHT = ALBEDO * .55 * shade * smoothstep(420.0, 90.0, distance(wp, g_cam));      // far woods stand dark against the light
 	{ vec4 q9 = baking > .5 ? vec4(0.0) : air(wp); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; BACKLIGHT *= 1.0 - q9.a; if (baking < .5) EMISSION = q9.rgb * q9.a; }

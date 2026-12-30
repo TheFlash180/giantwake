@@ -57,6 +57,7 @@ func apply() -> void:
 	else: w.sun.light_angular_distance = .5
 	env.ssao_enabled = p.ssao; RenderingServer.environment_set_ssao_quality([RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH][level], level < 3, .5, 2, 50, 300)
 	env.volumetric_fog_enabled = p.vol; w.mats[0].set_shader_parameter("far_shade", [0, 3, 5, 7][level])
+	if w.flora: for l in w.flora.tree_mats: for m in l: m.set_shader_parameter("far_shade", [2, 4, 5, 7][level])
 	vp.mesh_lod_threshold = p.lod; vp.anisotropic_filtering_level = p.aniso as Viewport.AnisotropicFiltering
 	if w.flora: w.flora.grass_amount(p.grass); w.flora.tree_reach(p.near, p.far); w.flora.stone_detail(p.stones[0], p.stones[1])
 	if Fx.it: Fx.it.density = p.parts

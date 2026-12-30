@@ -88,11 +88,8 @@ void fragment() {
 	if (away > .0) {
 		// gullies are darker and ridges lighter, clouds drift over, and a mountain throws its shadow on the next
 		float g1 = 13.0, hh = ht(p); float hollow = (ht(p + vec2(g1, 0)) + ht(p - vec2(g1, 0)) + ht(p + vec2(0, g1)) + ht(p - vec2(0, g1))) * .25 - hh;
-		float shade = clamp(1.0 - hollow * .11, .45, 1.35); vec2 cp = p * .00125 - vec2(.86, .5) * TIME * .0045;
-		shade *= mix(.58, 1.12, smoothstep(.34, .66, noise2(cp) * .7 + noise2(cp * 2.7 + 4.0) * .3));
-		vec2 l = normalize(g_sun.xz + 1e-5); float rise = g_sun.y / max(length(g_sun.xz), .05), dark = 0.0, st = 26.0;
-		for (int i = 0; i < far_shade; i++) { dark = max(dark, smoothstep(0.0, 16.0 + st * .06, ht(p + l * st) - hh - rise * st)); st *= 1.75; }
-		vec3 k = mix(vec3(1.0), shade * mix(vec3(1.0), vec3(.40, .46, .60), dark), away); ALBEDO *= k;
+		float shade = clamp(1.0 - hollow * .11, .45, 1.35);
+		vec3 k = mix(vec3(1.0), shade * far_light(height_map, p, hh, far_shade, TIME), away); ALBEDO *= k;
 	}
 	{ vec4 q = air(wp); ALBEDO *= 1.0 - q.a; EMISSION = q.rgb * q.a; dim = 1.0 - q.a; }
 	ROUGHNESS = mix(max(s.r, .62), .44 + s.r * .22, wet);

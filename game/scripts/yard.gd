@@ -135,6 +135,7 @@ func _boarding(b: Dictionary, p: Player, dt: float) -> void:
 	b.busy = maxf(0.0, b.busy - dt); b.up = move_toward(b.up, 1.0 if b.busy > 2.2 else 0.0, dt * (9.0 if b.busy > 2.2 else .7)); b.plate.transform = b.base * Transform3D(Basis(Vector3.RIGHT, b.up * 1.15), Vector3.ZERO)
 	var down := 0
 	for q in b.pins: q.t = maxf(0.0, q.t - dt); down += int(q.t > 0.0); q.node.position.y = move_toward(q.node.position.y, q.y - (.75 if q.t > 0.0 or b.busy > 0.0 else 0.0), dt * 9.0)
+	_show_pin(b, p)
 	if fly.size() or b.busy > 0.0 or p.kick_t <= 0.0 or p.frozen or main.busy(): return
 	for i in b.pins.size():
 		var q: Dictionary = b.pins[i]
@@ -145,6 +146,20 @@ func _boarding(b: Dictionary, p: Player, dt: float) -> void:
 		if down == b.pins.size(): _throw(b, p); return
 		if p.charge_max < 2.0 and not b.said: b.said = true; main.hud.note("Two pins", "One spring is not quick enough for both")
 		elif p.charge_max >= 2.0: main.hint("pins", 5.0)
+
+## the board says what it wants whenever Burr stands by it, not only the first time; and its pin beats like a heart to be found
+func _show_pin(b: Dictionary, p: Player) -> void:
+	var near := 1e9; var pin: Dictionary = b.pins[0]; var o := p.global_position
+	for q in b.pins: var d := o.distance_to(q.at); if d < near and q.t <= 0.0: near = d; pin = q
+	near = minf(near, o.distance_to(b.plate.global_position)); var close: bool = near < 9.0 and b.busy <= 0.0 and not fly.size() and not p.frozen
+	for q in b.pins:
+		var pw := .5 + (.9 + .9 * sin(clock * 5.0) if near < 26.0 and q.t <= 0.0 else 0.0); if absf(q.get("pw", .5) - pw) > .01: q.pw = pw; q.g.set_shader_parameter("power", pw)
+	if not close or main.busy(): return
+	if b.pins.size() == 1 and not p.strong: main.prompt("kick", "The pin holds this spring. It needs a harder kick than yours, so far")
+	elif b.pins.size() == 2 and p.charge_max < 2.0: main.prompt("kick", "Two pins hold this spring. One kick is not quick enough, so far")
+	elif b.pins.size() == 2: main.prompt("kick", "Kick both glowing pins, one straight after the other: the board throws you")
+	elif o.distance_to(pin.at) < 2.6: main.prompt("kick", "Kick the pin: the board throws you")
+	else: main.prompt("kick", "Kick the glowing pin at the end of the board: it throws you")
 
 func _bounce(p: Player, at: Vector3) -> void: var away := (p.global_position - at).slide(Vector3.UP).normalized(); p.vel = away * 7.0 + Vector3.UP * 5.0; p.kick_t = 0.0
 

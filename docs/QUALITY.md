@@ -2,7 +2,7 @@
 Nothing of `ONLINE.md` is built until every **gate** here is passed. A gate is passed by a measurement or by people playing, never by an opinion.
 What this can't be: a game with a big studio's cast, film scenes and hundred hours. What it can be: a short game where nothing that is there feels cheaper than in one.
 
-## Where it stands (30 December 2026, version 1.3.0)
+## Where it stands (30 December 2026, version 1.4.0)
 | Area | Known | Not known, or not good enough |
 |---|---|---|
 | Speed | 165 pictures a second at 2560x1440, High, on an RTX 4070 Ti SUPER (1.0.1) | One very fast card only. It needs 4.0 to 5.2 ms of the 6.1 ms there are, so slower cards are the real question. 1 picture in 100 took 7.5 to 8 ms: a small stutter. Nothing measured since the giants, mountains and rocks got more detail |

@@ -114,7 +114,7 @@ func _do(k: String, v: String) -> void:
 		"on_again": get_tree().paused = false
 		"free": p.ctl.fake.erase(v)
 		"run": m.runs.begin(int(v))
-		"turn": var y := v.split_floats(","); m.cam.yaw = y[0]; m.cam.pitch = y[1]; m.cam.idle = 0.0; m.cam._view()
+		"camturn": var y := v.split_floats(","); m.cam.yaw = y[0]; m.cam.pitch = y[1]; m.cam.idle = 0.0; m.cam._view()
 		"eye":      # a free camera: from x,z,up to x,z,up (metres over the ground or the water), and how wide
 			var y2 := v.split_floats(","); var w2 := Game.world; var a2 := Vector3(y2[0], maxf(w2.height(y2[0], y2[1]), w2.lake_y) + y2[2], y2[1]); var b2 := Vector3(y2[3], maxf(w2.height(y2[3], y2[4]), w2.lake_y) + y2[5], y2[4])
 			m.hud.visible = false; m.cam.held = func(c: Camera3D, _d: float): c.fov = y2[6] if y2.size() > 6 else 50.0; c.look_at_from_position(a2, b2)
@@ -123,6 +123,8 @@ func _do(k: String, v: String) -> void:
 			if not m.finale.on: Game.S.ended = false; m.finale.begin(); await _t(8.0)
 			var f: Finale = m.finale; get_viewport().disable_3d = true
 			while f.pd < float(v): var a: Transform3D = f.frame(f.pd + 7.0, f.lead); p.ctl.fake = {"roll": 1.0, "wish": (a.origin + a.basis.y * .5 - p.global_position).normalized()}; _gaps(f); await get_tree().physics_frame
+		"way":      # marks on the map: way:x,z+marrow+x,z
+			for w9 in v.split("+"): m.way.toggle(Array(w9.split_floats(",")) if "," in w9 else w9)
 		"rain": m.weather.rain_t = float(v); m.weather.fast = true
 		"where": print("WHERE burr ", p.global_position, " ground ", Game.world.height(p.global_position.x, p.global_position.z), " cam ", m.cam.cam.global_position, " dist ", m.cam.dist, " near ", m.cam._near, " held ", m.cam.held.is_valid(), " state ", p.state if "state" in p else "")
 		"day": m.weather.day = float(v); m.weather.fast = true

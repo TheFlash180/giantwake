@@ -145,7 +145,8 @@ func share() -> float: return clampf((got + ahead) / maxf(1.0, new_.get("size", 
 
 func _next() -> void:
 	if busy or resting or state != LOADING: return
-	got = _have(); ahead = 0.0
+	busy = true; await _off(func(): return _have(), func(n): got = n); busy = false; ahead = 0.0
+	if state != LOADING: return
 	if got > new_.size: DirAccess.remove_absolute(_part()); got = 0
 	if got == new_.size: _check(); return
 	busy = true; still = 0.0; seen = 0; http.timeout = 0.0; var a := got; var b := mini(got + (SMALL if _gently() else PIECE), new_.size) - 1
@@ -155,9 +156,7 @@ func _next() -> void:
 	var body: PackedByteArray = r[3]; ahead = 0.0
 	if r[0] != OK or r[1] != 206 or body.size() != b - a + 1: busy = false; _again("No connection." if r[0] != OK else "The download page answered %d." % r[1]); return
 	# to the disk on another thread: the game is being played
-	var ok := [false]; var p := _part(); var t := WorkerThreadPool.add_task(func(): ok[0] = _store(p, a, body))
-	while not WorkerThreadPool.is_task_completed(t): await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(t); busy = false
+	var ok := [false]; var p := _part(); await _off(func(): return _store(p, a, body), func(v): ok[0] = v); busy = false
 	if not ok[0]: _again("The disk may be full."); return
 	tries = 0
 	if _gently(): resting = true; await get_tree().create_timer(.4, true, false, true).timeout; resting = false
@@ -167,13 +166,20 @@ func _next() -> void:
 func _gently() -> bool: return Game.main != null and is_instance_valid(Game.main) and Game.main.menu != null and Game.main.playing()
 var resting := false
 
+## anything that touches the big file happens on a thread of its own. Only opening it can take a tenth of a second or more, when a virus scanner
+## reads all of it first: that must never hold up the picture, nor the threads the engine draws with
+func _off(work: Callable, then: Callable) -> void:
+	var t := Thread.new(); t.start(work, Thread.PRIORITY_LOW)
+	while t.is_alive(): await get_tree().process_frame
+	then.call(t.wait_to_finish())
+
 static func _store(p: String, at: int, b: PackedByteArray) -> bool:
 	var f := FileAccess.open(p, FileAccess.READ_WRITE if at > 0 else FileAccess.WRITE)
 	if f == null or f.get_length() != at: return false
 	f.seek_end(); var ok := f.store_buffer(b); f.flush(); ok = ok and f.get_error() == OK and f.get_length() == at + b.size(); f.close(); return ok
 
 func _again(why: String) -> void:
-	last_fail = why; tries += 1; got = _have(); ahead = 0.0
+	last_fail = why; tries += 1; ahead = 0.0
 	if tries > 6: state = STUCK; turned.emit(); look_in = minf(look_in, 600.0) if plan == "" else look_in; return
 	await get_tree().create_timer(minf(30.0, .5 * pow(2.0, tries)), true, false, true).timeout; _next()
 
@@ -186,9 +192,7 @@ func _check() -> void:
 
 func _right(p: String) -> bool:
 	var ok := [false]; var size: int = new_.size; var sha: String = new_.sha256
-	var t := WorkerThreadPool.add_task(func(): ok[0] = _same(p, size, sha))
-	while not WorkerThreadPool.is_task_completed(t): await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(t); return ok[0]
+	await _off(func(): return _same(p, size, sha), func(v): ok[0] = v); return ok[0]
 static func _same(p: String, size: int, sha: String) -> bool:
 	var f := FileAccess.open(p, FileAccess.READ); if f == null or f.get_length() != size: return false
 	var h := HashingContext.new(); h.start(HashingContext.HASH_SHA256)

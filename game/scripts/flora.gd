@@ -174,7 +174,7 @@ func _trees() -> void:
 	_clear()
 	var lods := [tree_meshes(0), tree_meshes(1)]
 	if ResourceLoader.exists("res://assets/tex/firfar_a.png"): lods.append(tree_meshes(2))
-	for l in lods.size(): for q: ArrayMesh in lods[l]: for i in q.get_surface_count(): tree_mats[l].append(q.surface_get_material(i))
+	for l in lods.size(): for q: ArrayMesh in lods[l]: for i in q.get_surface_count(): tree_mats[l].append(q.surface_get_material(i)); (q.surface_get_material(i) as ShaderMaterial).set_shader_parameter("height_map", w.height_tex)
 	var gl := FastNoiseLite.new(); gl.seed = 5; gl.frequency = .016; gl.fractal_octaves = 2; leaf.resize(160000)
 	var cells := {}; var sp := 7.6; var cnt := int(3000.0 / sp); var total := 0
 	for j in cnt:

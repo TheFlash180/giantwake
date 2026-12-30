@@ -60,6 +60,13 @@ func run() -> void:
 	var z0 := mv.zoom; axis.call(JOY_AXIS_TRIGGER_RIGHT, 1.0); await secs(.5); axis.call(JOY_AXIS_TRIGGER_RIGHT, 0.0); await secs(.3); check(mv.zoom > z0 * 1.5, "the map comes nearer: %.2f to %.2f" % [z0, mv.zoom])
 	var c0 := mv.mid; axis.call(JOY_AXIS_LEFT_Y, -1.0); await secs(.6); axis.call(JOY_AXIS_LEFT_Y, 0.0); await secs(.3); check(mv.mid.y < c0.y - 60.0, "the stick moves it: %.0f m north" % (c0.y - mv.mid.y)); check(at() is Button, "and something is still chosen")
 	axis.call(JOY_AXIS_TRIGGER_LEFT, 1.0); await secs(1.6); axis.call(JOY_AXIS_TRIGGER_LEFT, 0.0); await secs(.3); check(mv.zoom < 1.05 and mv.mid.length() < 600.0, "and all of it at once: %.2f" % mv.zoom); m.menu.close(); await secs(.2)
+	# marks of one's own: on a bare place, on a run, away again, no more than five, and reached
+	Game.S.way = []; m.menu.open("map"); await secs(.4); mv = m.menu.body.get_child(0); await press(JOY_BUTTON_X); var one: int = Game.S.way.size(); await press(JOY_BUTTON_X); check(one == 1 and Game.S.way.is_empty(), "X marks the chosen place, and X again takes it away: %d, %s" % [one, Game.S.way])
+	axis.call(JOY_AXIS_LEFT_X, 1.0); await secs(.7); axis.call(JOY_AXIS_LEFT_X, 0.0); await secs(.3); await press(JOY_BUTTON_X); check(Game.S.way.size() == 1, "X marks what is in the middle: %s" % [Game.S.way])
+	for k in 6: m.way.toggle([100.0 + k * 40.0, 700.0])
+	check(Game.S.way.size() == 5, "five at most: %d" % Game.S.way.size()); mv._mark_at(Vector2(100, 700)); check(Game.S.way.size() == 4, "a mark is taken away where it stands"); m.menu.close(); await secs(.2)
+	Game.S.way = [[p.global_position.x + 60.0, p.global_position.z], "marrow"]; await secs(.2); check(m.way.goals().size() == 1 and m.way.beams[0].visible, "it stands in the valley")
+	p.put(m.ground(p.global_position.x + 55.0, p.global_position.z, .7), Vector3.RIGHT); await secs(.4); check(Game.S.way == ["marrow"], "and goes when Burr is there: %s" % [Game.S.way]); Game.S.way = []
 	m.menu.open("pause"); m.menu.remember.clear(); m.menu._build(); await secs(.2); await press(JOY_BUTTON_DPAD_DOWN); await press(JOY_BUTTON_A); await secs(.2); check(m.menu.page == "map", "A opens the map: " + m.menu.page)
 	await press(JOY_BUTTON_B); await secs(.1); check(m.menu.page == "pause", "B goes back to the pause page"); await press(JOY_BUTTON_START); await secs(.1); check(not m.menu.is_open(), "Start closes it")
 	check(m.ctl.pad, "the game knows a controller is in use")

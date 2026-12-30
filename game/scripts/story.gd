@@ -58,7 +58,7 @@ const INTRO := ["Five giants used to walk this valley, and the weather walked wi
 const ENDING := ["The plaster cracked in every house in the valley.", "Nobody minded.", "", "Odile Marsh, last keeper, 1st oiler, fastest wheel on the long road", "", "GIANTWAKE", "", "Made by TheFlash180, with Claude", "", "Trees, stones and textures: Poly Haven, given to everyone (CC0)", "Instruments in the music: FluidR3 by Frank Wen (MIT)", "Iron, stones and steps: recordings by ldezem, Adam_N and others\non Freesound (CC0), by way of FSD50K (CC BY 4.0)", "Letters: Marcellus and Barlow Condensed (SIL Open Font License)", "Engine: Godot (MIT)", "", "Thank you for waking them."]
 const RUNS := [
 	["Shore road", [[-40, 700], [60, 660], [210, 640], [360, 560], [440, 430], [480, 260]]],
-	["Dry river", [[60, -900], [110, -780], [40, -640], [70, -520], [30, -420], [-20, -330]]],
+	["Dry river", [[150, -895], [98, -820], [62, -740], [48, -650], [62, -560], [92, -460], [112, -370], [100, -290]]],
 	["The long lake", [[-330, 560], [-480, 440], [-550, 240], [-560, 90], [-500, -70], [-420, -190], [-280, -290], [-120, -330]]],
 	["Fir run", [[-700, -90], [-740, 60], [-760, 240], [-720, 390], [-690, 520], [-820, 610]]],
 	["Seed drill", [[-1150, -280], [-1240, -140], [-1280, 20], [-1270, 200], [-1240, 380], [-1130, 550], [-980, 640]]],

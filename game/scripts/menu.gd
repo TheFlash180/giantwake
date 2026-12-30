@@ -60,8 +60,8 @@ func _mouse() -> void:
 	Input.mouse_mode = (Input.MOUSE_MODE_HIDDEN if ctl.pad else Input.MOUSE_MODE_VISIBLE) if page != "" else Input.MOUSE_MODE_CAPTURED
 
 func open(p: String, forget := false) -> void:
-	if page != "": _keep(); if forget: stack.clear()
-	else: stack.clear()
+	if page != "": _keep()
+	if page == "" or forget: stack.clear()      # (as one line with an else it cleared the way back from every third page)
 	if page != "" and not forget: stack.append(page)
 	if page == "" and p != "title": Sound.play("ui_open"); Sound.muffle(true)
 	page = p; tab = remember.get(p + "_tab", 0); main.pause_world(main.phase != "title"); main.hud.root.visible = main.phase == "title"; root.visible = true; _build(); _mouse()
@@ -70,13 +70,15 @@ func _keep() -> void:
 	var f := get_viewport().gui_get_focus_owner(); if f and body.is_ancestor_of(f): remember[page + str(tab)] = f.get_meta("n", 0)
 
 func back() -> void:
-	if page == "title": return
+	if page == "title" or page == "": return
 	if main.bench: main.bench.stop = true
 	Sound.play("ui_back"); _keep()
 	if stack.is_empty(): close()
 	else: page = stack.pop_back(); tab = remember.get(page + "_tab", 0); _build(); _mouse()
 
+var fell := 0                  # how often that was needed
 func close() -> void:
+	if main.phase == "title" and page != "title": fell += 1; stack.clear(); page = "title"; tab = 0; _build(); _mouse(); Game.save_options(); return      # there is nothing behind the first screen: never close down to an empty picture
 	page = ""; stack.clear(); root.visible = false; main.hud.root.visible = true; Sound.muffle(false); main.pause_world(false); _mouse(); Game.save_options()
 	for a in ["jump", "kick", "recall", "use"]: Input.action_release(a)
 	ctl.deafen()
@@ -86,6 +88,8 @@ func _input(e: InputEvent) -> void:
 	if page == "map" and (e is InputEventJoypadMotion or e is InputEventKey and e.physical_keycode in [KEY_W, KEY_A, KEY_S, KEY_D]): get_viewport().set_input_as_handled(); return      # these move the paper, not the choice
 	if e.is_action_pressed("ui_cancel") or (e.is_action_pressed("pause") and page != "title") or (page == "map" and e.is_action_pressed("map")):
 		get_viewport().set_input_as_handled(); back()
+	elif page == "map" and (e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_X or e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F):
+		get_viewport().set_input_as_handled(); (body.get_child(0) as MapView).mark()
 	elif TABS.has(page) and (e.is_action_pressed("tab_l") or e.is_action_pressed("tab_r")):
 		get_viewport().set_input_as_handled(); _tab(posmod(tab + (1 if e.is_action_pressed("tab_r") else -1), TABS[page].size()))
 	elif page == "map" and (e.is_action_pressed("tab_l") or e.is_action_pressed("tab_r")):   # every place in turn
@@ -116,6 +120,7 @@ func _foot() -> void:
 	var l := [["ok_", {"options": "Change", "map": "Go there"}.get(page, "Select")]]
 	if page == "journal": l.clear()
 	if page != "title": l.append(["back_", "Back"])
+	if page == "map": l.append(["mark_", "Mark" if ctl.pad else "or right click: mark"])
 	if TABS.has(page) or page == "map": l.append(["tab_l", ""]); l.append(["tab_r", "Next place" if page == "map" else "Page"])
 	if page == "map": l.append(["move", "Move"]); l.append_array([["brake", ""], ["roll", "Nearer, farther"]] if ctl.pad else [["", "Mouse wheel: nearer, farther"]])
 	for k in l:

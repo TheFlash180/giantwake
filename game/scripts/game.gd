@@ -8,7 +8,7 @@ signal say(text: String, seconds: float)
 const ORDER := ["marrow", "thresher", "heron", "wether", "widow"]
 const SAVE := "user://journey.json"     # the first of three journeys; the others are journey2 and journey3
 const CFG := "user://options.cfg"
-const FRESH := {"v": 1, "awake": [], "clamps": [], "sparks": [], "stones": [], "mites": 0, "at": [], "times": {}, "ghosts": {}, "paint": 0, "paints": [0], "played": 0.0, "ended": false, "met": [], "falls": 0}
+const FRESH := {"v": 1, "awake": [], "clamps": [], "sparks": [], "stones": [], "mites": 0, "at": [], "times": {}, "ghosts": {}, "paint": 0, "paints": [0], "played": 0.0, "ended": false, "met": [], "falls": 0, "way": []}
 ## what a number of sparks gives: [sparks, name, words]
 const GIFTS := [[6, "quick", "Quick spring: the kick comes back sooner"], [14, "reach", "Long tether: it finds hooks further away"], [24, "hop", "Second hop: jump twice in the air"], [36, "roll", "Oiled hub: more speed on the magnet roads"], [50, "bounce", "Soft landing: a long fall turns into speed"], [72, "gold", "Golden rims"]]
 
@@ -98,6 +98,7 @@ func _read(i: int, mine := false) -> Dictionary:
 			s.paints = s.paints.filter(func(a): return a is float).map(func(a): return int(a))
 			for k in s.times.keys(): if not s.times[k] is float: s.times.erase(k)
 			for k in s.ghosts.keys(): if not (s.ghosts[k] is Array and s.ghosts[k].all(func(a): return a is float)): s.ghosts.erase(k)
+			s.way = s.way.filter(func(a): return a is String and a in ORDER or a is Array and a.size() == 2 and a.all(func(b): return b is float and absf(b) < 2000.0)).slice(0, 5)
 			if s.at.size() != 2 or not s.at[0] is String or not (s.at[1] is String or s.at[1] is float) or (s.at[0] == "stone" and not s.at[1] is float): s.at = []
 			return s
 		if p == p0 and mine: spoilt = true

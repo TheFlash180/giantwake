@@ -88,7 +88,7 @@ func _notification(w: int) -> void:
 
 # --- the title -----------------------------------------------------------------------
 func title() -> void:
-	phase = "title"; pl.frozen = true; hud.hidden = true; cam.held = _title_cam; Sound.tune("menu", 2.0); hud.black.modulate.a = 1.0; hud.fade(0.0, 2.5); menu.open("title")
+	phase = "title"; pl.frozen = true; hud.hidden = true; cam.held = _title_cam; Sound.tune("menu", 2.0); hud.black.modulate.a = 1.0; hud.fade(0.0, 2.5); menu.open("title"); weather.mist(not Game.started())
 
 func _title_cam(c: Camera3D, _dt: float) -> void:
 	var g: Giant = giants.get("marrow"); var o := g.pos if g else ground(0, 500); var a := 2.3 + clock * .012; var r := 150.0; var p := o + Vector3(sin(a) * r, 0, cos(a) * r); p.y = maxf(Game.world.height(p.x, p.z) + 5.0, o.y + 16.0)
@@ -97,7 +97,7 @@ func _title_cam(c: Camera3D, _dt: float) -> void:
 func begin(_x := false) -> void:
 	if phase != "title": return
 	phase = "intro"; menu.close(); Sound.tune("", 2.0); await hud.fade(1.0, 1.0).finished
-	if Game.started(): _resume()
+	if Game.started(): weather.mist(false); _resume()
 	else: await _intro()
 	phase = "play"; pl.frozen = false; cam.held = Callable(); cam.snap(); hud.hidden = false; hud.cinema(false); hud.fade(0.0, 1.2); retune(); Game.dirty = true; _was_on = pl.ride != null
 	if finale.ready_to_go() and not Game.S.ended: hud.note("The Round", "The five are waiting. Choose it on the map")
@@ -113,9 +113,18 @@ func _resume() -> void:
 			for q in levels[at[0]].perches: if q.key == at[1]: pl.set_perch(levels[at[0]].world_at(q.g, q.t), q.g.hull); pl.go_perch(); return
 	pl.put(ground(Game.world.start.x, Game.world.start.y, 1.0), WAY)
 
+## Marrow is not shown yet: two horns in the mist, then a foot
+var shape_t := 0.0
+func _shape(c: Camera3D, _d: float) -> void:
+	var g: Giant = giants.get("marrow"); var k := clock - shape_t; if g == null: return
+	if k < 5.0: var t := g.hull.now; var at := t * Vector3(46.0 - k * .5, 0, -112); at.y = Game.world.height(at.x, at.z) + 3.0; c.fov = 34; c.look_at_from_position(at, t * Vector3(0, 21, -62))
+	else: var l: Giant.Leg = g.legs[0]; var out := (l.at - g.pos).slide(Vector3.UP).normalized(); var at := l.at + out * (25.0 - (k - 5.0) * .5) + out.cross(Vector3.UP) * 13.0; at.y = Game.world.height(at.x, at.z) + 1.1; c.fov = 38; c.look_at_from_position(at, l.at + Vector3.UP * 3.2)
+
 func _intro() -> void:
 	skip_ok = true; hud.cinema(true); pl.put(ground(Game.world.start.x, Game.world.start.y, .55), WAY); pl.wheel = true; burr.fold = 1.0
+	weather.mist(true); cam.held = _shape; shape_t = clock; hud.fade(0.0, 1.6)
 	for l in Story.INTRO: hud.speak(l, "", 3.4); await wait(4.6)
+	await hud.fade(1.0, .5).finished; weather.mist(false)
 	var t0 := clock; cam.held = func(c: Camera3D, _d: float): var k := clock - t0; var a := .585 + k * .06; var o := pl.global_position; c.fov = 40; c.look_at_from_position(o + Vector3(sin(a) * 3.2, .35 + k * .05, -cos(a) * 3.2), o + Vector3.UP * .1)
 	hud.fade(0.0, 2.4); Sound.play("bark", pl.global_position, -8, .8); await wait(3.4); pl.wheel = false; Sound.play("unfold"); burr.mood = 1.0; await wait(1.4); Sound.play("bark", Vector3.INF, -6.0); hud.speak(Story.INTRO_BURR, "", 2.8); await wait(3.8); skip_ok = false; hud.hush()
 

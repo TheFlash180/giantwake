@@ -17,8 +17,9 @@ func run() -> void:
 			if Game.has("way") and Game.opt("way") != k: continue
 			var r := await go(g, g.data.extra.ways[k]); check(r[0], "%s way %s: %s, %.1f s" % ["walking" if walking else "asleep", k, "there" if r[0] else "stuck before " + r[2], r[1]])
 
-func go(g: Giant, way: Array) -> Array:
-	var a: Array = way[0]; p.put(g.hull.now * Vector3(a[0], a[1] + 1.0, a[2]), Vector3.ZERO, g.hull); p.ctl.fake = {}; await secs(.5); var t := 0.0
+func go(g: Giant, way: Array, from_here := false) -> Array:
+	var a: Array = way[0]; var t := 0.0; p.ctl.fake = {}
+	if not from_here: p.put(g.hull.now * Vector3(a[0], a[1] + 1.0, a[2]), Vector3.ZERO, g.hull); await secs(.5)
 	for i in range(1, way.size()):
 		var w: Array = way[i]; var to := Vector3(w[0], w[1], w[2]); var mode: String = w[3]; var near: float = w[4] if w.size() > 4 else (1.6 if mode == "r" else 1.0); var k := 0; var jumped := 0; var roped := false
 		var on: MovingPart = g.turned[w[5]] if w.size() > 5 and w[5] != "hull" else g.hull

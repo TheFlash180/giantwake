@@ -39,11 +39,16 @@ func _hoop(r: int, i: int, g: ShaderMaterial) -> Node3D:
 	var n := Props.make("hoop"); n.add_child(Props.make("hoop_glow", g)); var p: Vector3 = list[r].pts[i]; add_child(n); n.look_at_from_position(p, p + list[r].dirs[i]); return n
 
 func starts() -> Array: return list.map(func(r): return r.pts[0])
-func par(i: int) -> Array: var l: float = list[i].len; return [l / 25.5, l / 22.0, l / 17.0]
+## Medals: ROBOT is what tests/runs.gd needs for each run, rolling clean but without tricks (the same in every try). Gold is just behind it, silver a quarter slower,
+## bronze 1.7 times as long: a first ride with a tumble or two
+const ROBOT := [32.6, 34.2, 50.6, 33.2, 44.3, 55.5, 31.1, 62.1, 40.4, 54.3]
+func par(i: int) -> Array: var r: float = ROBOT[i]; return [r * 1.03, r * 1.25, r * 1.7]
 func medal(i: int, tm: float) -> int: return _rank(par(i), tm)
 func medal_name(i: int, tm: float) -> String: return ["finished", "bronze", "silver", "gold"][medal(i, tm)]
-## the climb up a giant that is awake: gold, silver, bronze, in seconds
-const CLIMBS := {"marrow": [45, 70, 120], "thresher": [50, 80, 130], "heron": [75, 115, 190], "wether": [60, 95, 160], "widow": [80, 125, 210]}
+## the climb up a giant that is awake: gold, silver, bronze, in seconds.
+## tests/times.gd climbs each from several places on its round. Its middle time: Marrow 4.9, Thresher 6.6, Heron 12, Wether 9.7, Widow 49 (she makes everyone wait for her crown, up to 80).
+## It never looks round for the next road, and a person does. So: gold leaves some 10 seconds for that, silver twice as long, and bronze is a first climb with stops
+const CLIMBS := {"marrow": [15, 28, 75], "thresher": [18, 32, 85], "heron": [24, 42, 100], "wether": [22, 38, 95], "widow": [75, 105, 170]}
 func climb_medal(id: String) -> int: var tm: float = Game.S.times.get("climb_" + id, 0.0); return _rank(CLIMBS[id], tm) if tm > 0.0 else 0
 func _rank(p: Array, tm: float) -> int: return 3 if tm <= p[0] else (2 if tm <= p[1] else (1 if tm <= p[2] else 0))
 func golds() -> int:

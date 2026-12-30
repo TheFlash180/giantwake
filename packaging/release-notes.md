@@ -1,4 +1,10 @@
-**Giantwake 1.3.0**
+**Giantwake 1.3.1**
+
+New in 1.3.1:
+
+- **Burr shows how it feels:** dizzy after a hard knock, shaking itself dry after the lake, proud of a broken clamp, shivering in the snow. Left alone, it looks up at the nearest giant and sits down to watch.
+- **Lamps stand properly:** many on the giants stuck into a wall, a road or an edge. Each now has a flat, clear place.
+- **Lamps are safe:** rust mites turn round before they reach one.
 
 New in 1.3.0:
 

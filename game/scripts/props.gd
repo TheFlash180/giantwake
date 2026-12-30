@@ -1,11 +1,11 @@
 class_name Props
-## Small models from props.glb and yard.glb, sharing one material per set of paints.
+## Small models from props.glb, yard.glb and life.glb, sharing one material per set of paints.
 
 static var meshes := {}
 static var solids := {}
 static var mats := {}
 
-static func _load() -> void: for f in ["models/props", "yard/yard"]: _pack("res://assets/" + f)
+static func _load() -> void: for f in ["models/props", "yard/yard", "life/life"]: _pack("res://assets/" + f)
 static func _pack(dir: String) -> void:
 	var sc: Node = load(dir + ".glb").instantiate()
 	for m in sc.find_children("*", "MeshInstance3D", true, false): meshes[String(m.name)] = m.mesh

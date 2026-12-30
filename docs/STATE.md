@@ -9,6 +9,7 @@ All tests: `tools/test.sh <name> [--giants=heron,...] [--bare]`; `tools/check.sh
 - The whole game in one go, from an empty save through the ending: `T=1500 tools/test.sh journey` (or in parts, `--from=heron --to=wether`). Leaving at awkward moments: `leave`. The first yard and the posts: `yard`.
 - Ten runs, sparks and waystones can all be reached: `runs`, `runs --stones`, `runs --sparks`.
 - Every screen with a controller alone: `pad`. Old faults stay mended: `bugs`. Saving and loading: `again`. Random buttons: `monkey`. Script cost: `cost`.
+- Small life that comes with each giant, and the keepers' village (`life.gd`, `tools/make_life.py`): `life`, and `life --awake=marrow,wether` for a loaded save.
 - Pictures of any moment: `tools/film.sh` (`ARGS=--quality=2` for the High preset).
 
 ## Release

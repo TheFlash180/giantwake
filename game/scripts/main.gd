@@ -180,8 +180,8 @@ func _teach() -> void:
 		if pl.ride and pl.ride == pl.ride.giant.hull and pl.ride.giant in lv.bodies: if lv.left(): hint("clamps", 6.0)
 		elif lv.left() == 0: hint("heart", 6.0)
 		if not hinted.has("mite") and pl.ride: for mi: Mite in lv.mites: if mi.alive and mi.at().distance_to(o) < 15.0: hint("mite", 7.0)
-		for c in levels[id].clamps: if c.hits < 3 and o.distance_to(levels[id].world_at(c.g, c.t, c.on).origin) < 9.0: hint("kick", 8.0)
-	if pl.aim and S.awake.size() == 1: hint("hook", 7.0)
+		for c in levels[id].clamps: if c.hits < 3 and o.distance_to(levels[id].world_at(c.g, c.t, c.on).origin) < 9.0: hint(c.lesson(), 8.0)
+	if pl.aim and not pl.aim.has_meta("pull") and S.awake.size() == 1: hint("hook", 7.0)
 	if Game.is_awake("marrow") and Game.world.depth(o) > -.5 and pl.ride == null: hint("water", 6.0)
 	if S.stones.size() == 1: hint("map", 6.0)
 

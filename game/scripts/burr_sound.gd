@@ -26,14 +26,14 @@ func _exit_tree() -> void: RenderingServer.frame_pre_draw.disconnect(_rope)
 func _rope() -> void:
 	var im: ImmediateMesh = rope.mesh; im.clear_surfaces()
 	if p.rope == null or not is_instance_valid(p.rope): return
-	var a: Vector3 = m.burr.core.global_position; var b := p.rope.get_global_transform_interpolated().origin - Vector3.UP * .7; var c := get_viewport().get_camera_3d().global_position; im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, rope_mat); var n := 14
+	var a: Vector3 = m.burr.core.global_position; var b := p.rope.get_global_transform_interpolated().origin - Vector3.UP * (0.0 if p.haul else .7); var c := get_viewport().get_camera_3d().global_position; im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, rope_mat); var n := 14
 	for i in n + 1:
 		var k := float(i) / n; var q := a.lerp(b, k); var s := (b - a).cross(q - c).normalized() * .028; q += s.normalized() * sin(k * 22.0 + m.clock * 40.0) * .05 * (1.0 - k) * clampf(1.0 - p.air_t * 2.0, 0, 1); im.surface_add_vertex(q - s); im.surface_add_vertex(q + s)
 	im.surface_end()
 func _process(dt: float) -> void:
 	var v := p.vel.length(); var roll := p.wheel and p.grounded and v > .8; var k := clampf(v / 26.0, 0, 1.3); var metal := p.ride != null
-	Sound.loop("roll_mag", (.12 + k * .5) if p.mag else 0.0, .55 + k * .75); Sound.loop("roll_metal", (.1 + k * .45) if roll and metal and not p.mag else 0.0, .6 + k * .7); Sound.loop("roll_dirt", (.1 + k * .5) if roll and not metal and not p.skimming else 0.0, .6 + k * .6)
-	Sound.loop("river", k * .8 if p.skimming else 0.0, 1.4); Sound.loop("glide", .5 if p.gliding else 0.0); Sound.loop("tether_reel", .5 if p.rope else 0.0, 1.0);
+	Sound.loop("roll_mag", (.12 + k * .5) if p.mag else 0.0, .55 + k * .75); Sound.loop("roll_metal", .6 if p.grip else ((.1 + k * .45) if roll and metal and not p.mag else 0.0), .7 + p.grip.w * .25 if p.grip else .6 + k * .7); Sound.loop("roll_dirt", (.1 + k * .5) if roll and not metal and not p.skimming else 0.0, .6 + k * .6)
+	Sound.loop("river", k * .8 if p.skimming else 0.0, 1.4); Sound.loop("glide", .5 if p.gliding else 0.0); Sound.loop("tether_reel", (.5 if not p.haul else p.strain * .7) if p.rope else 0.0, 1.0 if not p.haul else .45 + p.strain * .5)
 	if p.skimming and fmod(m.clock, .12) < dt: Fx.burst("splash", p.global_position - Vector3.UP * .5, Vector3.UP - p.vel.normalized(), .6)
 	if p.mag != mag_was: mag_was = p.mag; Sound.play("mag_on" if p.mag else "mag_off", Vector3.INF, -4)
 	var r := p.charge >= .98; if r and not was_ready: Sound.play("ready", Vector3.INF, -9)

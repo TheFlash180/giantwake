@@ -73,8 +73,8 @@ func prompt(act: String, text: String) -> void:
 	if act != pr_a or text != pr_t: pr_a = act; pr_t = text; _fill(pr, "{%s} %s" % [act, text], 32)
 
 ## a lesson stays until it has been tried (or 25 seconds); others wait their turn, but what is right in front of Burr goes first
-const DO := {"move": "fwd", "jump": "jump", "roll": "roll", "climb": "roll", "kick": "kick", "hook": "tether", "map": "map"}
-const NOW := ["climb", "mag", "clamps", "mite", "kick", "hook", "heart"]
+const DO := {"move": "fwd", "jump": "jump", "roll": "roll", "climb": "roll", "kick": "kick", "pull": "tether", "drive": "roll", "toll": "kick", "force": "kick", "hook": "tether", "map": "map"}
+const NOW := ["climb", "mag", "clamps", "mite", "kick", "pull", "drive", "toll", "force", "hook", "heart"]
 var hint_age := 0.0
 func say_hint(id: String, secs := 7.0) -> void:
 	if not Game.set_.hints or id == hint_id or not Story.HINTS.has(id): return
@@ -93,7 +93,7 @@ func note(title: String, sub := "") -> void:
 	for c in note_box.get_children(): note_box.remove_child(c); c.queue_free()
 	note_box.add_child(Ui.label(title, 40, Ui.PALE, 1)); note_box.add_child(Ui.line(64))
 	if sub != "": note_box.add_child(Ui.label(sub, 26, Color(Ui.PALE, .88)))
-	if hint_id == "kick": hint_age = 99.0
+	if hint_id in ["kick", "pull", "drive", "toll", "force"]: hint_age = 99.0
 	if note_tw: note_tw.kill()
 	note_tw = create_tween(); note_tw.tween_property(note_box, "modulate:a", 1.0, .35); note_tw.tween_interval(3.6); note_tw.tween_property(note_box, "modulate:a", 0.0, 1.2)
 

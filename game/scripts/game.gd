@@ -95,7 +95,7 @@ func load_options() -> void:
 		var v: Variant = c.get_value("options", k, set_[k])
 		if typeof(v) == typeof(set_[k]) or (v is float and set_[k] is int) or (v is int and set_[k] is float): set_[k] = type_convert(v, typeof(set_[k]))
 		if LIMITS.has(k): set_[k] = type_convert(clampf(set_[k], LIMITS[k][0], LIMITS[k][1]), typeof(set_[k]))
-const LIMITS := {"quality": [-1, 3], "scale": [-1, 1], "vsync": [0, 1], "fps": [0, 1000], "window": [0, 2], "fov": [55, 95], "sens": [.2, 3], "pad_sens": [.3, 2.5], "shake": [0, 1], "rumble": [0, 1], "assist": [0, 1.5], "master": [0, 1], "music": [0, 1], "effects": [0, 1], "voices": [0, 1], "text": [.85, 1.4]}
+const LIMITS := {"quality": [-1, 3], "scale": [-1, 1], "vsync": [0, 1], "fps": [0, 1000], "window": [0, 2], "fov": [55, 110], "flashes": [0, 1], "rush": [0, 1], "bright": [.7, 1.4], "sens": [.2, 3], "pad_sens": [.3, 2.5], "shake": [0, 1], "rumble": [0, 1], "assist": [0, 1.5], "master": [0, 1], "music": [0, 1], "effects": [0, 1], "voices": [0, 1], "text": [.85, 1.4]}
 
 func save_options() -> void:
 	if testing: return

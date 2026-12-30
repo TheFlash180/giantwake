@@ -39,7 +39,7 @@ func _ready() -> void:
 		var ks := g.marks.keys(); ks.sort()
 		for k: String in ks:
 			var key := "%s/%d/%s" % [id, bi, k]; var t := _local(g, k)
-			if k.begins_with("clamp_"): _clamp(g, key, t, g.mark_on(k))
+			if k.begins_with("clamp_"): clamps.append(Clamp.new(self, g, k, key, t, g.mark_on(k)))
 			elif k.begins_with("perch_"): _perch(g, key, t)
 			elif k.begins_with("spark_"): _spark(g, key, t, g.mark_on(k))
 			elif k.begins_with("anchor_"): _hook(t, g.mark_on(k))
@@ -64,17 +64,6 @@ func left() -> int:
 	return n
 
 # --- building ---------------------------------------------------------------------
-func _clamp(g: Giant, key: String, t: Transform3D, on: MovingPart) -> void:
-	var gl := []; var node := Props.make("clamp"); node.transform = t; on.add_child(node)
-	var solid := Props.solid("clamp"); solid.transform = t; on.add_child(solid)
-	var c := {g = g, on = on, key = key, t = t, node = node, solid = solid, bolts = [], hits = 0}
-	for i in 3:
-		for s in [-1.0, 1.0]:
-			var m := Props.glow(Color(1.0, .30, .08), .55); var b := Props.make("bolt", m); b.position = Vector3((i - 1) * .52, 1.78 if i != 1 else 1.86, s * .70); if s < 0: b.rotation.y = PI
-			node.add_child(b); c.bolts.append([b, m, i])
-	clamps.append(c)
-	if key in Game.S.clamps or Game.is_awake(id): c.hits = 3; node.queue_free(); solid.queue_free()
-
 func _perch(g: Giant, key: String, t: Transform3D) -> void:
 	var m := Props.glow(glow_c, .05); var n := Props.make("perch"); n.transform = t; g.hull.add_child(n); n.add_child(Props.make("perch_lamp", m))
 	var pl := OmniLight3D.new(); pl.light_color = Color(1.0, .74, .46); pl.omni_range = 9.0; pl.omni_attenuation = 1.3; pl.light_energy = 1.6; pl.position = Vector3(0, 2.7, 0); pl.distance_fade_enabled = true; pl.distance_fade_begin = 60; pl.distance_fade_length = 25; n.add_child(pl)
@@ -126,6 +115,7 @@ func _physics_process(dt: float) -> void:
 	var o := p.global_position
 	if not waking and p.kick_t > 0.0 and not hit_done: _try_kick(p)
 	if p.kick_t <= 0.0: hit_done = false
+	for c: Clamp in clamps: c.step(dt, p)
 	for q in perches:
 		if o.distance_squared_to(world_at(q.g, q.t).origin + q.g.hull.now.basis * q.t.basis.y * .6) < 5.0: _touch(q, p)
 	for i in range(sparks.size() - 1, -1, -1):
@@ -160,25 +150,13 @@ func _touch(q: Dictionary, p: Player) -> void:
 	Sound.play("perch"); Game.S.at = [id, q.key]; Game.dirty = true; p.ctl.rumble(.15, 0, .1); main.touched_perch()
 
 func _try_kick(p: Player) -> void:
-	for c in clamps:
-		if c.hits >= 3: continue
-		var t: Transform3D = world_at(c.g, c.t, c.on); var o := t.origin + t.basis.y * 1.1; var d := p.global_position - o
-		if d.length() > 3.1: continue
-		hit_done = true; var hard := p.vel.length() > 22.0; var n := (3 if p.strong and hard else 2) if hard or p.strong else 1
-		var away := (d - t.basis.y * d.dot(t.basis.y)).normalized()
-		p.vel = away * 7.5 + (p.up if p.mag else Vector3.UP) * (0.0 if p.mag else 5.0); p.kick_t = 0.0; p.charge = maxf(p.charge, .45)
-		Sound.play("clang", o, 2, 1.0, 14); Fx.burst("sparks", p.global_position - away * .6, away + Vector3.UP * .5, 1.2); main.cam.shake = maxf(main.cam.shake, .32); main.hold(.055); p.ctl.rumble(.7, 1.0, .2)
-		for i in n:
-			if c.hits < 3:
-				for b in c.bolts: if b[2] == c.hits and is_instance_valid(b[0]): b[1].set_shader_parameter("power", 0.0); b[0].queue_free()
-				c.hits += 1
-		if c.hits >= 3: _snap(c, o)
-		return
+	for c: Clamp in clamps: if c.kicked(p): hit_done = true; return
 	for m: Mite in mites:
 		if m.alive and p.global_position.distance_to(m.at()) < 2.4: hit_done = true; m.die(p); return
 
-func _snap(c: Dictionary, o: Vector3) -> void:
-	Game.add("clamps", c.key); c.solid.queue_free(); var n: Node3D = c.node; var t := n.global_transform; n.reparent(main); n.global_transform = t; n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+func _snap(c: Clamp, o: Vector3) -> void:
+	if c.node == null: return
+	Game.add("clamps", c.key); c.done(); c.solid.queue_free(); var n: Node3D = c.node; c.node = null; var t := n.global_transform; n.reparent(main); n.global_transform = t; n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var v: Vector3 = c.on.now.basis * c.t.basis.y * 9.0 + Vector3(randf_range(-4, 4), 5, randf_range(-4, 4)); var ax := Vector3(randf(), randf(), randf()).normalized()
 	var tw := main.create_tween(); tw.tween_method(func(s: float): n.global_transform = Transform3D(Basis(ax, s * 4.0) * t.basis, t.origin + v * s + Vector3.DOWN * 11.0 * s * s), 0.0, 4.0, 4.0); tw.tween_callback(n.queue_free)
 	Sound.play("clamp_break", o, 4, 1.0, 26); Fx.burst("boom", o); Fx.burst("dust", o, Vector3.UP, 2.0); main.cam.shake = .6; main.hold(.09); (Game.player as Player).charge = 1.0

@@ -58,6 +58,14 @@ func height(x: float, z: float) -> float:
 func normal(x: float, z: float) -> Vector3:
 	return Vector3(height(x - 2, z) - height(x + 2, z), 4.0, height(x, z - 2) - height(x, z + 2)).normalized()
 
+## where the giants' feet come down: metres to each side of the middle of the road (tests/apart.gd reads them off the giants)
+const FEET := {"marrow": [34.5], "thresher": [30.0], "heron": [19.8], "wether": [43.0], "widow": [0.0, 39.8]}
+func trodden(x: float, z: float, room: float) -> bool:
+	for id in FEET:
+		var r: Array = routes[id]; var near := 1e9
+		for i in r.size(): var a := Vector2(r[i][0], r[i][2]); var c: Array = r[(i + 1) % r.size()]; near = minf(near, Geometry2D.get_closest_point_to_segment(Vector2(x, z), a, Vector2(c[0], c[2])).distance_to(Vector2(x, z)))
+		for f in FEET[id]: if absf(near - f) < room: return true
+	return false
 func control(x: float, z: float) -> Color:
 	var h := (n - 1) * step * .5
 	return control_img.get_pixel(clampi(int((x + h) / step), 0, n - 1), clampi(int((z + h) / step), 0, n - 1))

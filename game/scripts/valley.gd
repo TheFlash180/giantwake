@@ -13,18 +13,23 @@ var clock := 0.0
 
 func _init(m: Node) -> void: main = m
 
-func _flat(x: float, z: float, r: float, high := false) -> Vector3:
-	var w := Game.world; var best := -1e9; var at := Vector3(x, 0, z)
+static func _flat(w: World, x: float, z: float, r: float, high := false) -> Vector3:
+	var best := -1e9; var at := Vector3(x, 0, z)
 	for i in 60:
 		var a := i * 2.4; var d := r * sqrt(i / 60.0); var px := x + cos(a) * d; var pz := z + sin(a) * d; var h := w.height(px, pz); var n := w.normal(px, pz).y
 		var s := n * 40.0 - d * .15 - w.control(px, pz).b * 25.0 + (h * .8 if high else 0.0) - (60.0 if h < w.water_y + 2.0 else 0.0) - (30.0 if n < .9 else 0.0)
+		if s > best and w.trodden(px, pz, 13.0): s -= 90.0
 		if s > best: best = s; at = Vector3(px, h, pz)
 	return at
+## where the i-th stone really stands
+static func stone_spot(w: World, i: int) -> Vector3:
+	if not w.has_meta("stone%d" % i): var q: Array = Story.STONES[i]; w.set_meta("stone%d" % i, _flat(w, q[0], q[1], 34.0 if i != 14 else 110.0, i == 14))
+	return w.get_meta("stone%d" % i)
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var w := Game.world
 	for i in Story.STONES.size():
-		var q: Array = Story.STONES[i]; var p := _flat(q[0], q[1], 34.0 if i != 14 else 110.0, i == 14); var a := i * 1.7 if i else -.6; var f := Vector3(sin(a), 0, cos(a)); var bd := 1e9; var a0 := a
+		var q: Array = Story.STONES[i]; var p := stone_spot(w, i); var a := i * 1.7 if i else -.6; var f := Vector3(sin(a), 0, cos(a)); var bd := 1e9; var a0 := a
 		for k in 12:      # the words face the most level side, as near as can be to the wanted one
 			var b1 := a0 + k * TAU / 12.0; var g1 := Vector3(sin(b1), 0, cos(b1)); var dd := 0.0
 			for r in [2.5, 6.0, 12.0, 20.0]: var e: Vector3 = p + g1 * r; dd += absf(w.height(e.x, e.z) - p.y) / r

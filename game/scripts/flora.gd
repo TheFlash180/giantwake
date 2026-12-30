@@ -182,7 +182,7 @@ func _sweep(pts: Array, r: float, ring: bool) -> void:
 var built: PackedVector3Array = []
 func _built() -> void:
 	built.append(Vector3(Life.VILLAGE.x, Life.VILLAGE.y, 29.0))
-	for q in Story.STONES: built.append(Vector3(q[0], q[1], 5.0))
+	for i in Story.STONES.size(): var q := Valley.stone_spot(w, i); built.append(Vector3(q.x, q.z, 6.0))
 	for q in Yard.BOARDS: built.append(Vector3(q[0], q[1], 8.0)); built.append(Vector3(q[2], q[3], 5.0))
 	for q in Yard.LINES: for i in q[1].size() - 1:
 		for k in 12: var a := Vector2(q[1][i][0], q[1][i][1]).lerp(Vector2(q[1][i + 1][0], q[1][i + 1][1]), k / 11.0); built.append(Vector3(a.x, a.y, 9.0))

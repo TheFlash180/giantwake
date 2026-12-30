@@ -6,7 +6,7 @@ extends Node3D
 const LINES := [   # where the hooks hang: a smooth line through these places, one hook every so many metres
 	[29.0, [[-34, 592], [-62, 505], [-34, 400], [-62, 300], [-92, 215], [-108, 160]]],                  # over the lake to the island
 	[29.0, [[-12, -430], [42, -520], [28, -640], [52, -740], [88, -830], [104, -905]]],                   # up the dry river
-	[30.0, [[-196, 660], [-262, 720], [-338, 760], [-396, 850], [-440, 960], [-480, 1060]]],               # down the river that runs out
+	[30.0, [[-210, 675], [-262, 720], [-338, 760], [-396, 850], [-440, 960], [-480, 1060]]],               # down the river that runs out
 ]
 const HOOK := 13.0
 const BOARDS := [  # x, z, lands at x, z, seconds in the air, how fast it falls back, pins

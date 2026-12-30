@@ -113,7 +113,7 @@ func _intro() -> void:
 	skip_ok = true; hud.cinema(true); pl.put(ground(Game.world.start.x, Game.world.start.y, .55), Vector3(-.2, 0, -1)); pl.wheel = true; burr.fold = 1.0
 	for l in Story.INTRO: hud.speak(l, "", 3.4); await wait(4.6)
 	var t0 := clock; cam.held = func(c: Camera3D, _d: float): var k := clock - t0; var a := -.4 + k * .06; var o := pl.global_position; c.fov = 40; c.look_at_from_position(o + Vector3(sin(a) * 3.2, .35 + k * .05, -cos(a) * 3.2), o + Vector3.UP * .1)
-	hud.fade(0.0, 2.4); Sound.play("bark", pl.global_position, -8, .8); await wait(3.4); pl.wheel = false; Sound.play("unfold"); burr.mood = 1.0; await wait(1.4); Sound.play("bark"); hud.speak(Story.INTRO_BURR, "", 2.8); await wait(3.8); skip_ok = false; hud.hush()
+	hud.fade(0.0, 2.4); Sound.play("bark", pl.global_position, -8, .8); await wait(3.4); pl.wheel = false; Sound.play("unfold"); burr.mood = 1.0; await wait(1.4); Sound.play("bark", Vector3.INF, -6.0); hud.speak(Story.INTRO_BURR, "", 2.8); await wait(3.8); skip_ok = false; hud.hush()
 
 signal never
 ## waits, unless the player holds the button to skip

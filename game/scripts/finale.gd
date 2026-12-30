@@ -255,7 +255,7 @@ func _gather(dt: float, p: Player, o: Vector3) -> void:
 		if q.got or q.d > pd + 4.0: continue
 		var f := frame(q.d, lead); var v := o - (f.origin + f.basis.x * float(q.x) + f.basis.y * float(q.y))
 		if v.length() > 1.75: continue
-		q.got = true; got += 1; chain = mini(chain + 1, 9); chain_t = 1.6; Sound.play("spark", Vector3.INF, -9.0, .8 + chain * .09); Fx.burst("shine", o, p.up, .5); p.ctl.rumble(.12, 0, .05)
+		q.got = true; got += 1; chain = mini(chain + 1, 9); chain_t = 1.6; Sound.step("spark", chain - 1, -9.0); Fx.burst("shine", o, p.up, .5); p.ctl.rumble(.12, 0, .05)
 
 func goals() -> Array: return [{at = gates[gate].node.global_position + Vector3.UP * 3.0, col = Color(.5, 1.0, .8)}] if gate < gates.size() and not ending else []
 

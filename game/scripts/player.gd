@@ -507,7 +507,7 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 func _mag_float(dt: float) -> void:
 	lost_mag -= dt; coyote = maxf(0.0, coyote - dt); air_t += dt
 	if buffer > 0.0: lost_mag = 0.0; up = Vector3.UP; _jumps(dt); return
-	vel -= up * 48.0 * dt
+	vel -= up * 48.0 * clampf(pow(vel.length() / 25.0, 2.0), .3, 1.0) * dt      # the same curve through the air at any speed: slower wheels were pulled into the far edge
 	var c := move_and_collide(vel * dt)
 	if c and c.get_collider().collision_layer & L_MAG and vel.length() > 1.0:      # the next piece of road begins a little higher: over its lip
 		var f := vel.slide(up).normalized(); var h := _ray(global_position + up * .5 + f * (R + .25), global_position - up * (R + .3) + f * (R + .25), L_MAG)

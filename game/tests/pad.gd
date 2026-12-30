@@ -21,7 +21,7 @@ func run() -> void:
 	for pg in ["options", "credits"]:
 		m.menu.open(pg); await secs(.3)
 		if pg == "options":
-			for i in 4: await walk("options %d" % i); await press(JOY_BUTTON_RIGHT_SHOULDER); await secs(.1)
+			for i in m.menu.TABS.options.size(): await walk("options %d" % i); await press(JOY_BUTTON_RIGHT_SHOULDER); await secs(.1)
 		else: check(at() != null, "credits")
 		await press(JOY_BUTTON_B); await secs(.1); check(m.menu.page == "title", pg + " left with B")
 	m.menu.close(); m.phase = "play"; Game.S.stones = ["stone0", "stone3"]; for i in [0, 3]: m.valley.stones[i].read = true

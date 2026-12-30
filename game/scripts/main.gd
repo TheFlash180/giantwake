@@ -96,6 +96,8 @@ func begin(_x := false) -> void:
 	phase = "play"; pl.frozen = false; cam.held = Callable(); cam.snap(); hud.hidden = false; hud.cinema(false); hud.fade(0.0, 1.2); retune(); Game.dirty = true; _was_on = pl.ride != null
 	if finale.ready_to_go() and not Game.S.ended: hud.note("The Round", "The five are waiting. Choose it on the map")
 	if not Game.started(): hint("move", 1.0)
+	elif Game.S.played > 60.0: hinted.move = true; hinted.jump = true; hinted.roll = true
+	if Game.S.met.size(): hud.note(goal_text())
 
 func _resume() -> void:
 	var at: Array = Game.S.at
@@ -109,7 +111,7 @@ func _intro() -> void:
 	skip_ok = true; hud.cinema(true); pl.put(ground(Game.world.start.x, Game.world.start.y, .55), Vector3(-.2, 0, -1)); pl.wheel = true; burr.fold = 1.0
 	for l in Story.INTRO: hud.speak(l, "", 3.4); await wait(4.6)
 	var t0 := clock; cam.held = func(c: Camera3D, _d: float): var k := clock - t0; var a := -.4 + k * .06; var o := pl.global_position; c.fov = 40; c.look_at_from_position(o + Vector3(sin(a) * 3.2, .35 + k * .05, -cos(a) * 3.2), o + Vector3.UP * .1)
-	hud.fade(0.0, 2.4); Sound.play("bark", pl.global_position, -8, .8); await wait(3.4); pl.wheel = false; Sound.play("unfold"); burr.mood = 1.0; await wait(1.4); Sound.play("bark"); await wait(2.4); skip_ok = false; hud.hush()
+	hud.fade(0.0, 2.4); Sound.play("bark", pl.global_position, -8, .8); await wait(3.4); pl.wheel = false; Sound.play("unfold"); burr.mood = 1.0; await wait(1.4); Sound.play("bark"); hud.speak(Story.INTRO_BURR, "", 2.8); await wait(3.8); skip_ok = false; hud.hush()
 
 signal never
 ## waits, unless the player holds the button to skip
@@ -150,23 +152,35 @@ func _process(dt: float) -> void:
 	_teach()
 	for id in levels:
 		var g: Giant = giants[id]; var d := Vector2(g.pos.x - pl.global_position.x, g.pos.z - pl.global_position.z).length()
-		if d < 210.0 and not id in Game.S.met and not levels[id].waking and runs.on < 0: Game.add("met", id); hud.title(id, Story.TITLES[id], 3.5)
+		if d < 210.0 and not id in Game.S.met and not levels[id].waking and runs.on < 0: _meet(id, g)
 		if Game.is_awake(id) and pl.ride and pl.ride.giant in levels[id].bodies and runs.climb == "" and runs.on < 0 and not _was_on: runs.start_climb(id)
 	_was_on = pl.ride != null or (_was_on and not pl.grounded)
 var _was_on := false
+
+## the first sight of a giant: its name, and a slow look up at it
+func _meet(id: String, g: Giant) -> void:
+	Game.add("met", id); hud.title(id, Story.TITLES[id], 3.5)
+	if cam.auto > 0.0 and pl.ride == null: cam.glance = g.pos + Vector3.UP * lerpf(g.rest, g.stand, g.rise); cam.glance_t = 4.4
+	if Game.S.awake.is_empty(): get_tree().create_timer(6.0, false).timeout.connect(func(): if playing(): hud.note(goal_text()))
 
 func _teach() -> void:
 	var o := pl.global_position; var S: Dictionary = Game.S
 	if S.played > 9.0: hint("jump", 6.0)
 	if S.played > 22.0: hint("roll", 9.0)
-	if pl.wheel and pl.mag: hint("mag", 7.0)
+	if pl.wheel and pl.mag: hint("mag", 6.0)
 	if pl.ride and not pl.grounded: fall_top = maxf(fall_top, o.y)
 	elif pl.ride: fall_top = o.y
 	elif pl.grounded:
 		if fall_top - o.y > 13.0 and pl.perch_on: hud.prompt("recall", "Back to the last lamp"); held_t += get_process_delta_time(); if held_t > 9.0: fall_top = -1e9; held_t = 0.0
 		elif fall_top - o.y <= 13.0: fall_top = -1e9
 	for id in levels:
-		if not hinted.has("kick") and not Game.is_awake(id): for c in levels[id].clamps: if c.hits < 3 and o.distance_to(levels[id].world_at(c.g, c.t, c.on).origin) < 9.0: hint("kick", 8.0)
+		if Game.is_awake(id): continue
+		var lv: Level = levels[id]
+		if pl.ride == null and pl.grounded and S.awake.is_empty() and not hinted.has("climb"): for b in lv.bodies: for q in b.legs: if (q.parts[4][0] as MovingPart).now.origin.distance_to(o) < 26.0: hint("climb", 8.0)
+		if pl.ride and pl.ride == pl.ride.giant.hull and pl.ride.giant in lv.bodies: if lv.left(): hint("clamps", 6.0)
+		elif lv.left() == 0: hint("heart", 6.0)
+		if not hinted.has("mite") and pl.ride: for mi: Mite in lv.mites: if mi.alive and mi.at().distance_to(o) < 15.0: hint("mite", 7.0)
+		for c in levels[id].clamps: if c.hits < 3 and o.distance_to(levels[id].world_at(c.g, c.t, c.on).origin) < 9.0: hint("kick", 8.0)
 	if pl.aim and S.awake.size() == 1: hint("hook", 7.0)
 	if Game.is_awake("marrow") and Game.world.depth(o) > -.5 and pl.ride == null: hint("water", 6.0)
 	if S.stones.size() == 1: hint("map", 6.0)
@@ -190,7 +204,7 @@ func hold(s: float) -> void:
 
 # --- things that change ------------------------------------------------------------------
 func apply_play() -> void:
-	var o: Dictionary = Game.set_; cam.fov = o.fov; cam.sens = o.sens; cam.pad_sens = o.pad_sens; cam.invert = o.invert; cam.auto = o.assist; cam.shake_scale = o.shake
+	var o: Dictionary = Game.set_; cam.fov = o.fov; cam.sens = o.sens; cam.pad_sens = o.pad_sens; cam.invert = o.invert; cam.invert_x = o.invert_x; cam.rush = o.rush; Game.world.env.adjustment_brightness = o.bright; cam.auto = o.assist; cam.shake_scale = o.shake
 
 func apply_gifts() -> void:
 	pl.can_tether = Game.is_awake("marrow"); pl.strong = Game.is_awake("thresher"); pl.can_glide = Game.is_awake("heron"); pl.charge_max = 2.0 if Game.is_awake("wether") else 1.0
@@ -216,6 +230,7 @@ func after_wake(id: String) -> void:
 	else: hud.title(g[0], "", 5.5, g[1])
 	retune(); Game.save_game(); cam.snap()
 	if finale.ready_to_go(): finale.call_all()
+	else: get_tree().create_timer(9.0, false).timeout.connect(func(): if playing(): hud.note(goal_text()))
 
 func spark_total() -> int:
 	var n := valley.spots.size(); for l: Level in levels.values(): for g in l.bodies: for k: String in g.marks: if k.begins_with("spark_"): n += 1
@@ -234,6 +249,20 @@ func try_spark(d: Dictionary, o: Vector3) -> bool:
 	if at.distance_squared_to(o) > 2.9: return false
 	valley.turning.erase(d.node); d.node.queue_free(); Sound.play("spark"); Fx.burst("shine", at); burr.mood = 1.0; ctl.rumble(.2, .1, .1); Game.add("sparks", d.key); return true
 
+## what to do next, in a line
+func goal_text() -> String:
+	var S: Dictionary = Game.S
+	for id in levels:
+		if Game.is_awake(id) or not id in S.met: continue
+		var g: Giant = giants[id]; var on_it: bool = pl.ride != null and pl.ride.giant in levels[id].bodies
+		if on_it or S.awake.is_empty() or Vector2(g.pos.x - pl.global_position.x, g.pos.z - pl.global_position.z).length() < 210.0:
+			var n: int = levels[id].left(); return "Climb %s and break its clamps: %d left" % [id.capitalize(), n] if n else "Wake the heart of %s" % id.capitalize()
+	if S.awake.is_empty(): return "Find Marrow, the first giant"
+	if S.awake.size() == 5: return "Ride the Round: choose it on the map" if not S.ended else "The valley is awake. Ride where you like."
+	if S.awake.size() == 4 and not "widow" in S.awake: return "Climb into the snow and wake Widow"
+
+	return "Wake the giants, in any order: %d still sleep" % (5 - S.awake.size())
+
 # --- where to go ---------------------------------------------------------------------------
 func goals() -> Array:
 	var out := []; var o := pl.global_position
@@ -244,8 +273,7 @@ func goals() -> Array:
 	var on_one := ""
 	for id in levels:
 		if Game.is_awake(id): continue
-		if id != "marrow" and not Game.is_awake("marrow"): continue
-		if id == "widow" and Game.S.awake.size() < 4: continue
+		if not (pl.ride and pl.ride.giant in levels[id].bodies) and ((id != "marrow" and not Game.is_awake("marrow")) or (id == "widow" and Game.S.awake.size() < 4)): continue
 		var l: Level = levels[id]; var g: Giant = giants[id]; var d := Vector2(g.pos.x - o.x, g.pos.z - o.z).length()
 		if pl.ride and pl.ride.giant in l.bodies or (d < 120.0 and o.y > g.pos.y + 12.0):
 			on_one = id

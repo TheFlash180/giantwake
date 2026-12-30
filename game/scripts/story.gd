@@ -9,10 +9,16 @@ const GIFT := {
 	"wether": ["The second spring", "Two kicks, one after the other: {kick} {kick}"],
 	"widow": ["The last road", "All five are awake. They are coming to the lake. Go and meet them."],
 }
+## what an option does, said at the foot of the page
+const TIPS := {
+	"quality": "Automatic measures this computer and keeps the game smooth.", "scale": "How finely the world is drawn. Lower is faster and softer. Words stay sharp.", "window": "Borderless makes it easy to change to another window. Exclusive can be a little faster.", "vsync": "Stops the picture tearing. Turn it off for the quickest answer to your hands.", "fps": "A limit keeps a laptop or handheld cool and quiet.", "fov": "How much you see to the sides. More can feel better close to the screen.", "bright": "Turn it up if the shaded sides of the giants are hard to make out.", "timer": "A small line in the corner.",
+	"voices": "How loudly the giants call.", "assist": "How strongly the camera swings in behind a rolling wheel. 0% leaves it all to you.", "roll_toggle": "Hold the button to stay a wheel, or press once to fold and once to stand.", "hints": "The words that teach a move, and the marks that show the way.",
+	"contrast": "Makes hints and story easier to read on a bright sky.", "shake": "Footsteps, landings and kicks.", "rush": "0% keeps the view still at any speed. This helps against motion sickness.", "flashes": "How bright the sky goes in a storm.", "rumble": "Controller only.",
+}
 const HINTS := {
 	"move": "{move} walk    {look} look", "jump": "{jump} jump, and once more in the air", "roll": "Hold {roll} to fold into a wheel",
-	"mag": "On a pale road the wheel holds to anything. Keep {roll} held and drive up.", "kick": "{kick} kick. Hit the clamp until its lamps go out.",
-	"recall": "{recall} back to the last lamp", "use": "{use} read", "spark": "Lost sparks. Every few make Burr better.", "hook": "{tether} swing to the blue hook", "map": "{map} map", "water": "A fast wheel runs over water",
+	"climb": "Hold {roll} and drive straight up the road on its leg. The wheel sticks.", "mag": "Keep {roll} held: on these roads the wheel holds to walls and ceilings too", "clamps": "Three rusted clamps keep it asleep. The red marks show them.", "kick": "{kick} kick the clamp until its lamps go out", "mite": "Rust mites throw you off. {kick} kick them, or hit them at full speed.", "heart": "Go in through the open gate, to the heart",
+	"recall": "A lamp remembers you. {recall} comes back to it after a fall.", "use": "{use} read", "spark": "A lost spark. Gather enough and Burr learns something new.", "hook": "{tether} swing to the blue hook", "map": "{map} map", "water": "A fast wheel runs over water",
 }
 ## x, z, words
 const STONES := [
@@ -32,6 +38,7 @@ const STONES := [
 	[500, -1240, "I have one good lens, a clock spring and a temper.\nIt should be enough to make somebody."],
 	[250, 560, "I made you from the two wheels of my chair.\nI did not need them any more. I needed someone to go.", "Odile Marsh, last keeper"],
 ]
+const INTRO_BURR := "You were made to wake them."
 const INTRO := ["Five giants used to walk this valley, and the weather walked with them.", "Then somebody asked them to be quiet."]
 const ENDING := ["The plaster cracked in every house in the valley.", "Nobody minded.", "", "Odile Marsh, last keeper, 1st oiler, fastest wheel on the long road", "", "GIANTWAKE", "", "Made by TheFlash180, with Claude", "", "Trees, stones and textures: Poly Haven, given to everyone (CC0)", "Instruments in the music: FluidR3 by Frank Wen (MIT)", "Letters: Marcellus and Barlow Condensed (SIL Open Font License)", "Engine: Godot (MIT)", "", "Thank you for waking them."]
 const RUNS := [

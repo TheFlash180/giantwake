@@ -15,11 +15,15 @@ var idle := 9.0                 # since the player last turned it
 var sens := 1.0
 var pad_sens := 1.0
 var invert := false
+var invert_x := false
+var rush := 1.0                # how much speed widens the view
 var auto := 1.0
 var kick := 0.0
 var target := Vector3.ZERO
 var held: Callable              # a cutscene may take the camera
 var clock := 0.0
+var glance := Vector3.ZERO     # something worth a look, for a moment; the player's own turn ends it
+var glance_t := 0.0
 var fov := 68.0
 var shake_scale := 1.0
 
@@ -43,11 +47,11 @@ func _view() -> void: view = frame * Basis(Vector3.UP, yaw) * Basis(Vector3.RIGH
 
 func _process(dt: float) -> void:
 	clock += dt
-	if held.is_valid(): ctl.take_mouse(); held.call(cam, dt); return
+	if held.is_valid(): ctl.take_mouse(); Game.main.burr.visible = true; held.call(cam, dt); return
 	var m := ctl.take_mouse() * .0022 * sens; var l := ctl.look(); l = l * l.length()
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: m = Vector2.ZERO
 	var iy := -1.0 if invert else 1.0
-	yaw -= m.x + l.x * 3.1 * pad_sens * dt; pitch -= (m.y + l.y * 2.3 * pad_sens * dt) * iy
+	yaw -= (m.x + l.x * 3.1 * pad_sens * dt) * (-1.0 if invert_x else 1.0); pitch -= (m.y + l.y * 2.3 * pad_sens * dt) * iy
 	idle = 0.0 if m.length() > .0004 or l.length() > .02 else idle + dt
 	# lean the whole frame towards the surface while on a magnet road
 	var uw := p.up if p.mag else Vector3.UP
@@ -57,8 +61,11 @@ func _process(dt: float) -> void:
 		var q := Quaternion(ax.normalized(), fu.angle_to(uw) * (1.0 - exp(-(5.5 if p.mag else 3.2) * dt)))
 		frame = Basis(q) * frame
 	frame = frame.orthonormalized()
-	var sp := p.vel.length()
-	if p.wheel and sp > 5.0 and idle > .35:
+	var sp := p.vel.length(); if idle == 0.0 or p.mag: glance_t = 0.0
+	if glance_t > 0.0:
+		glance_t -= dt; var gd := (frame.inverse() * (glance - target)).normalized(); var gk := 1.0 - exp(-1.8 * dt)
+		yaw += wrapf(atan2(-gd.x, -gd.z) - yaw, -PI, PI) * gk; pitch = lerpf(pitch, clampf(asin(gd.y) - .08, -.4, .7) if glance_t > 1.0 else -.2, gk)   # and back down
+	elif p.wheel and sp > 5.0 and idle > .35:
 		var f := frame.inverse() * p.face; var ty := atan2(-f.x, -f.z)
 		var k := auto * (1.0 - exp(-clampf(sp / 9.0, .4, 2.6) * clampf((idle - .35) * 1.5, 0, 1) * dt))
 		var diff := wrapf(ty - yaw, -PI, PI)
@@ -82,9 +89,10 @@ func _process(dt: float) -> void:
 	var s := shake * shake * 6.0 * shake_scale
 	var off := (view.x * sin(clock * 47.0) + view.y * sin(clock * 59.0 + 1.0)) * s * .22
 	cam.global_transform = Transform3D(view * Basis(Vector3.FORWARD, p.steer_lean * -.05 * (1.0 if p.wheel else 0.0) + sin(clock * 41.0) * s * .03), target + (back * dist + side) * _near + off)
+	if Game.main and Game.main.burr: Game.main.burr.visible = dist * _near > 1.1      # against a wall: look past Burr, not at its tyre
 	var gf := Game.world.height(cam.global_position.x, cam.global_position.z) + .35
 	if cam.global_position.y < gf: cam.global_position.y = gf
-	cam.fov = lerpf(cam.fov, fov + clampf(sp - 9.0, 0, 30) * .62 + kick * 7.0, 1.0 - exp(-6.0 * dt))
+	cam.fov = lerpf(cam.fov, fov + (clampf(sp - 9.0, 0, 30) * .62 + kick * 7.0) * rush, 1.0 - exp(-6.0 * dt))
 var _near := 1.0
 var q2 := PhysicsShapeQueryParameters3D.new()
 

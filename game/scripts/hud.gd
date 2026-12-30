@@ -41,7 +41,7 @@ func _ready() -> void:
 	pr = _row(root, .5, .80); hint = _row(root, .5, .90); skip_l = _row(root, .5, .955); _fill(skip_l, "{jump} hold to skip", 20); skip_l.modulate.a = 0
 	note_box = VBoxContainer.new(); note_box.position = Vector2(84, 74); note_box.modulate.a = 0; root.add_child(note_box)
 	big = VBoxContainer.new(); big.set_anchors_preset(Control.PRESET_FULL_RECT); big.anchor_bottom = .44; big.alignment = BoxContainer.ALIGNMENT_CENTER; big.mouse_filter = Control.MOUSE_FILTER_IGNORE; big.modulate.a = 0; root.add_child(big)
-	words = VBoxContainer.new(); words.set_anchors_preset(Control.PRESET_FULL_RECT); words.alignment = BoxContainer.ALIGNMENT_CENTER; words.mouse_filter = Control.MOUSE_FILTER_IGNORE; words.modulate.a = 0; root.add_child(words)
+	words = VBoxContainer.new(); words.set_anchors_preset(Control.PRESET_FULL_RECT); words.alignment = BoxContainer.ALIGNMENT_CENTER; words.mouse_filter = Control.MOUSE_FILTER_IGNORE; words.modulate.a = 0; root.add_child(words); _panel(words); _panel(note_box)
 	count = HBoxContainer.new(); count.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); count.position = Vector2(-240, 74); count.add_theme_constant_override("separation", 14); count.modulate.a = 0; root.add_child(count)
 	var st := Star.new(); st.custom_minimum_size = Vector2(30, 40); count.add_child(st); count_l = Ui.label("0", 36, Ui.PALE, 2); count.add_child(count_l)
 	time_l = Ui.label("", 58, Ui.PALE, 2); time_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); time_l.position.y = 44; time_l.grow_horizontal = Control.GROW_DIRECTION_BOTH; time_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; root.add_child(time_l)
@@ -51,7 +51,13 @@ func _ready() -> void:
 	ctl.device_changed.connect(func(): pr_a = ""; if hint_id != "": _show_hint(hint_id))
 
 func _row(p: Control, x: float, y: float) -> HBoxContainer:
-	var h := HBoxContainer.new(); h.anchor_left = x; h.anchor_right = x; h.anchor_top = y; h.anchor_bottom = y; h.grow_horizontal = Control.GROW_DIRECTION_BOTH; h.grow_vertical = Control.GROW_DIRECTION_BOTH; h.add_theme_constant_override("separation", 12); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.modulate.a = 0; p.add_child(h); return h
+	var h := HBoxContainer.new(); h.anchor_left = x; h.anchor_right = x; h.anchor_top = y; h.anchor_bottom = y; h.grow_horizontal = Control.GROW_DIRECTION_BOTH; h.grow_vertical = Control.GROW_DIRECTION_BOTH; h.add_theme_constant_override("separation", 12); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.modulate.a = 0; p.add_child(h); _panel(h); return h
+
+## a dark panel behind words, for who asks for it
+func _panel(c: Container) -> void: c.draw.connect(func():
+	if not Game.set_.contrast or c.get_child_count() == 0: return
+	var r := Rect2(); for q in c.get_children(): if q is Control and q.size.x > 1.0 and not (q is Label and q.text == ""): var w: float = minf(q.size.x, q.get_minimum_size().x) if q is Label else q.size.x; var x: float = q.position.x + (q.size.x - w) * (.5 if q is Label and q.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else 0.0); var b := Rect2(x, q.position.y, w, q.size.y); r = b if r.size == Vector2.ZERO else r.merge(b)
+	c.draw_style_box(Ui.box(Color(.02, .025, .03, .78), 0, 6), r.grow_individual(20, 10, 20, 10)))
 
 ## "{jump} jump" becomes a button picture and a word
 func _fill(h: Container, text: String, px := 28.0) -> void:
@@ -66,15 +72,28 @@ func prompt(act: String, text: String) -> void:
 	pr_seen = .15
 	if act != pr_a or text != pr_t: pr_a = act; pr_t = text; _fill(pr, "{%s} %s" % [act, text], 32)
 
+## a lesson stays until it has been tried (or 25 seconds); others wait their turn, but what is right in front of Burr goes first
+const DO := {"move": "fwd", "jump": "jump", "roll": "roll", "climb": "roll", "kick": "kick", "hook": "tether", "map": "map"}
+const NOW := ["climb", "mag", "clamps", "mite", "kick", "hook", "heart"]
+var hint_age := 0.0
 func say_hint(id: String, secs := 7.0) -> void:
 	if not Game.set_.hints or id == hint_id or not Story.HINTS.has(id): return
-	hint_t = secs; _show_hint(id)
+	if hint_t > 0.0 and not id in NOW: queue.append([id, secs]); return
+	hint_t = secs; hint_age = 0.0; _show_hint(id)
+func _lesson(dt: float) -> void:
+	if cine or hidden or main.phase != "play" or main.menu.is_open(): return
+	hint_t -= dt; hint_age += dt; if hint_id == "hook" and not main.pl.aim and not main.pl.rope: hint_age = 99.0
+	if hint_t > 0.0 and DO.has(hint_id) and hint_age < 25.0:
+		if ctl.held(DO[hint_id]) or (hint_id == "move" and ctl.move().length() > .3): hint_t = minf(hint_t, 1.6)
+		else: hint_t = maxf(hint_t, 1.7)
+	if hint_t <= -.6: hint_id = ""; if queue.size(): var q: Array = queue.pop_front(); say_hint(q[0], q[1])
 func _show_hint(id: String) -> void: hint_id = id; _fill(hint, Story.HINTS[id])
 
 func note(title: String, sub := "") -> void:
-	for c in note_box.get_children(): c.queue_free()
+	for c in note_box.get_children(): note_box.remove_child(c); c.queue_free()
 	note_box.add_child(Ui.label(title, 40, Ui.PALE, 1)); note_box.add_child(Ui.line(64))
-	if sub != "": note_box.add_child(Ui.label(sub, 26, Ui.DIM))
+	if sub != "": note_box.add_child(Ui.label(sub, 26, Color(Ui.PALE, .88)))
+	if hint_id == "kick": hint_age = 99.0
 	if note_tw: note_tw.kill()
 	note_tw = create_tween(); note_tw.tween_property(note_box, "modulate:a", 1.0, .35); note_tw.tween_interval(3.6); note_tw.tween_property(note_box, "modulate:a", 0.0, 1.2)
 
@@ -91,7 +110,8 @@ static func _wide(t: String) -> String: return " ".join(t.split("")) if t.length
 
 ## the words on a waystone, or a line of the story
 func speak(text: String, by := "", secs := 0.0) -> void:
-	for c in words.get_children(): c.queue_free()
+	for c in words.get_children(): words.remove_child(c); c.queue_free()
+	words.alignment = BoxContainer.ALIGNMENT_END; words.offset_bottom = -root.size.y * (.125 if cine else .2)   # low down, clear of what it speaks of
 	for ln in text.split("\n"): var l := Ui.label(ln, 40, Ui.PALE, 1); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; words.add_child(l)
 	if by != "": words.add_child(Ui.gap(12)); var b := Ui.label(by, 28, Ui.AMBER); b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; words.add_child(b)
 	_words().tween_property(words, "modulate:a", 1.0, .5)
@@ -104,7 +124,8 @@ func hush() -> void: _words().tween_property(words, "modulate:a", 0.0, .4)
 
 func sparks(n: int) -> void: count_l.text = str(n); count_t = 3.0
 
-func cinema(on: bool) -> void: cine = on
+func cinema(on: bool) -> void:
+	cine = on; if on: hint_t = 0.0; hint_age = 99.0; queue.clear()
 
 func fade(to: float, secs := .5) -> Tween:
 	if clearing: clearing.kill()       # only a fade to clear is ever cut short: others are waited for
@@ -115,7 +136,7 @@ func _process(dt: float) -> void:
 	cine_k = move_toward(cine_k, 1.0 if cine else 0.0, dt * 1.6); var h := root.size.y * .095 * smoothstep(0, 1, cine_k)
 	bars[0].custom_minimum_size.y = h; bars[0].size = Vector2(root.size.x, h); bars[0].position = Vector2.ZERO; bars[1].size = Vector2(root.size.x, h + 1); bars[1].position = Vector2(0, root.size.y - h)
 	pr_seen -= dt; pr.modulate.a = move_toward(pr.modulate.a, 1.0 if pr_seen > 0.0 and not cine else 0.0, dt * 6.0)
-	hint_t -= dt; hint.modulate.a = move_toward(hint.modulate.a, 1.0 if hint_t > 0.0 and not cine else 0.0, dt * 3.0); if hint_t <= -1.0: hint_id = ""
+	_lesson(dt); hint.modulate.a = move_toward(hint.modulate.a, 1.0 if hint_t > 0.0 and not cine else 0.0, dt * 3.0)
 	count_t -= dt; count.modulate.a = move_toward(count.modulate.a, 1.0 if count_t > 0.0 else 0.0, dt * 3.0)
 	skip_l.modulate.a = move_toward(skip_l.modulate.a, .6 if cine and main.can_skip() else 0.0, dt)
 	root.visible = not (main.menu and main.menu.is_open()) or main.phase == "title"

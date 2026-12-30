@@ -16,7 +16,7 @@ func run() -> void:
 	m.menu.open("pause"); await frame(4); await tap(JOY_BUTTON_B, true); await secs(.2); check(not m.menu.is_open() and hops[1] == 0, "B out of the menu does not bring Burr back (%d)" % hops[1])
 	m.photo(true); await frame(4); await tap(JOY_BUTTON_B, true); await secs(.2); check(not m.photo_on and hops[1] == 0, "B out of a photo does not either (%d)" % hops[1])
 	await tap(JOY_BUTTON_A, true); await secs(.3); check(hops[0] == 1, "A jumps again after that")
-	m.menu.open("options"); m.menu._tab(3); await frame(3); m.menu._wait_catch("kick", false); m.menu.close(); await get_tree().create_timer(.4).timeout; check(m.ctl.catching == "", "leaving the page stops the wait for a key")
+	m.menu.open("options"); m.menu._tab(4); await frame(3); m.menu._wait_catch("kick", false); m.menu.close(); await get_tree().create_timer(.4).timeout; check(m.ctl.catching == "", "leaving the page stops the wait for a key")
 	m.ctl.rebind("jump", KEY_F, false); check(m.ctl.code("jump", 0) == KEY_F and m.ctl.code("kick", 1) != KEY_F, "one key, one job"); m.ctl.rebind("fwd", KEY_UP, false); key(KEY_UP, true); await frame(2); check(m.ctl.look().length() < .01 and m.ctl.move().y < -.5, "an arrow for walking does not turn the camera"); key(KEY_UP, false); m.ctl.reset_binds(); await frame(2); key(KEY_UP, true); await frame(2); check(m.ctl.look().length() > .5, "and does again when all is put back"); key(KEY_UP, false); await frame(3)
 	# saves
 	var good := Game.S.duplicate(true); Game.S.awake = ["marrow"]; Game.S.sparks = ["valley/1"]; Game.S.at = ["stone", 3]; Game.S.times = {"run0": 31.5}; Game.S.ghosts = {"run0": [1.0, 2.0, 3.0]}

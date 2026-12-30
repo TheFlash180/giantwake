@@ -17,7 +17,8 @@ var world: World
 var player: Node3D
 var main: Node
 var S := {}                             # the saved journey
-var set_ := {"quality": -1, "scale": -1.0, "vsync": 1, "fps": 0, "window": 0, "fov": 68.0, "sens": 1.0, "pad_sens": 1.0, "invert": false, "shake": 1.0, "rumble": 1.0, "assist": 1.0, "master": .9, "music": .8, "effects": .9, "voices": 1.0, "hints": true, "timer": false, "blur": true, "roll_toggle": false, "contrast": false, "text": 1.0, "keys": {}, "pads": {}}
+var set_ := {"quality": -1, "scale": -1.0, "vsync": 1, "fps": 0, "window": 0, "fov": 68.0, "sens": 1.0, "pad_sens": 1.0, "invert": false, "invert_x": false, "shake": 1.0, "rumble": 1.0, "assist": 1.0, "master": .9, "music": .8, "effects": .9, "voices": 1.0, "hints": true, "timer": false, "roll_toggle": false, "contrast": false, "flashes": 1.0, "rush": 1.0, "bright": 1.0, "back_sound": true, "text": 1.0, "keys": {}, "pads": {}}
+var first_ := {}                        # the options as they come out of the box
 var testing := false
 var dirty := false
 
@@ -25,7 +26,7 @@ func _enter_tree() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1); opts[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	testing = has("test") or has("shot") or has("bake") or has("film")
-	S = FRESH.duplicate(true)
+	S = FRESH.duplicate(true); first_ = set_.duplicate(true)
 	if not testing: load_options(); load_game()
 	if has("awake"): for id in opt("awake").split(","): S.awake.append(id)
 

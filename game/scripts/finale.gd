@@ -40,7 +40,7 @@ func ready_to_go() -> bool: return Game.S.awake.size() == 5
 func call_all() -> void:
 	await get_tree().create_timer(8.0, false).timeout
 	while main.going: await get_tree().process_frame
-	if not on and main.phase == "play": begin()
+	if not on and main.phase == "play" and ready_to_go(): begin()
 
 # --- the shape of the road ---------------------------------------------------------
 func _lay_base() -> void:

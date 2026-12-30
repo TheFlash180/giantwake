@@ -77,6 +77,7 @@ class Glyph extends Control:
 class Row extends Button:
 	var show_: Callable
 	var step: Callable
+	var drag := false
 	func _init(name_: String, show: Callable, change: Callable) -> void:
 		text = name_; show_ = show; step = change; alignment = HORIZONTAL_ALIGNMENT_LEFT; add_theme_font_size_override("font_size", Ui.size(26)); size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		focus_entered.connect(func(): Sound.play("ui_move", Vector3.INF, -6)); mouse_entered.connect(grab_focus)
@@ -85,11 +86,20 @@ class Row extends Button:
 		if e.is_action_pressed("ui_left", true): d = -1
 		elif e.is_action_pressed("ui_right", true) or e.is_action_pressed("ui_accept"): d = 1
 		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: d = -1 if e.position.x > size.x - Ui.size(330) and e.position.x < size.x - Ui.size(170) else 1
+		var bar := size.x - 24.0 - Ui.size(220)
+		if e is InputEventMouse and e.button_mask & MOUSE_BUTTON_MASK_LEFT and show_.call() is Array:   # a slider follows the mouse
+			if e is InputEventMouseButton: drag = e.position.x > bar - 20.0
+			if drag:
+				accept_event(); var to := clampf((e.position.x - bar) / Ui.size(220), 0, 1)
+				for i in 60:
+					var v: float = show_.call()[0]; var s := signf(to - v); step.call(s); var v2: float = show_.call()[0]
+					if absf(v2 - to) >= absf(v - to): step.call(-s) if v2 != v else null; break
+				queue_redraw(); return
 		if d: accept_event(); step.call(d); Sound.play("ui_move"); queue_redraw()
 	func _draw() -> void:
 		var v: Variant = show_.call(); var on := has_focus(); var col := Ui.PALE if on else Color(Ui.PALE, .74); var fs := Ui.size(26); var right := size.x - 24.0; var y := size.y * .5
-		if v is float:
-			var w := float(Ui.size(220)); draw_rect(Rect2(right - w, y - 2, w, 4), Color(Ui.PALE, .2)); draw_rect(Rect2(right - w, y - 2, w * v, 4), Ui.AMBER); draw_circle(Vector2(right - w + w * v, y), 8 if on else 6, Ui.PALE)
+		if v is Array:
+			var w := float(Ui.size(220)); var tv := str(v[1]); draw_string(Ui.f_ui, Vector2(right - w - 24 - Ui.f_ui.get_string_size(tv, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, y + fs * .34), tv, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col); v = v[0]; draw_rect(Rect2(right - w, y - 2, w, 4), Color(Ui.PALE, .2)); draw_rect(Rect2(right - w, y - 2, w * v, 4), Ui.AMBER); draw_circle(Vector2(right - w + w * v, y), 8 if on else 6, Ui.PALE)
 		else:
 			var tw := Ui.f_ui.get_string_size(str(v), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; var mid := right - Ui.size(150); draw_string(Ui.f_ui, Vector2(mid - tw * .5, y + fs * .34), str(v), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 			if on: for sg in [-1.0, 1.0]: var x: float = mid + sg * Ui.size(140); draw_colored_polygon([Vector2(x + sg * 9, y), Vector2(x, y - 8), Vector2(x, y + 8)], Ui.AMBER)

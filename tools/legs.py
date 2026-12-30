@@ -43,7 +43,7 @@ def foot(name,R=4.4,seed=1,tint=0,toes=5):
     p=Part(name,seed=seed)
     p.lathe((0,-3.2,0),(0,1,0),[(0,0),(R-.4,0),(R,.3),(R-.25,.75),(R*.72,1.5),(R*.5,2.3),(R*.42,3.3),(0,3.3)],seg=30,layer=2,tint=tint)
     p.ring((0,-2.75,0),(0,1,0),R+.1,.4,.4,layer=1,tint=tint,seg=30,solid=False)
-    p.lathe((0,-.4,0),(0,1,0),[(2.6,0),(2.5,.7),(1.7,1.5),(0,1.7)],seg=20,layer=6)
+    p.lathe((0,-.4,0),(0,1,0),[(1.5,.02),(2.55,0),(2.6,.06),(2.5,.7),(1.7,1.5),(0,1.7)],seg=20,layer=6)
     for i in range(toes):
         a=math.radians(90+360/toes*(i+.5)); d=A([math.cos(a),0,-math.sin(a)]); R_=look(d); p.box(d*(R+.6)+A([0,-2.8,0]),(1.6,.8,2.0),R=R_,layer=0,tint=tint,bevel=.25,taper=(.7,.8)); p.piston(d*2.4+A([0,.3,0]),d*(R+.2)+A([0,-1.9,0]),.26)
     return p

@@ -8,6 +8,7 @@ var now := Transform3D.IDENTITY
 var carry := Transform3D.IDENTITY   # what a rider's position is multiplied by this step
 var giant: Node3D
 var fresh := true
+var of: MovingPart               # a railing belongs to the floor it stands on: that is what Burr rides
 
 func _init() -> void:
 	sync_to_physics = false
@@ -18,6 +19,9 @@ func move_to(t: Transform3D) -> void:
 	fresh = false; now = t
 	carry = now * seen.affine_inverse()
 	global_transform = t
+
+static func under(c: Object) -> MovingPart:
+	var m := c as MovingPart; return m.of if m and m.of else m
 
 func speed_at(p: Vector3, dt: float) -> Vector3:
 	return (carry * p - p) / dt

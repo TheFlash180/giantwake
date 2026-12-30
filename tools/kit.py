@@ -18,7 +18,7 @@ class Part:
     def __init__(s,name,at=(0,0,0),seed=1):
         s.name=name; s.at=A(at,float); s.rng=np.random.default_rng(seed)
         s.m={k:[[],[],[],[]] for k in ('hull','mag','glow')}   # pos, normal, colour, uv : lists of (3n) triangle soup
-        s.col=[]; s.magcol=[]; s.marks={}
+        s.col=[]; s.magcol=[]; s.railcol=[]; s.marks={}
     # -- raw triangles
     def tris(s,P,N,layer=0,tint=0,wear=0.,mat='hull',uv=None):
         P=np.asarray(P,float).reshape(-1,3); N=np.asarray(N,float).reshape(-1,3); n=len(P)
@@ -34,6 +34,42 @@ class Part:
         p0,p1,p2,p3=g[:-1,:-1],g[:-1,1:],g[1:,1:],g[1:,:-1]
         T=np.stack([p0,p1,p2,p0,p2,p3],2).reshape(-1,3); s.tris(T,np.repeat(n[None],len(T),0),**k)
     def solid(s,P,mag=False): (s.magcol if mag else s.col).append(np.asarray(P,float).reshape(-1,3))
+    def guard(s,pts,h=1.12,th=.16,foot=.12):
+        """an unseen low wall along a railing (or a drooping rope): it stops Burr on legs and as a wheel, and nothing else. One smooth strip, so nothing catches on a post"""
+        P=[A(q,float) for q in pts]; Q=[P[0]]
+        for i in range(1,len(P)-1):      # posts in a straight line make no corner
+            if unit(P[i]-Q[-1])@unit(P[i+1]-P[i])<.9998: Q.append(P[i])
+        Q.append(P[-1]); f=lambda v: unit(A([v[2],0,-v[0]])); d=[f(b-a) for a,b in zip(Q[:-1],Q[1:])]; shut=np.linalg.norm(Q[0]-Q[-1])<.01
+        m=[]
+        for i in range(len(Q)):
+            a,b=(d[i-1] if i or shut else d[0]),(d[i] if i<len(d) else d[0] if shut else d[-1]); n=unit(a+b); m.append(n*min(2.,1/max(.3,n@b)))
+        l=[q+n*th/2 for q,n in zip(Q,m)]; r=[q-n*th/2 for q,n in zip(Q,m)]; u=A([0,h,0]); w=A([0,foot,0]); T=[]
+        F=lambda a,b,c,e,n: T.extend((a,b,c,a,c,e) if np.cross(b-a,c-a)@n>0 else (a,c,b,a,e,c))
+        for i in range(len(d)):
+            F(l[i]-w,l[i+1]-w,l[i+1]+u,l[i]+u,d[i]); F(r[i]-w,r[i+1]-w,r[i+1]+u,r[i]+u,-d[i]); F(l[i]+u,l[i+1]+u,r[i+1]+u,r[i]+u,A([0,1.,0]))
+        if not shut: F(l[0]-w,r[0]-w,r[0]+u,l[0]+u,Q[0]-Q[1]); F(l[-1]-w,r[-1]-w,r[-1]+u,l[-1]+u,Q[-1]-Q[-2])
+        s.railcol.append(A(T))
+    def railing(s,pts,h=1.1,every=None,r=.07,layer=2,tint=0,post=2,knob=6,knobtint=0,mid=True,wall=True):
+        """a finished handrail: feet on the floor, a second bar, a knob where it starts, turns and ends; solid for Burr.
+        every: a post each so many metres (else one at every point)"""
+        P=[A(q,float) for q in pts]; U=A([0,1.,0]); runs=[[P[0]]]; wall and s.guard(P,h+.04)
+        for i in range(1,len(P)):
+            runs[-1].append(P[i])
+            if i<len(P)-1 and unit(P[i]-P[i-1])@unit(P[i+1]-P[i])<.93: runs.append([P[i]])      # a true corner
+        ends=[]
+        for q in runs:
+            q=A(q)
+            if every:
+                L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; n=max(1,int(round(L[-1]/every))); t=np.linspace(0,L[-1],n+1); at=np.stack([np.interp(t,L,q[:,i]) for i in range(3)],1)
+            else: at=q
+            line=q if len(q)>2 and unit(q[1]-q[0])@unit(q[-1]-q[-2])<.9999 else q[[0,-1]]
+            s.tube(line+U*h,r,seg=6,layer=layer,tint=tint)
+            if mid: s.tube(line+U*h*.54,r*.6,seg=4,layer=post)
+            for p in at[1:-1]: s.tube([p-U*.04,p+U*h],r*.85,seg=5,layer=post); s.lathe(p,U,[(r*2.2,0),(r*2.0,.05),(r*.8,.09)],seg=6,layer=post,solid=False,smooth=False)
+            for p in (at[0],at[-1]):
+                if not any(np.linalg.norm(p-e)<.05 for e in ends): ends.append(p)
+        for p in ends: s.tube([p-U*.04,p+U*(h-.02)],r*1.35,seg=7,layer=post); s.lathe(p,U,[(r*3.2,0),(r*3.0,.07),(r*1.3,.13)],seg=8,layer=knob,tint=knobtint,solid=False); s.lathe(p+U*(h-.12),U,[(r*1.4,0),(r*2.0,.04),(r*1.5,.09),(r*2.1,.17),(r*1.9,.26),(r*1.0,.32),(0,.34)],seg=8,layer=knob,tint=knobtint,solid=False)
+        return s
     # -- shapes
     def box(s,c,size,R=None,bevel=.12,layer=0,tint=0,solid=True,mat='hull',taper=(1,1),cell=2.6,lite=False):
         """lite: no chamfers, 12 triangles; cell: how finely big faces are cut for the soft shade"""
@@ -117,6 +153,9 @@ class Part:
         for i in range(len(pts)-1):
             for j in range(seg):
                 for (x,y) in ((i,j),(i,j+1),(i+1,j+1),(i,j),(i+1,j+1),(i+1,j)): T.append(rings[x][y]);N.append(nr[x][y])
+        if r>.055 and np.linalg.norm(pts[0]-pts[-1])>r:      # a pipe has ends
+            for i,e in ((0,-unit(t[0])),(-1,unit(t[-1]))):
+                for j in range(1,seg-1): q=[rings[i][0],rings[i][j],rings[i][j+1]]; T+=q if np.cross(q[1]-q[0],q[2]-q[0])@e>0 else [q[0],q[2],q[1]]; N+=[e]*3
         s.tris(T,N,layer=layer,tint=tint,mat=mat)
         if solid: s.solid(T)
         return s
@@ -203,8 +242,14 @@ class Part:
             o=side*sg; k=.16; hh=.10
             if kerb:
                 a0,a1,a2,a3=P,P+nrm*hh,P+nrm*hh+o*k,B+o*k
-                strip(a0,a1,-o,6);strip(a1,a2,nrm,6,1.);strip(a2,a3,o,2)
+                strip(a0,a1,-o,6);strip(a1,a2,nrm,6,1.);strip(a2,a3,o,2);strip(a3,B,-nrm,2)
             else: strip(P,B,o,2)
+        # both ends are closed: nobody looks into a road
+        if np.linalg.norm(pts[0]-pts[-1])>.05:
+            for i,e in ((0,-t[0]),(-1,t[-1])):
+                c=[(lb[i],rb[i],r[i],l[i])]
+                if kerb: c+=[(B[i],B[i]+side[i]*sg*.16,P[i]+nrm[i]*.10+side[i]*sg*.16,P[i]+nrm[i]*.10) for P,B,sg in ((l,lb,-1),(r,rb,1))]
+                for q in c: s.quad(*(q if np.cross(q[1]-q[0],q[2]-q[0])@e>0 else q[::-1]),n=e,layer=2,cell=9.)
         return s
     def mark(s,name,p,fwd=(0,0,-1),up=(0,1,0),**extra): s.marks[name]=dict(p=[float(x) for x in p],f=[float(x) for x in unit(fwd)],u=[float(x) for x in unit(up)],**extra); return s
 def arc(c,r,a0,a1,plane_u,plane_v,step=6):
@@ -213,12 +258,72 @@ def arc(c,r,a0,a1,plane_u,plane_v,step=6):
 def smooth(p,n=40):
     from scipy.interpolate import CubicSpline
     p=np.asarray(p,float); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]; return CubicSpline(t,p)(np.linspace(0,t[-1],n))
+# ---- nothing may hang loose in the air ------------------------------------------------
+def tree(T):
+    import bpy; from mathutils.bvhtree import BVHTree; T=np.asarray(T,float).reshape(-1,3); return BVHTree.FromPolygons([tuple(v) for v in T],[(i,i+1,i+2) for i in range(0,len(T),3)],all_triangles=True)
+def groups(T,far=.05):
+    """which triangles hang together (touch, or nearer than far); the biggest group first"""
+    from mathutils import Vector
+    _,ix=np.unique(np.round(T.reshape(-1,3)*400).astype(np.int64),axis=0,return_inverse=True); ix=ix.reshape(-1,3); up=list(range(ix.max()+1))
+    def f(i):
+        while up[i]!=i: up[i]=up[up[i]]; i=up[i]
+        return i
+    for a,b,c in ix: r=f(a); up[f(b)]=r; up[f(c)]=r
+    r=ix[:,0]; full=tree(T); first=A([f(i) for i in r])
+    for a,b in full.overlap(full):
+        if first[a]!=first[b]: up[f(r[a])]=f(r[b])
+    main=np.bincount(A([f(i) for i in r])).argmax()
+    for i in range(len(T)):      # those that touch nothing may still be a hair away
+        if f(r[i])==f(main): continue
+        for q in (*T[i],T[i].mean(0)):
+            for h in full.find_nearest_range(Vector(q),far):
+                if h[2] is not None: up[f(r[i])]=f(r[h[2]])
+    # and the other way round: a corner of the big piece near the middle of a loose one
+    loose=[i for i in range(len(T)) if f(r[i])!=f(main)]
+    if loose:
+        small=tree(T[loose]); lo,hi=T[loose].min((0,1))-far,T[loose].max((0,1))+far
+        for i in range(len(T)):
+            if f(r[i])!=f(main): continue
+            for q in (*T[i],T[i].mean(0),*((T[i][j]*(1-u)+T[i][(j+1)%3]*u) for j in range(3) for u in (.25,.5,.75))):
+                if (q<lo).any() or (q>hi).any(): continue
+                for h in small.find_nearest_range(Vector(q),far):
+                    if h[2] is not None: up[f(r[loose[h[2]]])]=f(main)
+    c=A([f(i) for i in r]); _,c=np.unique(c,return_inverse=True); return full,sorted([np.where(c==k)[0] for k in range(c.max()+1)],key=lambda l:-len(l))
+def gap(full,T,own,l,most=4.):
+    """the shortest way from a loose group (l) to anything that is not loose itself (own: all that is)"""
+    from mathutils import Vector
+    own=set(int(i) for i in own); best=None; bd=most
+    for i in l[::max(1,len(l)//400)]:
+        for q in (*T[i],T[i].mean(0)):
+            for d in (.15,.5,1.5,most):
+                if d>bd*2.5 and best is not None: break
+                hit=[h for h in full.find_nearest_range(Vector(q),min(d,bd)) if h[2] is not None and h[2] not in own]
+                if hit: h=min(hit,key=lambda h:h[3]); best=A(h[0])-q; bd=max(h[3],1e-3); break
+    return best
+def settle(p,most=.45):
+    """what hangs a little way off is pushed home; a rivet with nothing behind it goes. Roads never move"""
+    ks=[k for k in p.m if p.m[k][0]]
+    if not ks: return
+    for k in ks: p.m[k]=[[np.concatenate(x)] for x in p.m[k]]
+    n=[len(p.m[k][0][0])//3 for k in ks]; T=np.concatenate([p.m[k][0][0] for k in ks]).reshape(-1,3,3); road=np.concatenate([np.full(c,k=='mag') for k,c in zip(ks,n)]); gone=np.zeros(len(T),bool); moved=0
+    for turn in range(5):
+        full,g=groups(T,.03); again=False; adrift=np.concatenate(g[1:]) if len(g)>1 else []
+        for l in g[1:]:
+            if road[l].any() or gone[l].any(): continue
+            w=gap(full,T,adrift,l); d=np.linalg.norm(w) if w is not None else 9; big=np.ptp(T[l].reshape(-1,3),axis=0).max()
+            if d<most*(1 if big>.7 else 1.8): T[l]+=w*(1+.04/max(d,.04)); moved+=1; again=True
+            elif big<.7: gone[l]=True; T[l]=T[g[0][0]][0]
+        if not again: break
+    i=0
+    for k,c in zip(ks,n): keep=np.repeat(~gone[i:i+c],3); p.m[k]=[[T[i:i+c].reshape(-1,3)[keep]]]+[[x[0][keep]] for x in p.m[k][1:]]; i+=c
+    if moved or gone.any(): print(f'  {p.name}: {moved} pieces pushed home, {int(gone.sum())} loose triangles dropped')
 # ---- shade and write -------------------------------------------------------------
-def shade(parts,rays=40,reach=9.,groups=None):
+def shade(parts,rays=40,reach=9.,groups=None,home=False):
     """soft shade: how much sky each corner sees, against its own part only (parts move)"""
     import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
     g=np.random.default_rng(3); d=g.normal(size=(rays,3)); d/=np.linalg.norm(d,axis=1,keepdims=True)
     for p in parts:
+        if home: settle(p)
         T=[np.concatenate(p.m[k][0]) for k in p.m if p.m[k][0]]
         if not T: continue
         V=np.concatenate(T); bvh=BVHTree.FromPolygons([tuple(x) for x in V],[(i,i+1,i+2) for i in range(0,len(V),3)],all_triangles=True)
@@ -235,6 +340,15 @@ def shade(parts,rays=40,reach=9.,groups=None):
                 ao[i]=1-h/w
             C[:,0]=ao[inv.reshape(-1)]; p.m[k]=[[P],[N],[C],[U]]
 def write_glb(path,parts,extra=None):
+    from mathutils import Vector
+    for p in parts:      # the plate of a perch lies on the floor that is seen, wherever the mark is
+        for n,m in p.marks.items():
+            if not n.startswith('perch'): continue
+            t=tree(np.concatenate([np.concatenate(p.m[k][0]) for k in ('hull','mag') if p.m[k][0]])); q,u,f=A(m['p']),A(m['u']),A(m['f']); r=np.cross(f,u); hs=[]
+            for a,w in [(0,0)]+[(a,w) for w in (.6,1.2) for a in np.arange(0,6.2,.785)]:
+                h=t.ray_cast(Vector(q+r*math.cos(a)*w+f*math.sin(a)*w+u*.5),Vector(-u),1.3)
+                if h[0] is not None: hs.append(h[3]-.5)
+            m['drop']=round(float(np.clip(np.percentile(hs,20),-.12,.6)),3)
     buf=bytearray();views=[];acc=[];meshes=[];nodes=[]
     mats=[dict(name=n,pbrMetallicRoughness=dict(metallicFactor=0)) for n in ('hull','mag','glow')]
     def put(a,typ,comp,target=34962,norm=False):
@@ -262,7 +376,7 @@ def write_glb(path,parts,extra=None):
     out=dict(parts={},extra=extra or {}); blob=bytearray()
     for p in parts:
         e=dict(at=[float(x) for x in p.at],marks=p.marks)
-        for nm,l in (('col',p.col),('mag',p.magcol)):
+        for nm,l in (('col',p.col),('mag',p.magcol),('rail',p.railcol)):
             if l: a=np.concatenate(l).astype('<f4'); e[nm]=[len(blob)//4,a.size]; blob.extend(a.tobytes())
         out['parts'][p.name]=e
     base=path.rsplit('.',1)[0]; json.dump(out,open(base+'.json','w'),separators=(',',':')); open(base+'.solid','wb').write(blob)

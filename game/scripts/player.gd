@@ -22,6 +22,7 @@ const MAG_TOP := 25.0
 const KICK := 13.0
 const L_SOLID := 1
 const L_MAG := 4
+const L_RAIL := 16             # railings: low walls that only Burr feels
 
 var ctl: Controls
 var cam: CamRig
@@ -84,7 +85,7 @@ signal knocked
 signal tethered(on: bool)
 
 func _init() -> void:
-	collision_layer = 8; collision_mask = L_SOLID
+	collision_layer = 8; collision_mask = L_SOLID | L_RAIL
 	platform_floor_layers = 0; platform_wall_layers = 0
 	floor_snap_length = 0.0; floor_max_angle = deg_to_rad(52); safe_margin = .02; max_slides = 5
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
@@ -284,7 +285,7 @@ func _stand_on(dt: float) -> void:
 	var on: MovingPart = null
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i).get_collider()
-		if c is MovingPart: on = c
+		if c is MovingPart: on = MovingPart.under(c)
 	if on == null:
 		var hit := _ray(global_position, global_position - Vector3.UP * 1.4)
 		if hit and hit.collider is MovingPart: on = hit.collider
@@ -340,7 +341,7 @@ func _wheel_move(wish: Vector3, dt: float) -> void:
 			var s := vel.length(); var flatv := vel - cn * vel.dot(cn)
 			if was: flatv = flatv.normalized() * lerpf(flatv.length(), s, .9) if flatv.length() > .1 else flatv
 			vel = flatv
-			var cc := c.get_collider(); _swap(cc if cc is MovingPart else null, dt)
+			var cc := c.get_collider(); _swap(MovingPart.under(cc), dt)
 		else:
 			var hit := -vel.dot(cn); vel -= cn * vel.dot(cn) * 1.25
 			if hit > 9.0: ctl.rumble(.4, .8, .18); landed.emit(hit)
@@ -402,7 +403,7 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 	for i in steps:
 		var m := vel * dt / steps; var f := m.normalized() if m.length() > .0001 else dir
 		# something solid in the way?
-		var ahead := _ray(global_position, global_position + f * (R + m.length()), L_SOLID)
+		var ahead := _ray(global_position, global_position + f * (R + m.length()), L_SOLID | L_RAIL)
 		if ahead and ahead.normal.dot(up) < .5:
 			if ahead.collider.collision_layer & L_MAG and _is_mag(ahead): _lean_to(ahead); continue
 			vel -= ahead.normal * vel.dot(ahead.normal) * 1.2; landed.emit(6.0); m = Vector3.ZERO

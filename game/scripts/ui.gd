@@ -4,6 +4,7 @@ class_name Ui
 const AMBER := Color(1.0, .68, .30)
 const PALE := Color(.95, .92, .85)
 const DIM := Color(.95, .92, .85, .58)
+const MARKS := [AMBER, Color(.97, .97, .95), Color(.36, .74, 1.0), Color(.45, .93, .45), Color(1.0, .46, .78)]      # amber, white, blue, green, pink
 const INK := Color(.035, .042, .05)
 static var f_title: Font
 static var f_ui: Font

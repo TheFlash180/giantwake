@@ -19,6 +19,7 @@ var main: Node
 var posts := []                   # {at, hook, m, line}
 var boards := []
 var vents := []
+var fallen := Vector3.ZERO
 var fly := {}                     # a throw in the air
 var lit := 0.0
 var clock := 0.0
@@ -30,6 +31,9 @@ func _ready() -> void:
 	for i in LINES.size(): _line(i)
 	for q in BOARDS: _board(q)
 	for q in VENTS: _vent(q)
+	var w := main.WAY as Vector3; var s := main.ground(Game.world.start.x, Game.world.start.y) as Vector3; fallen = main.ground(s.x + w.x * 14.0, s.z + w.z * 14.0)      # one has come down across the way out of the hollow
+	var ax := w.cross(Vector3.UP).normalized(); var e0: Vector3 = fallen - ax * 7.5; var e1: Vector3 = fallen + ax * 7.5; e0.y = Game.world.height(e0.x, e0.z) + .1; e1.y = Game.world.height(e1.x, e1.z) + .5; var mid := fallen.y + .5 - (e0.y + e1.y) * .5; e0.y += mid; e1.y += mid
+	var up := (e1 - e0).normalized(); var ft := Transform3D(Basis(w, up, w.cross(up)).orthonormalized(), e0); _add("post", ft, 500.0); _solid("post", ft)
 	lit = 99.0 if Game.is_awake("marrow") else 0.0; _lamps()
 
 func _add(n: String, t: Transform3D, far: float, g: ShaderMaterial = null, mat: ShaderMaterial = null) -> MeshInstance3D:
@@ -60,6 +64,16 @@ func _vent(q: Array) -> void:
 	var a: Vector3 = main.ground(q[0], q[1], .05); var t := Transform3D(Basis.IDENTITY, a); _add("vent", t, 700.0); _solid("vent", t); vents.append({at = a, high = q[2], said = false})
 	var p := Fx.it._burst(70, q[2] / 13.0, Fx.it.puff, Color(.95, .92, .84, .15), Vector2(1.2, 3.4), Vector2(12.0, 14.5), 2.5, Vector3.ZERO, 0.0, false); p.one_shot = false; p.explosiveness = 0.0; p.preprocess = 5.0; p.visibility_aabb = AABB(Vector3(-14, -2, -14), Vector3(28, q[2] + 20.0, 28)); p.visibility_range_end = 600.0; add_child(p); p.global_position = a + Vector3.UP * .5; p.emitting = true
 
+var swung := false
+func try_line(o: Vector3) -> bool: return not swung and Game.is_awake("marrow") and posts.size() > 0 and posts[0].at.distance_to(o) < 420.0 and not "valley/%d" % FIRST_SPARK in Game.S.sparks
+## what the map shows once it can be used: [place, kind]
+func known() -> Array:
+	var out := []; var p: Player = Game.player
+	if p.can_tether: for q in posts: out.append([q.at, 0])
+	for b in boards: if p.strong and b.pins.size() == 1 or p.charge_max > 1.0: out.append([b.at, 1])
+	if p.can_glide: for v in vents: out.append([v.at, 1])
+	return out
+
 func _arc(b: Dictionary, s: float) -> Vector3:
 	var a: Vector3 = b.at + Vector3.UP * 2.2; return a.lerp(b.to, s / b.T) + Vector3.UP * .5 * b.g * s * (b.T - s)
 
@@ -80,7 +94,7 @@ func _physics_process(dt: float) -> void:
 	if lit < 20.0 and Game.is_awake("marrow") and not main.busy(): lit += dt; _lamps()       # one lamp after another, away over the water
 	var o := p.global_position; p.wind_lift = 0.0
 	for q in posts:
-		var h: Node3D = q.hook; var pw := 1.6 if p.aim == h or p.rope == h else (.4 if p.can_tether else .05)
+		var h: Node3D = q.hook; swung = swung or p.rope == h; var pw := 1.6 if p.aim == h or p.rope == h else (.4 if p.can_tether else .05)
 		if h.get_meta("pw", -1.0) != pw: h.set_meta("pw", pw); h.get_meta("glow").set_shader_parameter("power", pw)
 	for v in vents:
 		var d: Vector3 = o - v.at; var r := Vector2(d.x, d.z).length()

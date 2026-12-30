@@ -12,10 +12,3 @@ func run() -> void:
 		if Game.has("trace") and i % 6 == 0 and f.pd > f.out_at + 110.0: print("  %.0f loc %.2v mag %s" % [f.pd, q, p.mag])
 		if i % 900 == 899: print("   %4.0f m  %4.1f m/s  falls %d" % [f.pd, p.vel.length(), Game.S.falls]); if f.pd - last < 20.0: slow += 1; last = f.pd
 	print("  furthest from the middle %.1f m of %.1f" % [wide, Finale.HALF]); check(f.ending, "reaches the end in %.0f s with %d falls" % [f.t, Game.S.falls]); check(Game.S.falls <= 2, "the road holds"); check(slow == 0, "never stuck"); print("  %.2f ms for each step of the game" % ((Time.get_ticks_usec() - t0) / 1000.0 / n))
-
-## hop at each gap, and swing over the wide one
-func _gaps(f: Finale) -> void:
-	for i in f.holes.size():
-		var h: Array = f.holes[i]
-		if f.pd > h[0] - 4.0 and f.pd < h[0] + 3.0 and p.ride and not Game.has("nohop"): p.ctl.fake["jump"] = 1.0; p.ctl.fake["jump!"] = true
-		if i == 1 and f.pd > h[0] - 1.0 and f.pd < h[1] and not p.ride: p.ctl.fake["tether"] = 1.0

@@ -89,10 +89,12 @@ func _process(dt: float) -> void:
 func look() -> void:
 	if busy or state in [LOADING, READY]: return
 	busy = true; var was := state; state = LOOKING if was != FOUND else FOUND; http.timeout = 20.0
-	if http.request(feed, ["Cache-Control: no-cache"]) != OK: busy = false; state = was; return
+	if http.request(feed, ["Cache-Control: no-cache"]) != OK: busy = false; state = was; _missed(); return
 	turn += 1; var me := turn; var r: Array = await http.request_completed; if me != turn: return
 	busy = false
 	var d := _read(r[3]) if r[0] == OK and r[1] == 200 else {}
+	if d.is_empty(): _missed()
+	else: misses = 0
 	if d.is_empty() or not newer(d.version, mine()): state = was if d.is_empty() else NONE; turned.emit(); return
 	if new_.get("version", "") != d.version: told = false
 	new_ = d; files = feed.get_base_dir() if feed != FEED else HOME + "/download/v" + d.version
@@ -103,6 +105,11 @@ func look() -> void:
 		else: DirAccess.remove_absolute(_whole())
 	if state == FOUND and (Game.set_.updates == "auto" or _chosen() == new_.version): begin("close")
 	turned.emit()
+
+## no answer: a slow start, or the network is not up yet. It asks again soon, then less and less often
+var misses := 0
+const AGAIN := [20.0, 60.0, 300.0, 900.0]
+func _missed() -> void: look_in = AGAIN[mini(misses, AGAIN.size() - 1)]; misses += 1
 
 ## only what looks exactly like an answer is believed
 static func _read(b: PackedByteArray) -> Dictionary:

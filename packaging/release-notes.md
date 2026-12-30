@@ -5,6 +5,7 @@ New in 1.3.1:
 - **Burr shows how it feels:** dizzy after a hard knock, shaking itself dry after the lake, proud of a broken clamp, shivering in the snow. Left alone, it looks up at the nearest giant and sits down to watch.
 - **Lamps stand properly:** many on the giants stuck into a wall, a road or an edge. Each now has a flat, clear place.
 - **Lamps are safe:** rust mites turn round before they reach one.
+- **New versions are noticed sooner:** when the first look fails, for example because the Wi-Fi is still connecting, the game looks again after 20 seconds instead of three hours.
 
 New in 1.3.0:
 

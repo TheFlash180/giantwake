@@ -36,6 +36,7 @@ Speed on a real graphics card, sound, music, how the controls feel, rumble. No p
 - In GDScript `if a: x; if b: y` and then `else:` on the next line belongs to the inner `if`. It emptied the menu, once.
 - Fog in the air (High and Ultra only) lies over everything behind it, so it must stay thin on a clear day.
 - `Game.testing` is also true for `--fetch` (the copy that finishes a download after closing), so what it must do needs `Updates.starts()`. A test can't see such a switch, because it is marked the same way: only the real Windows run did.
+- After `day:` in a film add `warm:30`: the lake mirrors the old sky for some drawn frames, and looked white at night. `mist:1` gives the morning mist.
 - `tools/film.sh` turns the 3D picture off while waiting (`disable_3d`), because turning the whole render loop off stalls the software driver.
 - Physics sees a moved body one step late; `MovingPart` keeps seen, now and carry.
 - Magnet roads need collision layer 1|4.

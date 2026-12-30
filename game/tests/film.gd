@@ -126,6 +126,7 @@ func _do(k: String, v: String) -> void:
 		"way":      # marks on the map: way:x,z+marrow+x,z
 			for w9 in v.split("+"): m.way.toggle(Array(w9.split_floats(",")) if "," in w9 else w9)
 		"env": Game.world.env.set(v.get_slice("=", 0), JSON.parse_string(v.get_slice("=", 1)))      # env:volumetric_fog_enabled=false
+		"mist": m.weather.mist(v == "1")
 		"rain": m.weather.rain_t = float(v); m.weather.fast = true
 		"where": print("WHERE burr ", p.global_position, " ground ", Game.world.height(p.global_position.x, p.global_position.z), " cam ", m.cam.cam.global_position, " dist ", m.cam.dist, " near ", m.cam._near, " held ", m.cam.held.is_valid(), " state ", p.state if "state" in p else "")
 		"day": m.weather.day = float(v); m.weather.fast = true

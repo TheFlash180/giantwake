@@ -2,21 +2,19 @@
 Read DESIGN.md first, then this. Set up a fresh machine with `tools/setup.sh`.
 
 ## Works, with a robot test for each
-- The valley, weather, day and night, lake that fills; Burr (legs, wheel, magnet roads, kick, tether, glide, steps over kerbs).
-- Marrow, Thresher, Heron, Wether from the first lamp to the waking: `tools/test.sh level --giants=heron --id=heron --bare`
-- The Round (last road over all of them) and the ending: `tools/test.sh round --bare`
-- Every leg can be climbed: `tools/test.sh climb --giants=marrow --bare --s=900`; the ways drawn in each model: `ways`.
-- Title, pause, options (with key changing), journal, map with travel, paint, credits, photo mode, runs against the clock, waystones, sparks.
+All tests: `tools/test.sh <name> [--giants=heron,...] [--bare]`; `tools/check.sh` compiles everything first.
+- The valley, weather, day and night, lake that fills; Burr (legs, wheel, magnet roads, kick, tether, glide).
+- All five giants from the first lamp to the waking: `level --id=heron`; every leg: `climb`; the ways drawn in each model: `ways`, `roads`.
+- The Round (last road over all of them, then the open road with gaps, a swing and lights) and the ending: `round`.
+- Ten runs, sparks and waystones can all be reached: `runs`, `runs --stones`, `runs --sparks`.
+- Every screen with a controller alone: `pad`. Old faults stay mended: `bugs`. Saving and loading: `again`. Random buttons: `monkey`. Script cost: `cost`.
+- Pictures of any moment: `tools/film.sh` (`ARGS=--quality=2` for the High preset).
 
-## In hand
-- Widow's model (branch wip-legsB), last work on Thresher and Heron (wip-tall), music (wip-sound). Merge these when done.
+## Release
+The "Build" action (`.github/workflows/build.yml`) makes the installer, then installs, plays, saves and removes it on a real Windows machine. With release = yes it publishes. 0.x versions are marked as early copies.
 
-## Still to do
-- Look at every screen and giant in pictures (`tools/film.sh`, `tools/shots.sh`) and mend what looks wrong.
-- Menus with a controller only: a test. Every giant in all weathers. Trees cleared from the giants' paths.
-- Speed: far giants simpler, load time, memory. There is no graphics card on the build machine, so say so honestly.
-- Windows export, installer, icon, GitHub release. ASSETS.md, README.
-- Critics: play feel, looks, words, bugs.
+## Can't be judged on the build machine
+Speed on a real graphics card, sound, music, how the controls feel, rumble. No person has played it with a controller yet, unless the owner has said so.
 
 ## Things learnt
 - `tools/film.sh` turns the 3D picture off while waiting (`disable_3d`), because turning the whole render loop off stalls the software driver.

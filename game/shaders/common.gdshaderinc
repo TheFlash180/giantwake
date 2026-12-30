@@ -34,7 +34,7 @@ vec3 turf(vec2 p, float dryness) {
 float snow_line(vec3 p, float up) {
 	float n = fbm2(p.xz * .03) * 60.0 + noise2(p.xz * .4) * 9.0;
 	float line = mix(285.0, 175.0, g_snow);
-	return smoothstep(line, line + 26.0, p.y + n - 30.0) * smoothstep(.62, .8, up);
+	return smoothstep(line, line + 26.0, p.y + n - 30.0) * smoothstep(.5, .84, up + (noise2(p.xz * .06) - .5) * .16);
 }
 vec3 wind_at(vec2 p, float t) {
 	vec2 d = vec2(.86, .5);

@@ -13,7 +13,7 @@ func _init(player: Player, body: Node3D) -> void: p = player; core = body
 
 func _ready() -> void:
 	top_level = true; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; process_priority = 21      # after Burr has moved
-	var cone := CylinderMesh.new(); cone.top_radius = .10; cone.bottom_radius = .07; cone.height = 1.0; cone.radial_segments = 20; cone.rings = 6; cone.cap_top = false; cone.cap_bottom = false
+	var cone := CylinderMesh.new(); cone.top_radius = .115; cone.bottom_radius = .035; cone.height = 1.0; cone.radial_segments = 20; cone.rings = 6; cone.cap_top = false; cone.cap_bottom = false
 	var nozzle := CylinderMesh.new(); nozzle.top_radius = .075; nozzle.bottom_radius = .115; nozzle.height = .13; nozzle.radial_segments = 20; nozzle.cap_bottom = false
 	var iron := StandardMaterial3D.new(); iron.albedo_color = Color(.09, .085, .08); iron.metallic = .8; iron.roughness = .5; iron.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for s in [-1.0, 1.0]:

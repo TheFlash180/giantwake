@@ -1,6 +1,13 @@
-**Giantwake 1.0.1**
+**Giantwake 1.1.0**
 
-New in 1.0.1: a speed report. The game notes how smoothly it runs on your computer and where it does not. Find it with *Options, Picture, Speed report*. It stays on your computer.
+New in 1.1.0, from the first player's notes:
+
+- **Driving with a controller:** the right trigger is the speed, the further down the faster. The left trigger is a brake. The stick only steers, and gently for a small push. *Options, Play, Wheel steering* makes it calmer or sharper. Keyboard: Ctrl brakes.
+- **The tether** is on the left bumper. On legs and in the air the left trigger still throws it too.
+- **Gliding** is quicker, forwards and down, and two small jets show that you are doing it.
+- **Railings** on the giants stop you now.
+- **Burr's sounds** are new: kicks, landings, steps, rolling, braking.
+- **Repaired:** arrows on the magnet roads that melted into lines, torn rocks hanging in the air, a leg of Marrow's that could throw the wheel off, and many unfinished corners on the giants.
 
 Five giants used to walk this valley and carry its weather, until somebody asked them to be quiet. You are Burr, a small courier machine on two legs that folds into a wheel. Drive up them, wake them, and bring the weather back.
 

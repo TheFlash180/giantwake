@@ -6,7 +6,7 @@ All tests: `tools/test.sh <name> [--giants=heron,...] [--bare]`; `tools/check.sh
 - The valley, weather, day and night, lake that fills; Burr (legs, wheel, magnet roads, kick, tether, glide).
 - All five giants from the first lamp to the waking: `level --id=heron`; every leg: `climb`; the ways drawn in each model: `ways`, `roads`.
 - The Round (last road over all of them, then the open road with gaps, a swing and lights) and the ending: `round`.
-- The whole game in one go, from an empty save through the ending: `T=1500 tools/test.sh journey` (or in parts, `--from=heron --to=wether`). Leaving at awkward moments: `leave`. The first yard, the posts and the quick ways back up all five giants (`yard.gd`, `lifts.gd`): `yard` (only the last four: `yard --lifts`).
+- The whole game in one go, from an empty save through the ending: `T=1500 tools/test.sh journey` (or in parts, `--from=heron --to=wether`). The triggers, the brake and the sail: `drive`. Leaving at awkward moments: `leave`. The first yard, the posts and the quick ways back up all five giants (`yard.gd`, `lifts.gd`): `yard` (only the last four: `yard --lifts`).
 - Ten runs, sparks and waystones can all be reached: `runs`, `runs --stones`, `runs --sparks`. How long a clean climb takes, for the climb medals: `times` (it measures; some of its climbs miss, so it is no pass or fail).
 - Every screen with a controller alone: `pad`. Old faults stay mended: `bugs`. Saving and loading: `again`. Random buttons: `monkey`. Script cost: `cost`.
 - Small life that comes with each giant, and the keepers' village (`life.gd`, `tools/make_life.py`): `life`, and `life --awake=marrow,wether` for a loaded save.

@@ -2,14 +2,14 @@
 Nothing of `ONLINE.md` is built until every **gate** here is passed. A gate is passed by a measurement or by people playing, never by an opinion.
 What this can't be: a game with a big studio's cast, film scenes and hundred hours. What it can be: a short game where nothing that is there feels cheaper than in one.
 
-## Where it stands (30 December 2026, version 1.2.1)
+## Where it stands (30 December 2026, version 1.3.0)
 | Area | Known | Not known, or not good enough |
 |---|---|---|
 | Speed | 165 pictures a second at 2560x1440, High, on an RTX 4070 Ti SUPER (1.0.1) | One very fast card only. It needs 4.0 to 5.2 ms of the 6.1 ms there are, so slower cards are the real question. 1 picture in 100 took 7.5 to 8 ms: a small stutter. Nothing measured since the giants, mountains and rocks got more detail |
 | Steadiness | One 51 ms hitch in 8 minutes; robots play the whole game with a clean log and nothing piling up | No reports from other computers. |
 | Driving | Every road can be driven at any speed; a swinging knee no longer throws the wheel | No person has judged 1.1.0 yet |
 | Gameplay | Five giants, each freed its own way; 10 runs, 80 sparks | No new player has been watched. Unknown: where they get lost, what bores them, how long it lasts, whether the five feel different enough |
-| Looks | Mountains, weather, Burr, giants redone | Burr's movement is all computed, with few gestures |
+| Looks | Mountains, weather, Burr, giants redone | Burr's movement is all computed. It now has gestures: dizzy, wet, proud, cold, in awe, tired of waiting |
 | Sound | Effects from real recordings, own music | Never heard on real speakers by the maker of the changes; the music was called "ok", which is not enough |
 | Comfort | Every key can change, large letters, colour choice, no-shake, level view, no flashes | English only. |
 | Getting it | Installer, own updates | Windows warns about an unknown maker (a certificate costs money, so this stays) |

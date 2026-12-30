@@ -53,7 +53,10 @@ func _ready() -> void:
 		legs.append([_mesh(ms.thigh, self, glow_eye), _mesh(ms.shin, self, glow_eye), _mesh(ms.foot, self, glow_eye)])
 	add_child(Jets.new(p, core))
 	mast = _mesh(ms.mast, core, glow_back); mast.position = Vector3(.06, .28, .16)
-	p.landed.connect(func(v): squash_v -= clampf(v * .55, 0, 9))
+	p.landed.connect(func(v): squash_v -= clampf(v * .55, 0, 9); if v > 27.0: due = "dizzy"; due_t = 1.5)
+	p.knocked.connect(func(): due = "dizzy"; due_t = 4.0)
+	p.splashed.connect(func(big: bool): if big: soaked = true)
+	Game.changed.connect(func(w: String): if w in ["clamp", "medal"] and due == "": due = "proud"; due_t = 5.0)
 	p.hopped.connect(func(_a): squash_v += 4.5)
 	p.kicked.connect(func(): squash_v += 2.0; mood = 1.0; kick_leg = 1 - kick_leg; kick_u = 0.0)
 
@@ -114,24 +117,69 @@ func _process(dt: float) -> void:
 	# a kick: the hip goes in, the body leans away from it and turns with the leg
 	kick_u = minf(kick_u + dt / .46, 1.0); var ks := _swing(kick_u) * (1.0 - f); var sd := 1.0 if kick_leg else -1.0
 	if kick_u < 1.0: core.basis = Basis(Vector3.UP, sd * .55 * ks) * Basis(Vector3.RIGHT, .42 * ks) * Basis(Vector3.BACK, sd * .16 * ks) * core.basis; core.position += Vector3(0, .05, -.10) * ks
+	_act(dt, f, sp)
 	_eye(dt, f); _legs(dt, f, lv, run); _mast(dt, acc)
 	glow_back.set_shader_parameter("power", (.12 + 1.5 * clampf(p.charge / p.charge_max, 0, 1)) * (1.0 if p.charge >= .98 else .45))
 	glow_rim.set_shader_parameter("power", .2 + f * clampf(sp / 25.0, 0, 1.6) + p.kick_t * 5.0 + (1.0 if p.mag else 0.0))
 	RenderingServer.global_shader_parameter_set("g_player", Vector4(t.origin.x, t.origin.y - .5 * up.y, t.origin.z, .75))
+
+## What has just happened shows on it: dizzy after a knock, shaking the lake off, proud of a broken clamp; and in the snow it shivers. Only a look: the
+## legs go on obeying at once, and whatever it is doing ends when it folds into the wheel.
+const ACTS := {"dizzy": 1.7, "shake": .95, "proud": 1.5}
+var due := ""              # to come, as soon as it stands on its legs
+var due_t := 0.0
+var act := ""
+var act_t := 0.0
+var soaked := false
+var cold := 0.0
+var sit := 0.0
+var shut := 0.0            # how far the eyes are closed by it
+var nod := 0.0             # the head up or down
+var _drip := 0
+func _act(dt: float, f: float, sp: float) -> void:
+	var stands := p.grounded and not p.wheel and f < .1; var calm := 1.0 - smoothstep(1.0, 4.5, sp); var in_water: bool = p.ride == null and Game.world.depth(p.global_position) > .1
+	if soaked and stands and not in_water: soaked = false; due = "shake"; due_t = 2.0
+	due_t -= dt; if due_t <= 0.0: due = ""
+	if due != "" and stands and act == "" and (due != "proud" or calm > .6) and not p.frozen: act = due; act_t = 0.0; due = ""; _drip = 0
+	shut = 0.0; nod = 0.0
+	if act != "":
+		act_t += dt; var u: float = act_t / ACTS[act]; var e := (1.0 - f) * smoothstep(0.0, .12, u) * (1.0 - smoothstep(.55, 1.0, u))
+		match act:
+			"dizzy": var w := act_t * 7.5; core.basis = Basis(Vector3.BACK, sin(w) * .24 * e) * Basis(Vector3.RIGHT, cos(w) * .17 * e) * core.basis; core.position += Vector3(sin(w) * .05, -.05, 0) * e; shut = .45 * e; mood = minf(mood, -.5 * e)
+			"shake":
+				var w2 := act_t * 40.0; core.basis = Basis(Vector3.UP, sin(w2) * .30 * e) * Basis(Vector3.BACK, sin(w2 + .9) * .20 * e) * core.basis; shut = .95 * e
+				if act_t > .12 + _drip * .22 and _drip < 3: _drip += 1; Fx.burst("splash", core.global_position, Vector3.UP, .30)
+			"proud":
+				e *= calm; core.basis = Basis(Vector3.RIGHT, .20 * e) * core.basis; core.position.y += .06 * e; nod = .30 * e; joy = maxf(joy, e)
+				if act_t > .25 and _drip < 1 or act_t > .55 and _drip < 2: _drip += 1; squash_v += 3.0 * calm
+		if u >= 1.0 or f > .5 or not p.grounded and act == "proud": act = ""
+	# snow on the wind: small, close shivers, and its breath shows
+	var snows: bool = Fx.it != null and Fx.it.snow_want > .2; cold = lerpf(cold, (1.0 if snows and stands else 0.0) * calm, 1.0 - exp(-1.6 * dt))
+	if cold > .02:
+		var burst_ := maxf(sin(clock * 1.3), 0.0) * cold; core.basis = Basis(Vector3.BACK, sin(clock * 61.0) * .030 * burst_) * core.basis; core.position += Vector3(sin(clock * 53.0) * .008 * burst_, -.045 * cold, 0); shut = maxf(shut, .28 * cold); nod -= .12 * cold
+		_breath -= dt; if _breath < 0.0 and cold > .7: _breath = randf_range(2.2, 3.4); Fx.burst("puff", eye.global_position - core.global_basis.z.normalized() * .45, -core.global_basis.z.normalized() + Vector3.UP * .4, .22, Color(1, 1, 1))
+	core.position.y -= .29 * sit * (1.0 - f); core.basis = core.basis * Basis(Vector3.RIGHT, .10 * sit)
+var _breath := 1.0
 
 ## left alone for a while, Burr turns round on its feet, looks up at you, is glad to see you, and goes back to waiting
 var about := 0.0
 var alone := 0.0
 func _idle(dt: float, t: Transform3D) -> void:
 	var still := p.grounded and not p.wheel and not p.frozen and not p.mag and p.vel.length() < .3 and p.brake < .1 and look_at_p == Vector3.INF and p.aim == null
-	alone = alone + dt if still else 0.0; var c := fmod(maxf(alone - 6.0, 0.0), 26.0); var to := 0.0; joy = 0.0
+	alone = alone + dt if still else 0.0; var c := fmod(maxf(alone - 6.0, 0.0), 44.0); var to := 0.0; joy = 0.0; awe = Vector3.INF
 	if alone > 6.0 and c < 5.5 and p.cam:
 		var d := t.basis.inverse() * (p.cam.cam.global_position - t.origin); to = atan2(-d.x, -d.z); if c > 1.2 and c < 4.6: joy = .8
 		if c > 1.3 and _hop < 1 or c > 1.75 and _hop < 2: _hop += 1; squash_v += 3.2
 	else: _hop = 0
+	if alone > 6.0 and c > 9.0 and c < 40.0:      # then it looks up at the nearest giant, and sits down to watch it
+		var near := 230.0
+		for g: Giant in Game.main.giants.values(): var q := g.hull.now.origin; if (p.ride == null or p.ride.giant != g) and q.distance_to(t.origin) < near: near = q.distance_to(t.origin); awe = q
+		if awe != Vector3.INF: var e := t.basis.inverse() * (awe - t.origin); to = atan2(-e.x, -e.z)
+	sit = lerpf(sit, 1.0 if alone > 6.0 and c > 15.0 and c < 38.0 and cold < .3 else 0.0, 1.0 - exp(-(3.5 if still else 14.0) * dt))
 	var was := about; var gap := angle_difference(about, to); about += clampf(gap * (1.0 - exp(-7.0 * dt)), -(5.0 if still else 16.0) * dt, (5.0 if still else 16.0) * dt)
 	turning = absf(about - was) / maxf(dt, .001); if turning > .4: walk += dt * 2.0
 var _hop := 0
+var awe := Vector3.INF     # the giant it is looking at
 var turning := 0.0
 
 func _eye(dt: float, f: float) -> void:
@@ -139,19 +187,20 @@ func _eye(dt: float, f: float) -> void:
 	var at := look_at_p
 	if at == Vector3.INF and p.aim: at = p.aim.global_position
 	if at != Vector3.INF: d = core.global_basis.inverse() * (at - core.global_position)
-	elif joy > 0.0 or absf(about) > .3 and alone > 6.0: d = core.global_basis.inverse() * (p.cam.cam.global_position - core.global_position)
+	elif awe != Vector3.INF: d = core.global_basis.inverse() * (awe - core.global_position)
+	elif joy > 0.0 and alone > 6.0 or absf(about) > .3 and alone > 6.0: d = core.global_basis.inverse() * (p.cam.cam.global_position - core.global_position)
 	elif p.cam: d = core.global_basis.inverse() * (-p.cam.view.z + p.face * 1.6)
 	d = d.normalized(); var a := atan2(-d.x, -d.z); var b := asin(clampf(d.y, -1, 1))
 	# the head turns some of the way, the eyes the rest; now and then they dart about
 	dart -= dt
 	if dart < 0.0: dart = randf_range(.5, 2.6); glance = Vector2(randf_range(-.5, .5), randf_range(-.25, .3)) if p.vel.length() < 1.0 and at == Vector3.INF and randf() < .7 else Vector2.ZERO
-	var ya := clampf(a, -.42, .42) * (1.0 - f * .7); var pi := clampf(b, -.35, .42) * (1.0 - f * .6)
+	var ya := clampf(a, -.42, .42) * (1.0 - f * .7); var pi := clampf(b + nod, -.40, .50) * (1.0 - f * .6)
 	eye.basis = eye.basis.orthonormalized().slerp(Basis(Vector3.UP, ya) * Basis(Vector3.RIGHT, pi) * Basis(Vector3.BACK, tilt), 1.0 - exp(-10.0 * dt)); eye.scale = Vector3(lerpf(1.36, 1.0, f), lerpf(1.06, 1.0, f), lerpf(1.10, 1.0, f))      # on its legs it has room for a big round head
 	gaze = gaze.lerp(Vector2(clampf(-(a - ya) * 1.6, -1, 1), clampf((b - pi) * 1.8, -1, 1)) + glance, 1.0 - exp(-18.0 * dt)).limit_length(1.0)
 	blink -= dt; if blink < -.12: blink = randf_range(.25, .4) if randf() < .18 else randf_range(1.8, 5.0)
 	mood = move_toward(mood, 0.0, dt * .4); var sp := p.vel.length(); var fear := clampf((-p.vel.y - 16.0) / 14.0, 0, 1) if not p.grounded and not p.gliding and not p.mag else 0.0
 	var wide := 1.0 + .16 * fear + .10 * clampf(p.charge / p.charge_max - .3, 0, 1)
-	var o := 0.0 if blink < 0.0 else clampf(1.0 - f * .34 - clampf(sp / 90.0, 0, .2) * f + fear * .2 - maxf(-mood, 0.0) * .3, .1, 1.2)
+	var o := 0.0 if blink < 0.0 else clampf(1.0 - f * .34 - clampf(sp / 90.0, 0, .2) * f + fear * .2 - maxf(-mood, 0.0) * .3 - shut, .06, 1.2)
 	open = lerpf(open, o, 1.0 - exp(-32.0 * dt)); smile = lerpf(smile, clampf(maxf(mood, joy) * 1.6, 0, 1), 1.0 - exp(-14.0 * dt)); slant = lerpf(slant, f * clampf(.35 + sp / 40.0, 0, 1) * (1.0 - smile) - maxf(-mood, fear) * .9, 1.0 - exp(-10.0 * dt)); tilt = lerpf(tilt, (sin(clock * .55) * .10 if sp < .5 and f < .1 else 0.0) + joy * .16, 1.0 - exp(-4.0 * dt))
 	face.set_shader_parameter("gaze", gaze); face.set_shader_parameter("open", Vector2(open, open)); face.set_shader_parameter("glad", smile); face.set_shader_parameter("slant", slant); face.set_shader_parameter("big", wide)
 var gaze := Vector2.ZERO

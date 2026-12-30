@@ -51,6 +51,11 @@ func _do(k: String, v: String) -> void:
 		"more": get_viewport().disable_3d = false; for i in int(v): await get_tree().physics_frame
 		"look":      # the map: look:x,z,zoom
 			var o := v.split_floats(","); var mv: MapView = m.menu.body.get_child(0); mv.to_zoom = o[2]; mv.to_mid = mv._inside(Vector2(o[0], o[1]), o[2]); await _t(1.0)
+		"act":       # one of Burr's gestures, <secs> in, seen from close by: act:dizzy,.4   act:sit,20 (left alone that long)   act:cold,3
+			var o := v.split(","); m.hud.visible = false; var B: Burr = m.burr; m.cam.held = func(kam: Camera3D, _d: float) -> void: var fo: Vector3 = p.global_position + Vector3.UP * .1; var fr: Vector3 = -p.global_basis.z; kam.global_transform = Transform3D(Basis.IDENTITY, fo + fr * 2.3 + fr.cross(Vector3.UP) * 1.5 + Vector3.UP * .5).looking_at(fo, Vector3.UP)
+			if o[0] == "sit": B.alone = float(o[1]); await _t(1.6)
+			elif o[0] == "cold": Fx.it.snow_want = 1.0; await _t(float(o[1])); print("cold ", B.cold, " snow ", Fx.it.snow_want)
+			else: B.act = o[0]; B.act_t = 0.0; B._drip = 0; await _t(float(o[1]))
 		"trouble": Trouble.found = true; Trouble.early = int(v); m.menu.open("title", true); await _t(.5)      # after a crash
 		"toast": Updates._tell(); await _t(.6)
 		"warm": get_viewport().disable_3d = false; for i in int(v): await get_tree().process_frame

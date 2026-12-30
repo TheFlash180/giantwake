@@ -46,3 +46,12 @@ func run() -> void:
 	var n2 := [0]; p.pulled_free.connect(func(): n2[0] += 1); tt = 0.0
 	while tt < 8.0: p.ctl.fake = {"wish": Vector3.RIGHT.rotated(Vector3.UP, tt * 4.0)}; await tick(); tt += 1.0 / 60
 	p.ctl.fake = {}; check(n2[0] == 0, "round and round in the open: left alone")
+	# its gestures, each from what really brings it on
+	var B: Burr = m.burr; var saw := func(what: String, t: float) -> bool:
+		for i in int(t * 60): await tick(); if B.act == what: return true
+		return false
+	p.ctl.fake = {}; p.put(b, Vector3.RIGHT); await secs(.6); p.knock(Vector3(0, 6, 5)); check(await saw.call("dizzy", 3.0), "dizzy after a knock")
+	p.ctl.fake = {"wish": Vector3.RIGHT}; await secs(.8); check(p.vel.length() > 8.5, "and still walks at once: %.1f m/s" % p.vel.length()); p.ctl.fake = {}; await secs(1.6)
+	Game.changed.emit("clamp"); check(await saw.call("proud", 2.0), "proud of a clamp"); await secs(1.8)
+	p.put(Vector3(0, 34, 0)); check(await saw.call("shake", 9.0), "shakes the lake off"); await secs(1.2)
+	p.put(b, Vector3.RIGHT); await secs(.5); B.alone = 22.0; await secs(2.0); check(B.sit > .9, "sits down when left alone: %.2f" % B.sit); p.ctl.fake = {"wish": Vector3.RIGHT}; await secs(.4); p.ctl.fake = {}; check(B.sit < .1, "and is up at once: %.2f" % B.sit)

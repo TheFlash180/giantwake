@@ -74,7 +74,7 @@ func apply() -> void:
 func _giants(p: Dictionary) -> void:
 	for g: Giant in main.giants.values():
 		for q: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
-			if q.get_parent() is MovingPart and q.get_parent().get_meta("mesh", null) == q: q.lod_bias = p.body; continue
+			if q.get_parent() is MovingPart and q.get_parent().get_meta("mesh", null) == q: q.lod_bias = maxf(p.body, 1.5) if q.get_aabb().size.length() > 28.0 else p.body; continue      # the hulls carry thin ribs and hoops that a coarse form loses, the legs don't
 			if q.visibility_range_end > 0.0 and not q.has_meta("far"): continue      # it knows itself
 			var m := q.get_active_material(0) as ShaderMaterial; var lit := m != null and m.shader.resource_path.ends_with("glow.gdshader"); if lit: q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			q.set_meta("far", true); q.visibility_range_end = maxf(60.0, q.get_aabb().size.length() * p.props * (4.0 if lit else 1.0))

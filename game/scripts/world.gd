@@ -200,7 +200,7 @@ func set_mood(m: Dictionary) -> void:
 	for k in [["zenith", "zenith"], ["horizon", "horizon"], ["sun_glow", "glow"], ["cloud_lit", "lit"], ["cloud_dark", "dark"], ["cover", "cover"], ["stars", "stars"], ["aurora", "aurora"], ["bright", "bright"]]:
 		sky_mat.set_shader_parameter(k[0], m[k[1]])
 	env.fog_density = m.fog * .05; env.fog_light_color = m.fogc      # the rest is air() in the shaders
-	var hzn := Color(m.horizon); var blue := hzn.lerp(m.zenith, .62).lerp(Color(.36, .50, .70) * hzn.get_luminance() * 1.5, .5); for k in [["g_air_low", hzn.lerp(blue, .45) * .80], ["g_air_blue", blue * .62], ["g_air_sun", Color(m.glow)]]: RenderingServer.global_shader_parameter_set(k[0], _lin(k[1]) * float(m.bright))
+	var thick := smoothstep(.003, .010, m.fog); var hzn := Color(m.horizon); var blue := hzn.lerp(m.zenith, .62).lerp(Color(.36, .50, .70) * hzn.get_luminance() * 1.5, .5); for k in [["g_air_low", hzn.lerp(blue, .45 * (1.0 - thick)) * lerpf(.80, .92, thick)], ["g_air_blue", blue.lerp(hzn, thick) * lerpf(.62, .88, thick)], ["g_air_sun", Color(m.glow)]]: RenderingServer.global_shader_parameter_set(k[0], _lin(k[1]) * float(m.bright))
 	RenderingServer.global_shader_parameter_set("g_air_k", m.fog * AIR); RenderingServer.global_shader_parameter_set("g_sun", to_sun); env.fog_sun_scatter = .0
 	env.volumetric_fog_density = m.vol * .2      # it lies over everything behind it, so a little is a lot: at .7 the mountains were grey paper
 	env.volumetric_fog_albedo = Color(.9, .92, .95)

@@ -20,8 +20,8 @@ float hash12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 
 // leaves between the camera and Burr, or right before the lens, thin out (0 gone, 1 there)
 float veil(vec3 p, vec2 px) {
 	vec3 a = g_cam, b = g_player.xyz; vec3 ab = b - a; float k = clamp(dot(p - a, ab) / max(dot(ab, ab), .01), 0.0, 1.0);
-	float d = distance(p, a + ab * k); float f = min(smoothstep(.7, 2.3, d), smoothstep(1.2, 4.0, distance(p, a)));
-	return step(hash12(floor(px)), f * 1.001);
+	float d = distance(p, a + ab * k); float f = min(smoothstep(.75, 1.5, d), smoothstep(1.3, 2.6, distance(p, a)));
+	return step(fract(52.9829 * fract(dot(floor(px), vec2(.06711, .00584)))), f * 1.001);      // an even pattern: loose dots look like dirt
 }
 float noise2(vec2 p) {
 	vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);

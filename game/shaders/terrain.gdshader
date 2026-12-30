@@ -54,13 +54,13 @@ void fragment() {
 	s.r = .95;
 	if (ctl.b > .02) { S t = melt(rd(q / 4.0, 2.0, dx / 4.0, dy / 4.0), 2.0, mid, p); t.c *= mix(vec3(1.0, .86, .62), vec3(.75, 1.0, .6), green_at(p)) * 1.45; over(s, t, ctl.b); }
 	float up = N.y;
-	float edge = (mac - .5) * .16;
-	float mossy = smoothstep(.90, .82, up + edge);
+	float edge = (mac - .5) * .16; float rag = (noise2(p * .8) + noise2(p * 2.3) * .6 - .8) * .15 * (1.0 - far);      // a ragged line between turf, moss and rock, not a ruled one
+	float mossy = smoothstep(.90, .82, up + edge + rag * .3);
 	if (mossy > .01) { S t = melt(rd(q / 6.5, 7.0, dx / 6.5, dy / 6.5), 7.0, mid, p); t.c *= vec3(.62, .64, .6); over(s, t, mossy * .85); }
 	if (ctl.r > .02) { S t = melt(rd(q / 4.0, 4.0, dx / 4.0, dy / 4.0), 4.0, mid, p); t.c *= 1.25; over(s, t, ctl.r * (.75 + mac * .5)); }
 	float shore = smoothstep(36.0, 30.5, wp.y + mac * 4.0);
 	if (shore > .01) { S t = melt(rd(q / 3.2, 6.0, dx / 3.2, dy / 3.2), 6.0, mid, p); t.c *= vec3(.36, .33, .28); over(s, t, shore); }
-	float cliff = smoothstep(.80, .66, up + edge);
+	float cliff = smoothstep(.80, .66, up + edge + rag);
 	if (cliff > .005) {
 		vec3 bw = pow(abs(N), vec3(4.0)); float sx = bw.x / (bw.x + bw.z);
 		vec3 w3 = wp; w3.y *= .8;
@@ -68,6 +68,7 @@ void fragment() {
 		float z = 14.0;
 		S a = rd(w3.zy / z, 3.0, ddx.zy / z, ddy.zy / z), b = rd(w3.xy / z, 3.0, ddx.xy / z, ddy.xy / z);
 		S t; t.c = mix(b.c, a.c, sx); t.h = mix(b.h, a.h, sx); t.n = mix(b.n, a.n, sx); t.r = mix(b.r, a.r, sx); t.ao = mix(b.ao, a.ao, sx);
+		if (up > .6) { float k = smoothstep(.6, .78, up); S g = rd(wp.xz / z, 3.0, ddx.xz / z, ddy.xz / z); t.c = mix(t.c, g.c, k); t.h = mix(t.h, g.h, k); t.n = mix(t.n, g.n, k); }      // seen from the side only, a level spot would be smeared
 		S f = rd(w3.zy / 71.0 * step(.5, sx) + w3.xy / 71.0 * step(sx, .5), 3.0, ddx.xy / 71.0, ddy.xy / 71.0);
 		t.c = mix(t.c, f.c, .3 + far * .45);
 		float strata = noise2(vec2(wp.y * .21 + mac2 * 6.0, 3.0));

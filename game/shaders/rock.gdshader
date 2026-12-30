@@ -3,6 +3,7 @@ shader_type spatial;
 uniform sampler2D tex_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_n : filter_linear_mipmap_anisotropic, repeat_enable, hint_normal;
 uniform sampler2D tex_r : filter_linear_mipmap, repeat_enable;
+uniform sampler2DArray grain : source_color, filter_linear_mipmap_anisotropic, repeat_enable;      // the cliffs' own stone, for close by: the scans are too coarse for a big boulder
 uniform vec3 tint = vec3(1.0);
 uniform float grey = .6;
 uniform float moss = .6;
@@ -14,6 +15,12 @@ void fragment() {
 	vec3 r = texture(tex_r, UV).rgb;
 	float m = smoothstep(.45, .85, wn.y + (fbm2(wp.xz * 1.6) - .5) * .9) * moss;
 	c = mix(c, turf(wp.xz, .2) * (.7 + noise2(wp.xz * 14.0) * .6), m);
+	float nd = smoothstep(45.0, 12.0, distance(wp, g_cam));
+	if (nd > .0) {      // only its fine grain: what is broader than a hand would make blotches
+		bool gt = abs(wn.y) > .6; bool gs = abs(wn.x) > abs(wn.z); vec3 wx = dFdx(wp) / 1.3; vec3 wy = dFdy(wp) / 1.3; vec3 gu = vec3((gt ? wp.xz : gs ? wp.zy : wp.xy) / 1.3, 3.0);
+		vec2 gx = gt ? wx.xz : gs ? wx.zy : wx.xy; vec2 gy = gt ? wy.xz : gs ? wy.zy : wy.xy;
+		float fine = dot(textureGrad(grain, gu, gx, gy).rgb, vec3(1.0)) / dot(textureLod(grain, gu, 7.0).rgb, vec3(1.0)); c *= mix(1.0, clamp(pow(fine, 1.6), .3, 1.8), nd * mix(.9, .6, m));
+	}
 	float s = snow_line(wp, wn.y); c = mix(c, vec3(.74, .78, .84), s);
 	ALBEDO = c * mix(1.0, .62, g_wet);
 	ROUGHNESS = mix(mix(r.g, .92, m), .3, g_wet * .7); SPECULAR = .35;

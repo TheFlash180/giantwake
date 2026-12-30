@@ -25,6 +25,7 @@ const BRAKE := 38.0             # from full speed to nothing in under a second
 const KICK := 13.0
 const L_SOLID := 1
 const L_MAG := 4
+const L_TREE := 32              # trunks stop Burr but not the camera, which thins them out instead
 const L_RAIL := 16             # railings: low walls that only Burr feels
 
 var ctl: Controls
@@ -93,7 +94,7 @@ signal knocked
 signal tethered(on: bool)
 
 func _init() -> void:
-	collision_layer = 8; collision_mask = L_SOLID | L_RAIL
+	collision_layer = 8; collision_mask = L_SOLID | L_RAIL | L_TREE
 	platform_floor_layers = 0; platform_wall_layers = 0
 	floor_snap_length = 0.0; floor_max_angle = deg_to_rad(52); safe_margin = .02; max_slides = 5
 	motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
@@ -218,6 +219,7 @@ var coast := 0.0
 var latch_new := false
 var press_t := 0.0
 var side_in := 0.0
+var bump := 0.0                 # just after a knock the wheel keeps its nose where it was, and slides on that way
 ## straight on, as fast as the trigger says; the stick turns the way ahead
 func _drive(mv: Vector2, gas: float) -> Vector3:
 	side_in = signf(mv.x) * pow(minf(absf(mv.x), 1.0), 1.7)
@@ -316,7 +318,7 @@ func _slide(dt: float, snap: float) -> void:
 const STAIR := .52
 func _step_up(dt: float) -> bool:
 	var go := Vector3(vel.x, 0, vel.z); if go.length() < .2: return false
-	go = go.normalized() * maxf(go.length() * dt, .16); var t := global_transform
+	go = go.normalized() * maxf(go.length() * dt, .26); var t := global_transform
 	if test_move(t, Vector3.UP * STAIR): return false
 	t.origin += Vector3.UP * STAIR
 	if test_move(t, go): return false
@@ -324,6 +326,10 @@ func _step_up(dt: float) -> bool:
 	if not test_move(t, Vector3.DOWN * (STAIR + .05), k) or k.get_normal().y < .7: return false
 	var to := t.origin + k.get_travel(); if to.y - global_position.y < .03: return false
 	global_position = to; return true
+
+## what the wheel met is the edge of something low with a level top
+func _edge(at: Vector3, n: Vector3) -> bool:
+	var o := at + Vector3(vel.x, 0, vel.z).normalized() * .08; var h := _ray(o + Vector3.UP * .4, o - Vector3.UP * .15); return not h.is_empty() and h.normal.dot(ground_n) > .96 and h.normal.dot(n) < .95
 
 func _soft(fall: float) -> void:
 	if soft and wheel and fall > 12.0: vel += face * minf((fall - 12.0) * .55, 14.0)
@@ -343,6 +349,12 @@ func _air_ride(dt: float) -> void:
 	if ride and ride != airy and global_position.distance_to(ride.now.origin) > (95.0 if ride.giant and ride.giant.id == "widow" else 55.0):      # her needle stands far out: a hop there is still a hop on her
 		_swap(null, dt)
 
+## the way the wheel looks: along its path, but a knock does not swing it round at once
+func _nose(to: Vector3, dt: float) -> void:
+	bump -= dt; if not driving: face = to; return
+	var a := face.slide(Vector3.UP).signed_angle_to(to.slide(Vector3.UP), Vector3.UP); var r := 6.0 if bump <= 0.0 else 2.5 if absf(a) < 1.0 else 0.0
+	face = to if absf(a) <= r * dt else face.rotated(Vector3.UP, clampf(a, -r * dt, r * dt)).normalized()
+
 # --- as a wheel, on ordinary ground ---------------------------------------------
 func _wheel_move(wish: Vector3, dt: float) -> void:
 	up = Vector3.UP; gliding = false
@@ -353,6 +365,9 @@ func _wheel_move(wish: Vector3, dt: float) -> void:
 		var w := wish - n * wish.dot(n)
 		if driving: var r2 := _steer(lerpf(4.0, 1.5, clampf(sp / 30.0, 0, 1)), dt); v = v.rotated(n, r2); dir = dir.rotated(n, r2); w = w.rotated(n, r2); face = face.rotated(Vector3.UP, r2); steer_lean = lerpf(steer_lean, side_in * -clampf(sp / 16.0, 0, 1), 1.0 - exp(-7.0 * dt))
 		v += (Vector3.DOWN - n * Vector3.DOWN.dot(n)) * GRAV * .8 * dt    # hills pull
+		var nose := (face - n * face.dot(n)).normalized(); var back := driving and nose.length() > .5 and v.dot(nose) < -.1
+		if back: v = v.move_toward(Vector3.ZERO, 22.0 * dt); dir = nose; sp = 0.0      # knocked or rolling back: it does not turn round by itself
+		elif driving and bump > 0.0 and sp > .5 and nose.length() > .5: v = v.rotated(n, clampf(dir.signed_angle_to(nose, n), -4.0 * dt, 4.0 * dt)); dir = v.normalized()
 		if w.length() > .1:
 			var wd := w.normalized(); var dot := dir.dot(wd)
 			if sp < 3.0 or dot > -.55:
@@ -371,13 +386,13 @@ func _wheel_move(wish: Vector3, dt: float) -> void:
 		var drag := .25 + (sp - WHEEL_TOP) * .16 if sp > WHEEL_TOP else (.35 if w.length() > .1 else (3.2 if driving else 2.2))
 		v = v.move_toward(Vector3.ZERO, drag * dt)
 		vel = v
-		if v.length() > .6: face = v.normalized()
+		if v.length() > .6 and not back: _nose(v.normalized(), dt)
 	else:
 		var flat := Vector3(vel.x, 0, vel.z); var sp2 := flat.length()
 		flat += wish * 15.0 * dt
 		if flat.length() > maxf(sp2, 14.0): flat = flat.normalized() * maxf(sp2, 14.0)
 		vel = Vector3(flat.x, maxf(vel.y - GRAV * dt, -FALL_MAX * 1.2), flat.z)
-		if flat.length() > .6: face = flat.normalized()
+		if flat.length() > .6: _nose(flat.normalized(), dt)
 		steer_lean = lerpf(steer_lean, 0.0, 1.0 - exp(-5.0 * dt))
 	_jumps(dt)
 	# move, keeping the speed over crests and through dips
@@ -387,6 +402,7 @@ func _wheel_move(wish: Vector3, dt: float) -> void:
 		var c := move_and_collide(left, false, .02, true)
 		if not c: break
 		var cn := c.get_normal(); left = c.get_remainder()
+		if was and cn.y < .97 and _edge(c.get_position(), cn) and _step_up(dt): vel *= .985; got = true; break      # a kerb is a bump, not a ramp and not a wall
 		if cn.dot(Vector3.UP) > .55:
 			got = true; ground_n = cn
 			var s := vel.length(); var flatv := vel - cn * vel.dot(cn)
@@ -394,7 +410,7 @@ func _wheel_move(wish: Vector3, dt: float) -> void:
 			vel = flatv
 			var cc := c.get_collider(); _swap(MovingPart.under(cc), dt)
 		else:
-			var hit := -vel.dot(cn); vel -= cn * vel.dot(cn) * 1.25
+			var hit := -vel.dot(cn); vel -= cn * vel.dot(cn) * (1.12 if driving else 1.25); bump = .4
 			if hit > 9.0: ctl.rumble(.4, .8, .18); landed.emit(hit)
 		left = left - cn * left.dot(cn)
 	if not got and was and vel.dot(ground_n) < 2.0:

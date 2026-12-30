@@ -20,6 +20,7 @@ class Leg:
 	var lay := Vector3.UP
 	var tip := 0.0
 	var home_z := 0.0
+	var hole := 0.0             # how far the way up would have to leave the shin to reach the ground
 
 var id := ""
 var data := {}
@@ -161,7 +162,24 @@ func place(d: float) -> void:
 	s = d; quiet = true; pos = on_route(s); var a := on_route(s + 12.0) - on_route(s - 12.0); yaw = atan2(-a.x, -a.z)
 	for i in legs.size():
 		var l := legs[i]; l.at = _home(l, 0.0); l.from = l.at; l.to = l.at; l.up = false
-	_pose(1.0 / 60.0); _pose(1.0 / 60.0); quiet = false
+	_pose(1.0 / 60.0); _pose(1.0 / 60.0)
+	if rise < .5: for l in legs: if l.hole > -.8 or _treed(l): _settle(l)
+	_pose(1.0 / 60.0); quiet = false
+
+## a tree in the way of the road up this leg
+func _treed(l: Leg) -> bool:
+	if Game.world.flora == null: return false
+	var c: Vector3 = l.parts[4][0].now.origin
+	for t: Vector3 in Game.world.flora.tree_spots: if absf(t.x - c.x) < 6.5 and absf(t.y - c.z) < 6.5: return true
+	return false
+
+## asleep on a hillside: the nearest spot from where the road on this leg comes down to the ground
+func _settle(l: Leg) -> void:
+	var h := l.at; var o := Basis(Vector3.UP, yaw) * l.out; var a := o.cross(Vector3.UP); var best := l.hole + (9.0 if _treed(l) else 0.0); var to := h
+	for q: Vector2 in [Vector2(-3, 0), Vector2(3, 0), Vector2(0, 4), Vector2(0, -4), Vector2(-6, 0), Vector2(6, 0), Vector2(-5, 5), Vector2(-5, -5), Vector2(5, 5), Vector2(5, -5), Vector2(0, 8), Vector2(0, -8), Vector2(-9, 0), Vector2(9, 0)]:
+		l.at = _ground(h + o * q.x + a * q.y); _leg(l, hull.now); var k := l.hole + (9.0 if _treed(l) else 0.0); if k < best - .3: best = k; to = l.at
+		if best < -.8: break
+	l.at = to; l.from = to; l.to = to
 
 func _ground(p: Vector3) -> Vector3: p.y = Game.world.height(p.x, p.z) + ankle - .25; return p
 
@@ -249,6 +267,7 @@ func _leg(l: Leg, t: Transform3D) -> void:
 	var gy := l.at.y - ankle if l.up else Game.world.height(c.x, c.z)
 	if not l.up: gy = Game.world.height(c.x + b2.x * 2.0, c.z + b2.z * 2.0) * .5 + gy * .5
 	c += b2 * ((c.y - gy - curl) / maxf(-b2.y, .3))
+	l.hole = b2.dot(c - knee) - (shin + 1.7); if l.hole > 0.0: c -= b2 * l.hole      # never off the end of the shin: a hole in the road is worse than a ramp a little over the ground
 	# a leaning shin: the ramp turns with it, so the two meet without a step. An upright one: the ramp stays level
 	var ry := y2 * .5 - b2 * .866; var g := Vector3.UP
 	if not l.up: g = Game.world.normal(c.x, c.z); g = (g - x * g.dot(x)).normalized()

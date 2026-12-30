@@ -78,7 +78,7 @@ func _process(dt: float) -> void:
 		var f := frame.inverse() * p.face; var ty := atan2(-f.x, -f.z) if Vector2(f.x, f.z).length() > .4 else yaw      # straight up a wall seen level: nothing to swing to
 		var k := auto * (1.0 - exp(-clampf(sp / 9.0, .4, 2.6) * clampf((idle - .35) * 1.5, 0, 1) * dt))
 		var diff := wrapf(ty - yaw, -PI, PI)
-		if absf(diff) < 2.6: yaw += diff * k
+		if p.driving or absf(diff) < 2.6: yaw += clampf(diff * k, -3.4 * dt, 3.4 * dt)      # quick, but never a whip
 		var tp := clampf(asin(clampf(f.y, -1, 1)) * .55 - .16, -.9, .5); pitch = lerpf(pitch, tp, k * .7)
 	elif ctl.hit("recentre"): var f2 := frame.inverse() * p.face; yaw = atan2(-f2.x, -f2.z); pitch = -.2
 	pitch = clampf(pitch, -1.35, 1.1); _view()
@@ -101,7 +101,7 @@ func _process(dt: float) -> void:
 			if k2 > best + .12: best = k2; lift = l2
 	_lift = lerpf(_lift, lift, 1.0 - exp(-7.0 * dt)); if _lift > .002: back = back.rotated(view.x, -_lift)
 	var safe: float = _clear(ss, back * dist + side)
-	_near = minf(lerpf(_near, safe, 1.0 - exp(-4.0 * dt)), safe)
+	_near = lerpf(_near, safe, 1.0 - exp(-4.0 * dt)) if safe > _near else maxf(safe, _near - 7.0 * dt)      # in within a tenth of a second or so: at once is a jolt
 	shake = maxf(0.0, shake - dt * .9); kick = maxf(0.0, kick - dt * 2.4)
 	var s := shake * shake * 6.0 * shake_scale
 	var off := (view.x * sin(clock * 47.0) + view.y * sin(clock * 59.0 + 1.0)) * s * .22

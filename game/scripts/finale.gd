@@ -218,7 +218,7 @@ func _physics_process(dt: float) -> void:
 	if not on: return
 	lead += PACE * dt
 	for g in walkers: g.speed = PACE
-	if ending: main.weather.force.mood = _sky(1.0); _solid(); return
+	if ending: main.weather.force.mood = _late(); _solid(); return
 	var p: Player = Game.player; var o := p.global_position
 	if p.frozen: _solid(); return
 	t += dt
@@ -239,6 +239,9 @@ func _physics_process(dt: float) -> void:
 func _sky(k: float) -> Dictionary:
 	if k < .72: return World.mix_mood(World.MOODS.night, World.MOODS.gold, smoothstep(.38, .72, k))
 	return World.mix_mood(World.MOODS.gold, World.MOODS.fair, smoothstep(.8, 1.0, k))
+
+## the light of the ending: a clear warm morning
+func _late() -> Dictionary: var m := World.mix_mood(World.MOODS.fair, World.MOODS.gold, .38); m.fog = .00022; m.vol = .0003; m.elev = 20.0; return m
 
 func _pass(q: Dictionary) -> void:
 	q.done = true; gate += 1; q.glow.set_shader_parameter("power", 3.0); Sound.play("spark_all"); Game.player.ctl.rumble(.4, .7, .25)
@@ -283,22 +286,29 @@ func _process(dt: float) -> void:
 
 func _strip(m: ArrayMesh, d: float, e: float, s0: float) -> void:
 	var v: PackedVector3Array = []; var n: PackedVector3Array = []; var u: PackedVector2Array = []
+	var ix: PackedInt32Array = []; var row := 0
 	while true:
-		var f := frame(d, s0); var x := f.basis.x * HALF; v.append(f.origin - x); v.append(f.origin + x); n.append(f.basis.y); n.append(f.basis.y); u.append(Vector2(0, d)); u.append(Vector2(1, d))
+		var f := frame(d, s0); var x := f.basis.x * HALF
+		for c in ACROSS + 1: var k := float(c) / ACROSS; v.append(f.origin + x * (k * 2.0 - 1.0)); n.append(f.basis.y); u.append(Vector2(k, d))
+		if row > 0: for c in ACROSS: var i := row * (ACROSS + 1) + c; var j := i - ACROSS - 1; ix.append_array([j, i, j + 1, j + 1, i, i + 1])
+		row += 1
 		if d >= e: break
 		d = minf(e, d + (STEP if absf(d - pd) < 45.0 else (3.0 if absf(d - pd) < 160.0 else 7.0)))
-	if v.size() < 4: return
-	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV] = u; m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, a)
+	if row < 2: return
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV] = u; a[Mesh.ARRAY_INDEX] = ix; m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+const ACROSS := 6                 # so it bends and twists softly
 
 # --- the end --------------------------------------------------------------------------
 var end_t := 0.0
 func _end() -> void:
-	ending = true; end_t = 0.0; bead_mm.hide(); hooks[0].node.hide(); hooks[0].node.remove_from_group("anchor"); main.hud.note("The Round", "%d of %d lights gathered" % [got, beads.size()]); var p: Player = Game.player; var best: float = Game.S.times.get("round", 0.0)
+	ending = true; end_t = 0.0; bead_mm.hide(); for q in gates.slice(0, -1): q.node.hide()
+	hooks[0].node.hide(); hooks[0].node.remove_from_group("anchor"); main.hud.note("The Round", "%d of %d lights gathered" % [got, beads.size()]); var p: Player = Game.player; var best: float = Game.S.times.get("round", 0.0)
 	if best == 0.0 or t < best: Game.S.times["round"] = t
 	Game.S.ended = true; Game.save_game(); p.ctl.rumble(1, 1, .8); Sound.tune("end", 2.0); Sound.play("wake"); main.phase = "end"; main.hud.cinema(true); main.cam.held = _film
 	Fx.burst("boom", p.global_position, Vector3.UP, 2.5); await main.wait(1.6 if not Game.testing else .1); p.frozen = true; p.to_legs(); main.burr.mood = 1.0
 	if Game.testing and not Game.has("film"): return
-	for g in walkers: Sound.play("voice/" + _id_of(g), g.hull.global_position, 2, 1.0, 500.0); await main.wait(2.2)
+	await main.wait(BURR - end_t)
+	for g in walkers: Sound.play("voice/" + _id_of(g), g.hull.global_position, 2, 1.0, 500.0); await main.wait(EACH)
 	main.hud.words.anchor_top = .42
 	await main.wait(3.0); main.skip_ok = true
 	for l in Story.ENDING:
@@ -306,11 +316,19 @@ func _end() -> void:
 		main.hud.speak(l, "", 3.4); await main.wait(4.4)
 	main.skip_ok = false; await main.hud.fade(1.0, 3.0).finished; main.restart()
 
+## the ending: Burr, then each giant going by as it calls, then all of them over the water
+const BURR := 5.0
+const EACH := 3.0
+const SHOTS := {"widow": [62.0, 58.0, 4.0, 58.0, 52.0], "thresher": [96.0, 46.0, 5.0, 34.0, 46.0], "heron": [92.0, 64.0, 4.0, 90.0, 64.0], "marrow": [128.0, 62.0, 6.0, 34.0, 46.0], "wether": [118.0, -62.0, 8.0, 48.0, 50.0]}      # ahead, aside, up, look at, lens
 func _film(c: Camera3D, _dt: float) -> void:
-	var p: Vector3 = Game.player.global_position
-	if end_t < 6.0: var f := frame(minf(pd, (rows - 3) * STEP), lead); var a := end_t * .12; c.fov = 48; c.look_at_from_position(p + f.basis.x * (3.5 + end_t * .5) + Vector3.UP * (1.0 + end_t * .3) - f.basis.z * (3.0 - a * 4.0), p + Vector3.UP * .3); return
+	var p: Vector3 = Game.player.global_position; var turn := int((end_t - BURR) / EACH)
+	if end_t >= BURR and turn < walkers.size():
+		var g: Giant = walkers[turn]; var q: Array = SHOTS[_id_of(g)]; var fw := (-g.hull.global_basis.z).slide(Vector3.UP).normalized(); var k := fposmod(end_t - BURR, EACH)
+		var at2 := g.pos + fw * (float(q[0]) - k * 1.5) + fw.cross(Vector3.UP) * float(q[1]); at2.y = maxf(Game.world.height(at2.x, at2.z), Game.world.lake_y) + float(q[2]) + k * .4
+		c.fov = float(q[4]); c.look_at_from_position(at2, g.pos + Vector3.UP * float(q[3]) + fw * 12.0); return
+	if end_t < BURR: var f := frame(minf(pd, (rows - 3) * STEP), lead); var a := end_t * .12; c.fov = 48; c.look_at_from_position(p + f.basis.x * (3.5 + end_t * .5) + Vector3.UP * (1.0 + end_t * .3) - f.basis.z * (3.0 - a * 4.0), p + Vector3.UP * .3); return
 	# from the far shore of the lake, with all five of them in sight and the water between
 	var mid := Vector3.ZERO; for g in walkers: mid += (g as Giant).pos / walkers.size()
 	var o := Vector3.ZERO; for q in range(0, base_p.size(), 20): o += base_p[q]
-	o /= ceilf(base_p.size() / 20.0); var k := end_t - 6.0; var way := (o - mid).slide(Vector3.UP); var at := o + way.rotated(Vector3.UP, -.22 + k * .005) * (.95 - minf(k * .004, .25)); at.y = maxf(Game.world.height(at.x, at.z), Game.world.lake_y) + 26.0 + k * .5
+	o /= ceilf(base_p.size() / 20.0); var k := end_t - BURR - EACH * walkers.size(); var way := (o - mid).slide(Vector3.UP); var at := o + way.rotated(Vector3.UP, -.22 + k * .005) * (.95 - minf(k * .004, .25)); at.y = maxf(Game.world.height(at.x, at.z), Game.world.lake_y) + 26.0 + k * .5
 	c.fov = 44; c.look_at_from_position(at, mid + Vector3.UP * 30.0)

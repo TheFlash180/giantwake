@@ -163,7 +163,7 @@ class Marks extends Control:
 			var c := size * .5; var e := size * .5 - Vector2(70, 80)
 			if behind: s = c - (s - c); s = c + (s - c).normalized() * 9999.0 if (s - c).length() > 1.0 else c + Vector2(0, 9999)
 			var o := s - c; var over := maxf(absf(o.x) / e.x, absf(o.y) / e.y); if over > 1.0: o /= over; a *= .8
-			s = c + o; var col: Color = Color(m.get("col", Ui.AMBER), a); var q := 8.0
+			s = c + o; var mk: int = Game.set_.mark; var col: Color = Color(m.get("col", Ui.AMBER) if mk == 0 or m.get("col") == Ui.PALE else Ui.MARKS[mk], a); var q := 8.0
 			draw_colored_polygon([s + Vector2(0, -q * 1.4), s + Vector2(q, 0), s + Vector2(0, q * 1.4), s + Vector2(-q, 0)], Color(0, 0, 0, a * .45)); draw_polyline([s + Vector2(0, -q * 1.4), s + Vector2(q, 0), s + Vector2(0, q * 1.4), s + Vector2(-q, 0), s + Vector2(0, -q * 1.4)], col, 2.0, true)
 			if m.get("fill", false): draw_circle(s, 3.0, col)
 			if d > 30.0: var t := "%d m" % int(round(d / 10.0) * 10); draw_string(Ui.f_ui, s + Vector2(-40, 32), t, HORIZONTAL_ALIGNMENT_CENTER, 80, Ui.size(19), Color(Ui.PALE, a * .8))

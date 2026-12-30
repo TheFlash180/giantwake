@@ -156,7 +156,7 @@ func _p_credits() -> void:
 func _p_paint() -> void:
 	var v := _col(110, 110, 560); _head(v, "Paint"); var s := _scroll(v, _hh() - 420)
 	for i in Story.PAINTS.size():
-		var p: Array = Story.PAINTS[i]; var ok: bool = main.has_paint(i); var b := _b(s, p[0] + ("" if ok else ("   %d sparks" % p[3] if p[3] else "   %d gold runs" % p[4])), func(): Game.S.paint = i; Game.dirty = true; main.apply_paint(); _build(), 28)
+		var p: Array = Story.PAINTS[i]; var ok: bool = main.has_paint(i); var b := _b(s, p[0] + ("" if ok else ("   everything" if i == Rest.paint() else "   %d sparks" % p[3] if p[3] else "   %d gold runs" % p[4])), func(): Game.S.paint = i; Game.dirty = true; main.apply_paint(); _build(), 28)
 		b.disabled = not ok; b.focus_mode = Control.FOCUS_ALL if ok else Control.FOCUS_NONE; if Game.S.paint == i: b.add_theme_color_override("font_color", Ui.AMBER)
 		b.focus_entered.connect(func(): main.try_paint(i))
 
@@ -164,17 +164,21 @@ func _p_journal() -> void:
 	var v := _col(110, 100, 900); _head(v, "Journal"); _tabs(v); var s := _scroll(v, _hh() - 420)
 	if tab == 0:
 		var n: int = Game.S.sparks.size()
-		for id in Game.ORDER: var on: bool = Game.is_awake(id); _info(s, id.capitalize() if on or id in Game.S.met else "?", (Story.TITLES[id] + "   awake") if on else ("asleep" if id in Game.S.met else "not yet found"), on)
-		s.add_child(Ui.gap(16)); _info(s, "Sparks", "%d of %d" % [n, main.spark_total()], n > 0)
-		for g in Game.GIFTS: _info(s, "   at %d sparks" % g[0], g[2] if n >= g[0] else "a gift", n >= g[0])
+		for id in Game.ORDER: var on: bool = Game.is_awake(id); _info(s, id.capitalize() if on or id in Game.S.met else "?", (Story.TITLES[id] + "   gave you " + Story.GIFT[id][0].to_lower()) if on else ("asleep" if id in Game.S.met else "not yet found"), on)
+		s.add_child(Ui.gap(16)); _info(s, "The whole journey", "%d%%" % Rest.percent(main), true); _info(s, "Sparks", "%d of %d" % [n, main.spark_total()], n > 0)
+		for g in Game.GIFTS: _info(s, "   at %d sparks" % g[0], g[2] if n >= g[0] else g[2].get_slice(":", 0), n >= g[0])
 		s.add_child(Ui.gap(16)); _info(s, "Mites knocked off", str(Game.S.mites), true); _info(s, "Time on the road", "%d h %02d min" % [int(Game.S.played) / 3600, (int(Game.S.played) / 60) % 60], true)
 	elif tab == 1:
 		for i in Story.STONES.size():
 			var on: bool = ("stone%d" % i) in Game.S.stones; _info(s, Story.STONES[i][2].replace("\n", " ") if on else "A stone you have not read yet", "", on)
 	else:
 		for i in Story.RUNS.size():
-			var k: String = "run%d" % i; var t: float = Game.S.times.get(k, 0.0); _info(s, Story.RUNS[i][0], (Ui.clock(t) + "   " + main.runs.medal_name(i, t)) if t > 0.0 else "not yet run", t > 0.0)
-		for id in Game.ORDER: var t2: float = Game.S.times.get("climb_" + id, 0.0); if t2 > 0.0: _info(s, "Up " + id.capitalize(), Ui.clock(t2), true)
+			var k: String = "run%d" % i; var t: float = Game.S.times.get(k, 0.0); _info(s, Story.RUNS[i][0], _time(t, main.runs.medal(i, t), main.runs.par(i), "not yet run"), t > 0.0)
+		for id in Game.ORDER: if Game.is_awake(id): var t2: float = Game.S.times.get("climb_" + id, 0.0); _info(s, "Up " + id.capitalize() + ", ground to heart", _time(t2, main.runs.climb_medal(id), Runs.CLIMBS[id], "not yet timed"), t2 > 0.0)
+
+## a time, its medal, and what the next one needs
+func _time(t: float, m: int, p: Array, none: String) -> String:
+	return (Ui.clock(t) + "   " + ["finished", "bronze", "silver", "gold"][m] if t > 0.0 else none) + ("      %s %s" % [["bronze", "silver", "gold"][m], Ui.clock(p[2 - m])] if m < 3 else "")
 
 func _info(v: Container, a: String, b: String, on: bool) -> void:
 	var r := Button.new(); r.set_meta("n", n_); n_ += 1; r.custom_minimum_size.y = Ui.size(44); r.focus_mode = Control.FOCUS_ALL; r.alignment = HORIZONTAL_ALIGNMENT_LEFT; r.text = a; r.add_theme_font_size_override("font_size", Ui.size(24)); r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if b == "" else TextServer.AUTOWRAP_OFF
@@ -207,9 +211,10 @@ func _p_options() -> void:
 			_slide(s, "Camera follows the wheel", "assist", 0, 1.5, .25, main.apply_play); _pick(s, "Wheel button", "roll_toggle", [false, true], ["Hold", "Press once"]); _pick(s, "Hints and marks", "hints", on, yn)
 		3:
 			_pick(s, "Size of the letters", "text", [.85, 1.0, 1.2, 1.4], ["Small", "Normal", "Large", "Very large"], func(): root.theme = Ui.theme(); _keep(); _build.call_deferred()); _pick(s, "Dark panel behind words", "contrast", on, yn)
-			_slide(s, "Camera shake", "shake", 0, 1, .1, main.apply_play); _slide(s, "Speed widens the view", "rush", 0, 1, .1, main.apply_play); _slide(s, "Lightning flashes", "flashes", 0, 1, .1); _slide(s, "Rumble", "rumble", 0, 1, .1, func(): ctl.rumble(.6, .6, .15))
+			_slide(s, "Camera shake", "shake", 0, 1, .1, main.apply_play); _pick(s, "Colour of the marks", "mark", [0, 1, 2, 3, 4], ["Amber", "White", "Blue", "Green", "Pink"]); _pick(s, "View leans on magnet roads", "tilt", [1.0, .5, 0.0], ["Full", "Half", "Level"], main.apply_play); _slide(s, "Speed widens the view", "rush", 0, 1, .1, main.apply_play); _slide(s, "Lightning flashes", "flashes", 0, 1, .1); _slide(s, "Rumble", "rumble", 0, 1, .1, func(): ctl.rumble(.6, .6, .15))
 		4:
 			var how := "Choose one, then press its new button. If another move had it, the two swap." if ctl.pad else "Choose one, then press its new key or mouse button. If another move had it, the two swap."
+			if ctl.pad: var pv := PadView.new(ctl); body.add_child(pv); pv.position = Vector2(1030, 210); pv.size = Vector2(root.size.x - 1110, 560)
 			for a in ctl.LABELS:
 				var p := ctl.pad
 				if p and ctl.code(a, 2) < 0: continue
@@ -240,11 +245,11 @@ func _p_map() -> void:
 
 ## what the marks on the map mean
 func _key(at: Vector2) -> void:
-	var c := Control.new(); c.position = at; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; body.add_child(c); var names := ["Burr", "A giant, awake", "A giant, asleep", "Waystone, to travel", "Run against the clock", "Lost spark"]
+	var c := Control.new(); c.position = at; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; body.add_child(c); var names := ["Burr", "A giant, awake", "A giant, asleep", "Waystone, to travel", "Run against the clock", "Lost spark"]; if main.yard.known().any(func(q): return q[1] == 1): names.append("Springboard or warm air")
 	for i in names.size(): var l := Ui.label(names[i], 22, Ui.DIM); l.position = Vector2(38, i * Ui.size(38)); c.add_child(l)
-	c.draw.connect(_key_draw.bind(c))
-func _key_draw(c: Control) -> void:
-	for i in 6:
+	c.draw.connect(_key_draw.bind(c, names.size()))
+func _key_draw(c: Control, n: int) -> void:
+	for i in n:
 		var q := Vector2(12, (i + .4) * Ui.size(38))
 		match i:
 			0: c.draw_colored_polygon([q + Vector2(0, -11), q + Vector2(7, 7), q + Vector2(0, 3), q + Vector2(-7, 7)], Color(1, 1, 1))
@@ -253,6 +258,8 @@ func _key_draw(c: Control) -> void:
 			3: c.draw_arc(q, 8, 0, TAU, 24, Ui.PALE, 2, true); c.draw_circle(q, 3, Ui.PALE)
 			4: c.draw_arc(q + Vector2(0, 4), 8, PI, TAU, 14, Color(.6, .85, 1.0), 3, true)
 			5: c.draw_colored_polygon([q + Vector2(0, -8), q + Vector2(5, 0), q + Vector2(0, 8), q + Vector2(-5, 0)], Ui.AMBER)
+			6: _lift(c, q)
+static func _lift(c: CanvasItem, q: Vector2) -> void: for k in 2: c.draw_polyline([q + Vector2(-7, 2 + k * 6), q + Vector2(0, -5 + k * 6), q + Vector2(7, 2 + k * 6)], Color(.55, .9, .8), 2.5, true)
 
 class MapView extends Control:
 	var menu: Menu
@@ -264,6 +271,9 @@ class MapView extends Control:
 		var k := SPAN / 4096.0; var o := (1.0 - k) * .5 * 2048.0; draw_texture_rect_region(tex, Rect2(Vector2.ZERO, size), Rect2(o, o, 2048 * k, 2048 * k)); draw_rect(Rect2(Vector2.ZERO, size), Color(Ui.PALE, .25), false, 2)
 		var main: Node = menu.main; var t := Time.get_ticks_msec() * .001
 		for s in main.known_sparks(): var c := at(s); draw_colored_polygon([c + Vector2(0, -6), c + Vector2(4, 0), c + Vector2(0, 6), c + Vector2(-4, 0)], Color(Ui.AMBER, .9))
+		for q in main.yard.known():
+			if q[1] == 0: draw_circle(at(q[0]), 2.0, Color(.55, .85, 1.0, .7))
+			else: Menu._lift(self, at(q[0]))
 		for r in main.runs.starts(): var c2 := at(r); draw_arc(c2, 7, PI, TAU, 14, Color(.6, .85, 1.0, .9), 3, true)
 		for id in main.giants:
 			if not id in Game.ORDER: continue

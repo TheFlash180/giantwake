@@ -8,6 +8,7 @@ var sparks := []
 var stones := []
 var turning: Array[Node3D] = []
 var reading := -1
+var chair := Transform3D.IDENTITY
 var clock := 0.0
 
 func _init(m: Node) -> void: main = m
@@ -23,7 +24,7 @@ func _flat(x: float, z: float, r: float, high := false) -> Vector3:
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var w := Game.world
 	for i in Story.STONES.size():
-		var q: Array = Story.STONES[i]; var p := _flat(q[0], q[1], 34.0 if i != 14 else 110.0, i == 14); var a := i * 1.7 if i else .35; var f := Vector3(sin(a), 0, cos(a)); var bd := 1e9; var a0 := a
+		var q: Array = Story.STONES[i]; var p := _flat(q[0], q[1], 34.0 if i != 14 else 110.0, i == 14); var a := i * 1.7 if i else -.6; var f := Vector3(sin(a), 0, cos(a)); var bd := 1e9; var a0 := a
 		for k in 12:      # the words face the most level side, as near as can be to the wanted one
 			var b1 := a0 + k * TAU / 12.0; var g1 := Vector3(sin(b1), 0, cos(b1)); var dd := 0.0
 			for r in [2.5, 6.0, 12.0, 20.0]: var e: Vector3 = p + g1 * r; dd += absf(w.height(e.x, e.z) - p.y) / r
@@ -31,7 +32,7 @@ func _ready() -> void:
 		var g := Props.glow(Color(1.0, .72, .38), .08); var n := Props.make("stone", null); add_child(n); n.global_transform = Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.BACK, sin(i * 5.1) * .06), p); n.add_child(Props.make("stone_glow", g)); n.visibility_range_end = 700
 		var b := StaticBody3D.new(); b.collision_layer = 1; n.add_child(b); b.add_child(Props.solid("stone"))
 		var read: bool = ("stone%d" % i) in Game.S.stones; g.set_shader_parameter("power", 1.0 if read else .35); stones.append({at = p, f = f, g = g, read = read, words = q})
-		if i == 14: var ch := Props.make("chair", null, Props.hull_mat([], .9, .3)); add_child(ch); var cp := p + f * 1.2 + f.cross(Vector3.UP) * 2.2; cp.y = w.height(cp.x, cp.z); ch.global_transform = Transform3D(Basis(Vector3.UP, a + .5), cp); ch.scale = Vector3.ONE * 1.25
+		if i == 14: var ch := Props.make("chair", null, Props.hull_mat([], .9, .3)); add_child(ch); var cp := p + f * 1.2 + f.cross(Vector3.UP) * 2.2; cp.y = w.height(cp.x, cp.z); ch.global_transform = Transform3D(Basis(Vector3.UP, a + .5), cp); ch.scale = Vector3.ONE * 1.25; chair = ch.global_transform
 	# forty places worth climbing to: tops, edges and islands, well apart
 	var r := RandomNumberGenerator.new(); r.seed = 77; var c := []
 	for i in 2600:
@@ -72,7 +73,7 @@ func _physics_process(_dt: float) -> void:
 		return
 	for i in stones.size():
 		var s: Dictionary = stones[i]
-		if s.at.distance_squared_to(o) > 16.0: continue
+		if s.at.distance_squared_to(o) > 16.0 or i == 14 and main.rest.by_chair(o): continue
 		main.prompt("use", "Read")
 		if p.ctl.hit("use"):
 			reading = i; _t = clock; main.hud.speak(s.words[2], s.words[3] if s.words.size() > 3 else ""); main.burr.look_at_p = s.at + Vector3.UP * 1.6; Sound.play("perch", s.at, 0, .75); s.g.set_shader_parameter("power", 1.0)

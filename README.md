@@ -1,5 +1,7 @@
 # Giantwake
 
+![Marrow and Wether walking round the lake](docs/pictures/giants.jpg)
+
 You are Burr, a small courier machine that runs on two legs and folds into a wheel. Five giants used to walk this valley and carry its weather. Somebody asked them to be quiet. Drive up them, wake them, and bring the weather back.
 
 - For Windows 10 or 11 (64-bit). Free. There is a Linux copy too.

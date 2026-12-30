@@ -1,3 +1,12 @@
+**Giantwake 1.4.0**
+
+New in 1.4.0:
+
+- **Feel the road:** the controller hums lightly while you roll, different on magnet roads, metal, earth and water. The vibration setting in Options turns it down.
+- **A warning at the edge:** close to the side of a magnet road the controller shakes, sparks fly and you hear a scrape.
+- **Better landings:** the tyre gives, the view dips, and coming down along a slope is a soft touch.
+- **Smoother ground:** the little spikes and jagged banks in the valley are gone. The mountains are as sharp as before.
+
 **Giantwake 1.3.1**
 
 New in 1.3.1:

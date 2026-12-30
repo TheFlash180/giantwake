@@ -159,6 +159,7 @@ func _village() -> void:
 func _stand(n: String, t: Transform3D, mat: ShaderMaterial, far: float, solid := true) -> void:
 	var m := Props.make(n, window_mat, mat); add_child(m); m.global_transform = t; m.visibility_range_end = far
 	if solid: var b := StaticBody3D.new(); b.collision_layer = 1; add_child(b); b.global_transform = t; b.add_child(Props.solid(n))
+	if Props.solids.has(n + "_rail"): var w := StaticBody3D.new(); w.collision_layer = Player.L_RAIL; add_child(w); w.global_transform = t; w.add_child(Props.solid(n + "_rail"))
 
 ## a lost spark on a roof
 func _find(at: Vector3) -> void:

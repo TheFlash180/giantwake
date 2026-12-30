@@ -21,6 +21,7 @@ The "Build" action (`.github/workflows/build.yml`) makes the installer, then ins
 - The action "Try the update" tries only the update on Windows, with the installer of a finished Build run: minutes, with a log of each step.
 - Burr's feet on slopes, steps and decks, standing and running, measured: `soles`.
 - Pressing once instead of holding (Options, Play): `taps`.
+- Running faster, kicking mites off, the look-out's stair and its handrail, and getting out when wedged: `boots`. `python3 tools/check_sink.py` lists painted floors with nothing solid under them.
 - `scripts/trouble.gd`: after a crash or a freeze the next start writes `trouble.txt` (where it was, the computer, the end of the log, no names) and the title offers it once. Two starts in a row that never reach the title: the lightest picture. Test: `trouble`.
 - `scripts/gauge.gd` writes `speed.txt` beside the save on the player's computer: pictures a second per place, long hitches. Ask the owner for it before tuning speed.
 

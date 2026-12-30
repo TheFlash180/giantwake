@@ -42,6 +42,15 @@ func _do(k: String, v: String) -> void:
 		"update":      # a new version as the player meets it: update:<found|loading|ready|stuck>, then toast: or page:update
 			var u := Updates; u.new_ = {"version": "1.3.0", "size": 259306207, "notes": ["Driving with a controller", "On the giants", "Burr has a face", "The mountains", "Gliding"]}
 			u.state = {"found": u.FOUND, "loading": u.LOADING, "ready": u.READY, "stuck": u.STUCK}[v]; u.plan = "" if v == "found" else "close"; u.got = 111000000; u.last_fail = "No connection."; u.http = HTTPRequest.new(); u.set_process(false); u.gone = true; u.turned.emit()
+		"mite":      # in front of one: mite:giant,<which>,<metres>   and then strike:<steps after the kick>
+			var o := v.split(","); var mi: Mite = m.levels[o[0]].mites[int(o[1])]; var mt := mi.g.hull.now * mi.start; p.put(mt.origin + mt.basis.y * .8 + mt.basis.z * float(o[2]), -mt.basis.z, mi.g.hull); m.hud.visible = false; m.weather.fast = true; await _t(.5)
+			var md := (mi.at() - p.global_position).slide(p.up).normalized(); p.put(mi.at() - md * (float(o[2]) + 1.5) + p.up * .2, md, mi.g.hull); m.cam.snap(); var cs9: Vector3 = md.cross(p.up)
+			m.cam.held = func(kam: Camera3D, _d: float) -> void: var fo: Vector3 = p.global_position + md * 1.2; kam.global_transform = Transform3D(Basis.IDENTITY, fo + cs9 * 4.2 + p.up * 1.5).looking_at(fo + p.up * .5, p.up)
+			p.vel = Vector3.ZERO; mi.hurt = 0.0; for i in 90: await get_tree().physics_frame; if mi.at().distance_to(p.global_position) < float(o[2]): break
+		"strike": get_viewport().disable_3d = false; p.charge = p.charge_max; p.ctl.fake["kick!"] = true; for i in int(v): await get_tree().physics_frame; p.ctl.fake.erase("kick!")
+		"more": get_viewport().disable_3d = false; for i in int(v): await get_tree().physics_frame
+		"look":      # the map: look:x,z,zoom
+			var o := v.split_floats(","); var mv: MapView = m.menu.body.get_child(0); mv.to_zoom = o[2]; mv.to_mid = mv._inside(Vector2(o[0], o[1]), o[2]); await _t(1.0)
 		"trouble": Trouble.found = true; Trouble.early = int(v); m.menu.open("title", true); await _t(.5)      # after a crash
 		"toast": Updates._tell(); await _t(.6)
 		"warm": get_viewport().disable_3d = false; for i in int(v): await get_tree().process_frame

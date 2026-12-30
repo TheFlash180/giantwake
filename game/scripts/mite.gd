@@ -48,7 +48,8 @@ func _trace() -> void:
 func step(dt: float, p: Player) -> void:
 	if not alive:
 		back -= dt
-		if back < 0.0 and p.global_position.distance_to(g.hull.now * start.origin) > 45.0: alive = true; node.visible = true
+		if air > 0.0: _tumble(dt)
+		if back < 0.0 and p.global_position.distance_to(g.hull.now * start.origin) > 45.0: alive = true; node.top_level = false; node.transform = start; node.visible = true; node.reset_physics_interpolation()
 		return
 	if path.is_empty():
 		if p.global_position.distance_to(g.hull.now * start.origin) > 90.0: return
@@ -64,11 +65,34 @@ func step(dt: float, p: Player) -> void:
 		t.basis = node.transform.basis.orthonormalized().slerp(t.basis.orthonormalized(), 1.0 - exp(-10.0 * dt)); node.transform = t
 	for i in 6: legs[i].rotation.z = sin(clock * 17.0 + i * 2.1) * .28; legs[i].rotation.y = (PI if i % 2 else 0.0) + cos(clock * 17.0 + i * 2.1) * .3
 	eye.set_shader_parameter("power", .9 + (1.2 * absf(sin(clock * 9.0)) if close else 0.0))
-	if d.length() < 1.45 and hurt <= 0.0 and not p.frozen:
+	var kicks := p.kick_t > .1 and not p.wheel
+	if d.length() < (1.95 if kicks else 1.45) and not p.frozen:
 		if p.kick_t > 0.0 or (p.wheel and p.rushing()): die(p); return
+		if hurt > 0.0: return
 		hurt = 1.2; var up := g.hull.now.basis * node.transform.basis.y
 		p.knock(d.normalized() * 6.0 + up * 6.5); Sound.play("mite_hit", o, 3); Fx.burst("sparks", o + d * .5, up)
 
+## off it goes: away from the boot, turning over and over, off one or two surfaces, and to pieces
+var air := 0.0
+var fly := Vector3.ZERO
+var turn := Vector3.RIGHT
+var hits := 0
 func die(p: Player) -> void:
-	alive = false; back = 40.0; node.visible = false; Game.S.mites += 1; Game.dirty = true; var o := at()
-	Sound.play("mite_die", o, 3); Fx.burst("sparks", o, Vector3.UP, 1.6); Fx.burst("dust", o, Vector3.UP, .7); lv.main.cam.shake = maxf(lv.main.cam.shake, .22); p.charge = minf(p.charge_max, p.charge + .6); lv.main.hold(.04)
+	alive = false; back = 40.0; Game.S.mites += 1; Game.dirty = true; var o := at(); var up := (g.hull.now.basis * node.transform.basis.y).normalized()
+	var away := o - p.global_position; away = (away - up * away.dot(up)).normalized() if away.length() > .05 else p.face
+	var fc := p.face.slide(up); away = (away + (fc.normalized() * 1.2 if fc.length() > .3 else Vector3.ZERO)).normalized(); if away.length() < .5: away = up      # along the road, never into it
+	var side := up.cross(away).normalized() if absf(up.dot(away)) < .9 else node.global_basis.x.normalized()
+	fly = away * clampf(15.0 + p.vel.dot(away) * .5, 15.0, 34.0) + up * randf_range(7.5, 10.0) + side * randf_range(-3.0, 3.0); turn = (side * -1.0 + away * randf_range(-.4, .4)).normalized(); air = 1.5; hits = 0
+	var gt := g.hull.now * node.transform; node.top_level = true; node.global_transform = gt; node.reset_physics_interpolation()
+	Sound.play("mite_die", o, 3); Fx.burst("sparks", o, (away + up).normalized(), 1.6); Fx.shock(o - away * .5, away, 1.3); Fx.burst("dust", o, up, .7); lv.main.cam.shake = maxf(lv.main.cam.shake, .3); p.ctl.rumble(.8, 1.0, .18); p.charge = minf(p.charge_max, p.charge + .6); lv.main.hold(.07)
+
+func _tumble(dt: float) -> void:
+	air -= dt; fly += Vector3.DOWN * 26.0 * dt; var mid := node.global_basis.y.normalized() * .4; var a := node.global_position + mid; var b := a + fly * dt
+	var q := PhysicsRayQueryParameters3D.create(a, b + fly.normalized() * .4, 1 | 4); var h := g.get_world_3d().direct_space_state.intersect_ray(q)
+	if h:
+		hits += 1; fly = fly.bounce(h.normal) * .5; b = h.position + (h.normal as Vector3) * .42; Fx.burst("sparks", h.position, h.normal, .8); Sound.play("mite_hit", h.position, -4)
+		if hits > 1: air = 0.0
+	var nb := Basis(turn, 15.0 * dt) * node.global_basis; node.global_transform = Transform3D(nb, b - nb.y.normalized() * .4)      # it turns about its middle
+	for i in 6: legs[i].rotation.z = lerpf(legs[i].rotation.z, -1.1, 1.0 - exp(-9.0 * dt)) + sin(air * 60.0 + i) * .08      # drawn in, still kicking
+	eye.set_shader_parameter("power", 1.6 * maxf(sin(air * 40.0), 0.0))
+	if air <= 0.0: node.visible = false; Fx.burst("sparks", b, Vector3.UP, 1.3); Fx.burst("dust", b, Vector3.UP, 1.0); Sound.play("mite_hit", b, 0)

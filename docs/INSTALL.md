@@ -35,6 +35,7 @@ Connect the controller by cable or Bluetooth, before or while you play. Xbox, Pl
 |---|---|---|
 | Move | Left stick | W A S D |
 | Look | Right stick | Mouse |
+| Run faster, on foot | Press the left stick | X |
 | Jump, glide | A | Space |
 | Become a wheel and drive | Right trigger, further down is faster | Shift |
 | Brake | Left trigger | Ctrl |
@@ -43,6 +44,7 @@ Connect the controller by cable or Bluetooth, before or while you play. Xbox, Pl
 | Use, read | Y | E |
 | Back to the last lamp | B | R |
 | Map | View | Tab |
+| On the map: move, nearer and farther | Left stick, triggers | Drag or W A S D, mouse wheel |
 | Pause and options | Menu | Esc |
 
 Every button can be changed in *Options*.

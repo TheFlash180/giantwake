@@ -47,6 +47,7 @@ func _notification(w: int) -> void:
 ## a held stick or cross keeps going, as a held key does
 func _process(dt: float) -> void:
 	if page == "" or not ctl.pad or ctl.catching != "" or main.photo_on: return
+	if page == "map" and not [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT].any(func(b): return Input.is_joy_button_pressed(ctl.device, b)): rep = 0.0; return
 	for a in ["ui_down", "ui_up", "ui_left", "ui_right"]:
 		if Input.is_action_pressed(a):
 			rep += dt
@@ -82,13 +83,13 @@ func close() -> void:
 
 func _input(e: InputEvent) -> void:
 	if page == "" or ctl.catching != "" or main.photo_on: return
+	if page == "map" and (e is InputEventJoypadMotion or e is InputEventKey and e.physical_keycode in [KEY_W, KEY_A, KEY_S, KEY_D]): get_viewport().set_input_as_handled(); return      # these move the paper, not the choice
 	if e.is_action_pressed("ui_cancel") or (e.is_action_pressed("pause") and page != "title") or (page == "map" and e.is_action_pressed("map")):
 		get_viewport().set_input_as_handled(); back()
 	elif TABS.has(page) and (e.is_action_pressed("tab_l") or e.is_action_pressed("tab_r")):
 		get_viewport().set_input_as_handled(); _tab(posmod(tab + (1 if e.is_action_pressed("tab_r") else -1), TABS[page].size()))
 	elif page == "map" and (e.is_action_pressed("tab_l") or e.is_action_pressed("tab_r")):   # every place in turn
-		get_viewport().set_input_as_handled(); var bs := body.get_children().filter(func(c): return c is Button)
-		if bs.size(): bs[posmod(bs.find(get_viewport().gui_get_focus_owner()) + (1 if e.is_action_pressed("tab_r") else -1), bs.size())].grab_focus()
+		get_viewport().set_input_as_handled(); (body.get_child(0) as MapView).turn(1 if e.is_action_pressed("tab_r") else -1)
 	elif get_viewport().gui_get_focus_owner() == null and (e.is_action_pressed("ui_down") or e.is_action_pressed("ui_up") or e.is_action_pressed("ui_accept")): _focus()
 
 func _tab(i: int) -> void: _keep(); tab = i; remember[page + "_tab"] = i; Sound.play("ui_move"); _build()
@@ -112,12 +113,14 @@ func _focus() -> void:
 
 func _foot() -> void:
 	for c in foot.get_children(): foot.remove_child(c); c.queue_free()
-	var l := [["ok_", {"options": "Change", "map": "Travel"}.get(page, "Select")]]
+	var l := [["ok_", {"options": "Change", "map": "Go there"}.get(page, "Select")]]
 	if page == "journal": l.clear()
 	if page != "title": l.append(["back_", "Back"])
 	if TABS.has(page) or page == "map": l.append(["tab_l", ""]); l.append(["tab_r", "Next place" if page == "map" else "Page"])
+	if page == "map": l.append(["move", "Move"]); l.append_array([["brake", ""], ["roll", "Nearer, farther"]] if ctl.pad else [["", "Mouse wheel: nearer, farther"]])
 	for k in l:
-		foot.add_child(Ui.Glyph.new(k[0], ctl, 32)); if k[1] != "": foot.add_child(Ui.label(k[1], 22, Ui.DIM)); foot.add_child(_wide(18))
+		if k[0] != "": foot.add_child(Ui.Glyph.new(k[0], ctl, 32))
+		if k[1] != "": foot.add_child(Ui.label(k[1], 22, Ui.DIM)); foot.add_child(_wide(18))
 
 func _wide(w: float) -> Control: var c := Control.new(); c.custom_minimum_size.x = w; return c
 func _col(x := 110.0, y := 130.0, w := 620.0) -> VBoxContainer:
@@ -307,53 +310,7 @@ func _wait_catch(a: String, p: bool) -> void:
 	if page == "options" and tab == 4 and ctl.catching == "": _keep(); ctl.catching_pad = p; ctl.catching = a   # still on this page?
 
 # --- the map ---------------------------------------------------------------------------
-func _p_map() -> void:
-	var sz := _hh() - 150.0; var m := MapView.new(); m.menu = self; m.size = Vector2(sz, sz); m.position = Vector2((root.size.x - sz) * .5, 46); body.add_child(m)
-	var spots: Array = main.travel_spots(); var info := Ui.label("", 28); info.position = Vector2((root.size.x + sz) * .5 + 40, _hh() * .4); body.add_child(info); var sub := Ui.label("", 22, Ui.DIM); sub.position = info.position + Vector2(0, 44); body.add_child(sub)
-	var h := Ui.label("Map", 60, Ui.PALE, 1); h.position = Vector2(110, 100); body.add_child(h); var gl := Ui.label(main.goal_text(), 24, Ui.AMBER); gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; body.add_child(gl); gl.position = Vector2(110, 110 + Ui.size(82)); gl.size = Vector2(maxf(200.0, m.position.x - 140), 40); _key(Vector2(110, 160 + Ui.size(180))); var near := 1e9
-	for q in spots:
-		var b := Button.new(); b.flat = true; b.size = Vector2(34, 34); b.position = m.position + m.at(q.at) - b.size * .5; b.set_meta("n", n_); n_ += 1; b.mouse_entered.connect(b.grab_focus); var e := StyleBoxEmpty.new(); for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, e)
-		b.draw.connect(func(): var c := b.size * .5; var f := b.has_focus(); b.draw_arc(c, 13 if f else 8, 0, TAU, 28, Ui.AMBER if f else Color(Ui.PALE, .9), 3 if f else 2, true); b.draw_circle(c, 3.5, Ui.AMBER if f else Ui.PALE))
-		b.focus_entered.connect(func(): Sound.play("ui_move", Vector3.INF, -6); info.text = q.name; sub.text = "Select to go there"; b.queue_redraw()); b.focus_exited.connect(b.queue_redraw); b.pressed.connect(func(): Sound.play("ui_ok"); close(); main.travel(q)); body.add_child(b)
-		var d: float = (Game.player.global_position - q.at).length(); if d < near: near = d; remember["map0"] = b.get_meta("n")
-	if spots.is_empty() and not main.busy(): sub.text = "Read a waystone and you can\ntravel back to it from here"
+func _p_map() -> void: body.add_child(MapView.new(self))
 
-## what the marks on the map mean
-func _key(at: Vector2) -> void:
-	var c := Control.new(); c.position = at; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; body.add_child(c); var names := ["Burr", "A giant, awake", "A giant, asleep", "Waystone, to travel", "Run against the clock", "Lost spark"]; if main.yard.known().any(func(q): return q[1] == 1): names.append("Springboard or warm air")
-	for i in names.size(): var l := Ui.label(names[i], 22, Ui.DIM); l.position = Vector2(38, i * Ui.size(38)); c.add_child(l)
-	c.draw.connect(_key_draw.bind(c, names.size()))
-func _key_draw(c: Control, n: int) -> void:
-	for i in n:
-		var q := Vector2(12, (i + .4) * Ui.size(38))
-		match i:
-			0: c.draw_colored_polygon([q + Vector2(0, -11), q + Vector2(7, 7), q + Vector2(0, 3), q + Vector2(-7, 7)], Color(1, 1, 1))
-			1: c.draw_circle(q, 11, Color(Ui.AMBER, .35)); c.draw_circle(q, 6, Ui.AMBER)
-			2: c.draw_circle(q, 6, Color(.7, .7, .68))
-			3: c.draw_arc(q, 8, 0, TAU, 24, Ui.PALE, 2, true); c.draw_circle(q, 3, Ui.PALE)
-			4: c.draw_arc(q + Vector2(0, 4), 8, PI, TAU, 14, Color(.6, .85, 1.0), 3, true)
-			5: c.draw_colored_polygon([q + Vector2(0, -8), q + Vector2(5, 0), q + Vector2(0, 8), q + Vector2(-5, 0)], Ui.AMBER)
-			6: _lift(c, q)
 static func _lift(c: CanvasItem, q: Vector2) -> void: for k in 2: c.draw_polyline([q + Vector2(-7, 2 + k * 6), q + Vector2(0, -5 + k * 6), q + Vector2(7, 2 + k * 6)], Color(.55, .9, .8), 2.5, true)
 
-class MapView extends Control:
-	var menu: Menu
-	static var tex: Texture2D       # read once, behind the loading picture
-	const SPAN := 3300.0
-	func at(p: Vector3) -> Vector2: return Vector2(p.x / SPAN + .5, p.z / SPAN + .5) * size
-	func _process(_d: float) -> void: queue_redraw()
-	func _draw() -> void:
-		var k := SPAN / 4096.0; var o := (1.0 - k) * .5 * 2048.0; draw_texture_rect_region(tex, Rect2(Vector2.ZERO, size), Rect2(o, o, 2048 * k, 2048 * k)); draw_rect(Rect2(Vector2.ZERO, size), Color(Ui.PALE, .25), false, 2)
-		var main: Node = menu.main; var t := Time.get_ticks_msec() * .001
-		for s in main.known_sparks(): var c := at(s); draw_colored_polygon([c + Vector2(0, -6), c + Vector2(4, 0), c + Vector2(0, 6), c + Vector2(-4, 0)], Color(Ui.AMBER, .9))
-		for q in main.yard.known():
-			if q[1] == 0: draw_circle(at(q[0]), 2.0, Color(.55, .85, 1.0, .7))
-			else: Menu._lift(self, at(q[0]))
-		for r in main.runs.starts(): var c2 := at(r); draw_arc(c2, 7, PI, TAU, 14, Color(.6, .85, 1.0, .9), 3, true)
-		for id in main.giants:
-			if not id in Game.ORDER: continue
-			if not (id in Game.S.met or Game.is_awake(id)):   # not met yet, but the marks point there
-				if Game.is_awake("marrow") and (id != "widow" or Game.S.awake.size() == 4): draw_string(Ui.f_bold, at(main.giants[id].pos) + Vector2(-20, 12), "?", HORIZONTAL_ALIGNMENT_CENTER, 40, Ui.size(34), Ui.AMBER)
-				continue
-			var g: Giant = main.giants[id]; var c3 := at(g.pos); var on: bool = Game.is_awake(id); draw_circle(c3, 15 + (sin(t * 3.0) * 2.0 if on else 0.0), Color(Ui.AMBER if on else Ui.DIM, .35)); draw_circle(c3, 7, Ui.AMBER if on else Color(.7, .7, .68)); draw_string(Ui.f_bold, c3 + Vector2(-60, -22), id.capitalize(), HORIZONTAL_ALIGNMENT_CENTER, 120, Ui.size(22), Ui.PALE)
-		var p: Player = Game.player; var c4 := at(p.global_position); var f := Vector2(p.face.x, p.face.z).normalized(); var s2 := Vector2(-f.y, f.x); draw_circle(c4, 15, Color(0, 0, 0, .5)); draw_colored_polygon([c4 + f * 14, c4 - f * 8 + s2 * 9, c4 - f * 4, c4 - f * 8 - s2 * 9], Color(1, 1, 1))

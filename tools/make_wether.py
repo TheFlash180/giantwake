@@ -81,6 +81,8 @@ planks(hull,(0,FC+.02,-13.5),(0,19.2,-9.4),7.4,tint=0)
 hull.box((0,18.95,-6.4),(13,.5,6.4),layer=5,bevel=.08); hull.box((0,18.45,-6.4),(12.2,.6,5.8),layer=2,bevel=.1)
 for x in (-6.1,6.1): 
     for z in (-9.3,-4.0): post(x,18.6,z,.42)
+# no crawling in under it: the stone of the tower's foot comes forward to the ramp
+hull.box((0,15.9,-6.35),(12.7,4.6,6.0),layer=4,tint=ST,bevel=.2); prism(hull,[(-3.55,FC-.32,-13.3),(-3.55,18.75,-9.3),(-3.55,14.0,-9.3),(-3.55,14.0,-13.3)],(-1,0,0),7.1,layer=4,tint=ST,solid=True)
 hull.box((-12.6,18.95,4),(8.6,.5,13.6),layer=5,bevel=.08); hull.box((-12.4,18.4,4),(7.8,.6,12.6),layer=2,bevel=.1)      # west balcony
 for z in (-1.6,3.9,9.4): hull.box((-12.9,16.6,z),(.7,5.0,.9),R=rot((0,0,1),38),layer=2,bevel=.12,solid=False); post(-15.0,18.3,z,.3) if top(-15,z)>8 else bar(hull,(-16.2,18.3,z),(-14.2,12.0,z),.45,layer=2)
 hull.box((11.0,18.95,4),(5.2,.5,13.6),layer=5,bevel=.08); hull.box((10.8,18.4,4),(4.6,.6,12.6),layer=2,bevel=.1)          # east walk
@@ -331,10 +333,18 @@ def over(P):
         i=int(np.argmin(((p-P)**2).sum(1))); t=unit(p[min(i+1,len(p)-1)]-p[max(i-1,0)]); v=P-p[i]
         if abs(v@t)<1.6 and abs(v@np.cross(t,n[i]))<2.95 and -.4<v@n[i]<3.4: return True
     return False
+def laid(at,N,dn,w,l,**kw):
+    """a shingle that carries Burr: solid from its face right down into the body, so there is no slit to slip into, and a small slope off its lower edge"""
+    scale(hull,at,N,dn,w,l,**kw); n=unit(N); d=unit(A(dn,float)-n*(A(dn,float)@n)); s=np.cross(n,d); L=kw['lift']; pt=kw['point']; f=lambda x,y,u=0.: A(at,float)+s*x*w+d*y*l+n*(.05+L*y-u)
+    O=[(-.5,0),(.5,0),(.5,1-pt),(.30,1-pt*.32),(0,1),(-.30,1-pt*.32),(-.5,1-pt)]; T=[f(*q) for q in O]; c=sum(T)/7; m=[f(x*.96,y+.36,L*1.36) for x,y in O[2:]]
+    def tri(a,b,e,o): hull.solid([a,b,e] if np.cross(b-a,e-a)@o>0 else [a,e,b])
+    for i in range(7): tri(c,T[i],T[(i+1)%7],n)
+    for i in range(4): a,b,e,h=T[i+2],T[i+3],m[i+1],m[i]; o=n+d*.3; tri(a,b,e,o); tri(a,e,h,o)
+    for (a,b),o in (((T[1],T[2]),s),((T[2],m[0]),s),((T[0],T[6]),-s),((T[6],m[4]),-s)): q=[a,b,b-n*1.5,a-n*1.5]; tri(q[0],q[1],q[2],o); tri(q[0],q[2],q[3],o)
 for at,N,dn,w,l,kw in FLEECE:
     n_=unit(N); d_=unit(A(dn,float)-n_*(A(dn,float)@n_)); s_=np.cross(n_,d_); xs=np.linspace(-.5,.5,13)
     ok=[not any(over(at+s_*x*w+d_*y*l+n_*(.2+kw['lift']*y)) for y in (0,.35,.7,1)) for x in xs]
-    if all(ok): scale(hull,at,N,dn,w,l,**kw); continue
+    if all(ok): laid(at,N,dn,w,l,**kw); continue
     best=(0,0); i=0                                                           # the longest free stretch
     while i<13:
         if ok[i]:
@@ -345,7 +355,7 @@ for at,N,dn,w,l,kw in FLEECE:
         i+=1
     a_,b_=xs[best[0]],xs[best[1]]
     if (b_-a_)*w<.55: left+=1; continue
-    cut+=1; scale(hull,at+s_*(a_+b_)/2*w,N,dn,(b_-a_)*w,l,**kw)
+    cut+=1; laid(at+s_*(a_+b_)/2*w,N,dn,(b_-a_)*w,l,**kw)
 print('fleece: %d cut, %d left out of %d'%(cut,left,len(FLEECE)))
 # --- marks ------------------------------------------------------------------------------------------
 for i,h in enumerate(HIPS): M(f'hip{i}',h,(np.sign(h[0]),0,0))

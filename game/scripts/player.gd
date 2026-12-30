@@ -11,6 +11,7 @@ signal shifted(wheel: bool)
 
 const R := .55                 # the wheel
 const RUN := 9.5
+const SPRINT := 13.5
 const RUN_ACC := 62.0
 const JUMP := 10.6
 const HOP := 9.6
@@ -118,6 +119,31 @@ func go_perch() -> void:
 	var t := (perch_on.now * perch) if perch_on else perch
 	put(t.origin + Vector3.UP * 1.0, -t.basis.z, perch_on); recalled.emit()
 
+## Wedged: pushing this way and that for some seconds and getting nowhere. Then Burr hops back to the last place where it stood free. Leaning on a
+## wall in one direction is no reason, and neither is standing still.
+var free_at := []                # [part or null, place on it, way it looked]: the last few, some metres apart
+var held_at := Vector3.ZERO      # on ride
+var held_on: MovingPart = null
+var push_t := 0.0
+var push_l: Array[Vector3] = []  # the ways it was pushed in
+var pulled := -99.0
+signal pulled_free
+func _wedged(wish: Vector3, dt: float) -> void:
+	var here := ride.now.affine_inverse() * global_position if ride else global_position
+	if rope or grip or frozen or ride != held_on or here.distance_to(held_at) > 1.1: held_at = here; held_on = ride; push_t = 0.0; push_l.clear()
+	if grounded and up.y > .8 and vel.length() > 3.5 and push_t < .3 and (free_at.is_empty() or free_at[-1][0] != ride or free_at[-1][1].distance_to(here) > 3.0):
+		free_at.append([ride, here, face]); if free_at.size() > 8: free_at.pop_front()
+	if wish.length() < .4: return
+	push_t += dt; var w := wish.normalized()
+	if not push_l.any(func(q): return q.dot(w) > .5): push_l.append(w)
+	if push_t < 3.2 or push_l.size() < 3: return
+	var now := Time.get_ticks_msec() * .001; var far := 2.0 if now - pulled > 15.0 else 7.0; pulled = now; push_t = 0.0; push_l.clear()
+	while not free_at.is_empty():
+		var q: Array = free_at.pop_back(); if q[0] != null and not is_instance_valid(q[0]): continue
+		var o: Vector3 = q[0].now * q[1] if q[0] else q[1]
+		if o.distance_to(global_position) > far: put(o + Vector3.UP * .7, q[2], q[0]); pulled_free.emit(); return
+	go_perch()
+
 func world_vel() -> Vector3: return vel + (ride.speed_at(global_position, get_physics_process_delta_time()) if ride else Vector3.ZERO)
 
 func _swap(to: MovingPart, dt: float) -> void:
@@ -160,6 +186,9 @@ func _physics_process(dt: float) -> void:
 	charge = minf(charge_max, charge + dt * (.55 if grounded else .16) * (1.0 + strength))
 	if ctl.hit("recall"): go_perch(); return
 	if ctl.hit("kick") and charge >= .98: _kick(wish)
+	# one press while walking; it lasts until the stick is let go, Burr stops, or it folds into the wheel
+	if ctl.hit("sprint") and wish.length() > .5 and not wheel: sprint = not sprint
+	if wish.length() < .5 or wheel: sprint = false
 	_tether(dt)
 	if rope and not haul: pass
 	elif grip: _wind(dt)
@@ -168,7 +197,7 @@ func _physics_process(dt: float) -> void:
 	else: _run_move(wish, dt)
 	if rope and haul: _taut(wish, dt)
 	_carry()
-	_water(dt)
+	_water(dt); _wedged(wish, dt)
 	var h := global_position.y
 	if not global_position.is_finite() or maxf(absf(global_position.x), absf(global_position.z)) > 2040.0: go_perch(); return   # past the edge of the world
 	if h < Game.world.height(global_position.x, global_position.z) - 6.0: put(Vector3(global_position.x, Game.world.height(global_position.x, global_position.z) + 1.5, global_position.z), face)
@@ -261,16 +290,27 @@ func _shift(w: bool) -> void:
 func _kick(wish: Vector3) -> void:
 	charge = maxf(0.0, charge - 1.0); kick_t = .42
 	var d := wish if wish.length() > .2 else face
-	d = (d - up * d.dot(up)).normalized()
+	d = (d - up * d.dot(up)).normalized(); d = _toward_mite(d)
 	var along := maxf(0.0, vel.dot(d)); var v := vel.dot(up)
 	vel = d * minf(along + (KICK * 1.3 if strong else KICK), 52.0) + up * maxf(v, 2.5 if not grounded else 0.0)
 	face = d; kicked.emit()
 	ctl.rumble(.5, .7, .16)
 
+## a kick that nearly points at a mite goes to it
+func _toward_mite(d: Vector3) -> Vector3:
+	var best := d; var near := 5.0; var all := []
+	if Game.main and "levels" in Game.main: for id in Game.main.levels: all += Game.main.levels[id].mites
+	for m: Mite in all:
+		if not m.alive: continue
+		var v := m.at() - global_position; var l := v.length(); if l > near or l < .1: continue
+		v = v - up * v.dot(up); if v.length() > .1 and v.normalized().dot(d) > .6: best = v.normalized(); near = l
+	return best
+var sprint := false
+
 # --- on two legs --------------------------------------------------------------
 func _run_move(wish: Vector3, dt: float) -> void:
 	up = Vector3.UP
-	var flat := Vector3(vel.x, 0, vel.z); var top := RUN
+	var flat := Vector3(vel.x, 0, vel.z); var top := SPRINT if sprint else RUN
 	if grounded:
 		if flat.length() > top + .5: flat = flat.move_toward(wish * top, 26.0 * dt)
 		else: flat = flat.move_toward(wish * top, RUN_ACC * dt)
@@ -324,8 +364,13 @@ func _step_up(dt: float) -> bool:
 	go = go.normalized() * maxf(go.length() * dt, .26); var t := global_transform
 	if test_move(t, Vector3.UP * STAIR): return false
 	t.origin += Vector3.UP * STAIR
-	if test_move(t, go): return false
-	t.origin += go; var k := KinematicCollision3D.new()
+	var k := KinematicCollision3D.new()
+	if test_move(t, go, k):      # leaning on a wall or a handrail beside the stair: along it, then
+		var n := k.get_normal().slide(Vector3.UP); if absf(k.get_normal().y) > .4 or n.length() < .1: return false
+		go = go.slide(n.normalized()); if go.length() < .05: return false
+		go = go.normalized() * maxf(go.length(), .2) + n.normalized() * .02
+		if test_move(t, go): return false
+	t.origin += go; k = KinematicCollision3D.new()
 	if not test_move(t, Vector3.DOWN * (STAIR + .05), k) or k.get_normal().y < .7: return false
 	var to := t.origin + k.get_travel(); if to.y - global_position.y < .03: return false
 	global_position = to; return true

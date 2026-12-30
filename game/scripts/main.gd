@@ -42,7 +42,7 @@ func _ready() -> void:
 	if Game.has("fetch"): return      # no window and nobody here: only the rest of an update is being fetched
 	Game.main = self; Game.player = null; Engine.time_scale = 1.0; get_tree().paused = false
 	var boot := Boot.new(); add_child(boot); await get_tree().process_frame
-	if Menu.MapView.tex == null: Menu.MapView.tex = load("res://assets/ui/map.webp")
+	if MapView.tex == null: MapView.tex = load("res://assets/ui/map.webp")
 	var t := Time.get_ticks_msec(); var w := World.new(); w.name = "World"; add_child(w); w.progress.connect(boot.to); await w.build()
 	if Game.testing: print("world ms ", Time.get_ticks_msec() - t)
 	fx = Fx.new(); add_child(fx); weather = Weather.new(w); weather.main = self; add_child(weather); weather.set_process(not Game.has("shot") and not Game.has("bake")); w.set_mood(World.MOODS[Game.opt("mood", "still")])
@@ -201,6 +201,7 @@ func _teach() -> void:
 	var past := (o - yard.fallen).dot(WAY)      # the first jump is over a fallen lamp post, the first slope is behind it
 	if S.played > 14.0 or past > -7.0: hint("jump", 6.0)
 	if S.played > 26.0 or past > 1.5: hint("roll", 9.0)
+	if S.played > 70.0 and not pl.wheel and pl.grounded and pl.vel.length() > 8.5 and hud.hint_id == "": hint("sprint", 6.0)
 	if pl.wheel and pl.mag: hint("mag", 6.0)
 	elif pl.wheel and pl.grounded and pl.vel.length() > 12.0 and hud.hint_id != "roll": hint("speed", 7.0) if ctl.pad else hint("speed_keys", 5.0)
 	if pl.ride and not pl.grounded: fall_top = maxf(fall_top, o.y)

@@ -27,11 +27,26 @@ func _ready() -> void:
 	_pool("boom", 4, func(): return _burst(110, 1.5, soft, Color(1.0, .58, .2, 1.0), Vector2(.08, .3), Vector2(7.0, 24.0), 180.0, Vector3(0, -14, 0), .7, true))
 	_pool("shine", 8, func(): return _burst(26, 1.0, soft, Color(1.0, .8, .42, 1.0), Vector2(.06, .2), Vector2(1.5, 5.0), 180.0, Vector3(0, 2.0, 0), 2.0, true))
 	_pool("splash", 8, func(): return _burst(40, .9, soft, Color(.75, .85, .9, .6), Vector2(.08, .3), Vector2(3.0, 8.0), 38.0, Vector3(0, -14, 0), .3, false))
-	_pool("ring", 4, func(): return _burst(60, 1.2, puff, Color(1.0, .8, .5, .3), Vector2(.8, 2.2), Vector2(9.0, 12.0), 90.0, Vector3.ZERO, 3.0, true))
+	for i in 5: shocks.append(_hoop())
 	rain = _fall(2600, .9, Vector3(26, 1, 26), 15.0, Color(.72, .80, .88, .30), Vector2(.018, .85), Vector3(1.5, -24, .8), 0.0)
 	snow = _fall(2200, 7.0, Vector3(26, 1, 26), 12.0, Color(.95, .97, 1.0, .9), Vector2(.055, .055), Vector3(1.4, -2.4, .8), 1.2)
 	motes = _fall(260, 9.0, Vector3(22, 5, 22), 3.0, Color(1.0, .92, .70, .8), Vector2(.045, .045), Vector3(.9, .12, .5), .9)
 	trail = _burst(70, .8, puff, Color(.62, .56, .46, .22), Vector2(.25, .8), Vector2(.3, 1.2), 50.0, Vector3(0, .5, 0), 1.6, false); trail.one_shot = false; trail.emitting = false; trail.explosiveness = 0.0; add_child(trail)
+
+## a thin hoop of air that opens and is gone: the moment of a kick
+var shocks := []
+func _hoop() -> MeshInstance3D:
+	var n := 128; var im := Image.create(n, n, true, Image.FORMAT_RGBA8)
+	for y in n: for x in n:
+		var v := Vector2(x - n * .5 + .5, y - n * .5 + .5) / (n * .5); var d := v.length(); var ray := .55 + .45 * sin(v.angle() * 9.0) * sin(v.angle() * 5.0 + 1.0)
+		im.set_pixel(x, y, Color(1, 1, 1, clampf(smoothstep(.80, .94, d) * smoothstep(1.0, .96, d) * (.25 + .75 * ray * ray) + smoothstep(.45, .92, d) * smoothstep(.97, .90, d) * .07 * ray, 0, 1)))
+	im.generate_mipmaps(); var q := QuadMesh.new(); q.size = Vector2.ONE * 2.0; var m := StandardMaterial3D.new(); m.albedo_texture = ImageTexture.create_from_image(im); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.disable_receive_shadows = true
+	q.material = m; var h := MeshInstance3D.new(); h.mesh = q; h.visible = false; h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(h); return h
+static func shock(at: Vector3, dir: Vector3, size: float, c := Color(1.0, .74, .42), secs := .26) -> void:
+	if it == null or dir.length() < .01: return
+	var h: MeshInstance3D = it.shocks.pop_front(); it.shocks.append(h); if h.has_meta("tw") and h.get_meta("tw").is_valid(): h.get_meta("tw").kill()
+	var m: StandardMaterial3D = h.mesh.material; dir = dir.normalized(); h.visible = true; h.global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.y) < .95 else Vector3.RIGHT), at); h.scale = Vector3.ONE * size * .25; m.albedo_color = Color(c, .62)
+	var tw := h.create_tween().set_parallel(); h.set_meta("tw", tw); tw.tween_property(h, "scale", Vector3.ONE * size, secs).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT); tw.tween_property(m, "albedo_color:a", 0.0, secs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN); tw.chain().tween_callback(h.hide)
 
 func _tex(kind: int) -> Texture2D:
 	var n := 96; var im := Image.create(n, n, true, Image.FORMAT_RGBA8); var fn := FastNoiseLite.new(); fn.frequency = .045; fn.fractal_octaves = 4; fn.seed = 5

@@ -1,4 +1,13 @@
-**Giantwake 1.2.2**
+**Giantwake 1.3.0**
+
+New in 1.3.0:
+
+- **A new map:** the whole valley, painted. Move about in it, come closer, and see every giant where it stands right now, with its legs. A dashed line shows the way to the next one. Each place tells you what you have done there. The land under a sleeping giant has no colour until it wakes.
+- **Run faster on foot:** press the left stick (X on a keyboard) while walking.
+- **A proper kick:** Burr swings a leg, and rust mites tumble away across the deck.
+- **Solid floors:** places on the giants where Burr sank in or got stuck, such as beside Wether's tower, are filled in.
+- **Never stuck:** if Burr is wedged and you push this way and that, it hops back to where it last stood free.
+- **Railings in the village:** the look-out's stair, the balcony and the fences now hold Burr, as the giants' railings do.
 
 New in 1.2.2:
 

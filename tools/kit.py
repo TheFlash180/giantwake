@@ -341,8 +341,26 @@ def shade(parts,rays=40,reach=9.,groups=None,home=False):
                     if hit[0] is not None: h+=c*(1-hit[3]/reach)**.6
                 ao[i]=1-h/w
             C[:,0]=ao[inv.reshape(-1)]; p.m[k]=[[P],[N],[C],[U]]
+def floors(p,far=.33,deep=1.6):
+    """what looks like a floor is one: faces that look up, with the solid well under them and nothing over them, carry Burr too. Not over the roads, and not single bolts and trims"""
+    from mathutils import Vector
+    if not p.col or not p.m['hull'][0]: return
+    T=np.concatenate(p.m['hull'][0]).reshape(-1,3,3); C=np.concatenate(p.col); t=tree(C); mag=tree(np.concatenate(p.magcol)) if p.magcol else None; N=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); ar=np.linalg.norm(N,axis=1); up=np.where((ar>1e-4)&(N[:,1]>.6*np.maximum(ar,1e-9)))[0]; pick=[]
+    for i in up:
+        for w in ((1/3,1/3,1/3),(.7,.15,.15),(.15,.7,.15),(.15,.15,.7)):
+            q=Vector(A(w)@T[i])
+            if t.find_nearest(q,far-.03)[0] is not None: continue
+            d=t.ray_cast(q,Vector((0,-1,0)),deep); m=mag.ray_cast(q,Vector((0,-1,0)),3.) if mag else (None,)
+            if m[0] is None and mag: m=mag.find_nearest(q,.9)
+            if d[0] is None or m[0] is not None or t.ray_cast(q,Vector((0,1,0)),.9)[0] is not None: continue
+            pick.append(i); break
+    if not pick: return
+    pick=np.array(pick); c=T[pick].mean(1); a=ar[pick]/2; keep=[i for i,q,k in zip(pick,c,range(len(pick))) if a[np.linalg.norm(c-q,axis=1)<1.1].sum()>.5]
+    if keep: p.solid(T[keep].reshape(-1,3)); print('   floors:',p.name,len(keep),'faces, %.0f m2'%(ar[keep].sum()/2))
 def write_glb(path,parts,extra=None):
     from mathutils import Vector
+    for p in parts:
+        if p.name in ('hull','thigh','shin','foot','coxa','crown','mill','house_a','house_b','house_c'): floors(p)
     for p in parts:      # the plate of a perch lies on the floor that is seen, wherever the mark is
         for n,m in p.marks.items():
             if not n.startswith('perch'): continue

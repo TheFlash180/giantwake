@@ -12,10 +12,11 @@ static func _pack(dir: String) -> void:
 	sc.free()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + ".json")); var blob := FileAccess.get_file_as_bytes(dir + ".solid").to_float32_array()
 	for k in d.parts:
-		if not d.parts[k].has("col"): continue
-		var r: Array = d.parts[k].col; var f := blob.slice(int(r[0]), int(r[0]) + int(r[1])); var v := PackedVector3Array(); v.resize(f.size() / 3)
-		for i in v.size(): var j := i - (i % 3) + (3 - i % 3) % 3; v[i] = Vector3(f[j * 3], f[j * 3 + 1], f[j * 3 + 2])
-		var sh := ConcavePolygonShape3D.new(); sh.set_faces(v); solids[k] = sh
+		for q in ["col", "rail"]:
+			if not d.parts[k].has(q): continue
+			var r: Array = d.parts[k][q]; var f := blob.slice(int(r[0]), int(r[0]) + int(r[1])); var v := PackedVector3Array(); v.resize(f.size() / 3)
+			for i in v.size(): var j := i - (i % 3) + (3 - i % 3) % 3; v[i] = Vector3(f[j * 3], f[j * 3 + 1], f[j * 3 + 2])
+			var sh := ConcavePolygonShape3D.new(); sh.set_faces(v); solids[k if q == "col" else k + "_rail"] = sh      # a railing is felt by Burr alone
 
 static func hull_mat(paints: Array = [], scale := 2.4, clean := .15) -> ShaderMaterial:
 	var key := str(paints) + str(scale) + str(clean)

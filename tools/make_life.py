@@ -164,7 +164,7 @@ for i in range(9): h.box((4.15,.25+i*.36,3.4-i*.62),(1.4,.12,.66),layer=5,bevel=
 for s in (3.5,4.8): beam(h,(s,.1,3.6),(s,3.2,-2.0),.16)
 h.box((4.0,3.1,-2.9),(2.0,.16,2.2),layer=5,bevel=.03); 
 for x,z in ((4.85,-1.9),(4.85,-3.9)): beam(h,(x,-1.4,z),(x,4.3,z),.18)
-beam(h,(4.85,4.2,-1.9),(4.85,4.2,-3.9),.1); door(h,(3.2,3.2,-2.4),X,3)
+beam(h,(4.85,4.2,-1.9),(4.85,4.2,-3.9),.1); h.guard([(4.85,3.18,-1.9),(4.85,3.18,-3.9)],h=1.05); door(h,(3.2,3.2,-2.4),X,3)
 h.box((4.4,3.85,-3.6),(.95,1.35,.7),layer=5,bevel=.04)                                             # a chest on the landing: the first step to the roof
 h.box((3.55,5.35,-3.9),(1.5,.14,1.3),layer=2,bevel=.03); beam(h,(3.2,4.3,-4.2),(4.1,5.3,-4.2),.1,layer=2)   # the shelf of a hoist, the second
 chimney(h,(-1.8,6.6,-1.6),2.9,'smoke'); h.mark('find',(0,9.75,1.2))
@@ -193,12 +193,14 @@ for i in range(n):
     beam(h,(math.cos(a)*1.2,y-.5,math.sin(a)*1.2),(math.cos(a)*4.05,y-.1,math.sin(a)*4.05),.1,layer=2)
     if i%2==0: beam(h,(math.cos(a)*4.1,y,math.sin(a)*4.1),(math.cos(a)*4.1,y+1.0,math.sin(a)*4.1),.07,layer=2)
 h.tube([(math.cos(math.radians(90+i*21))*4.1,1.75+i*.36,math.sin(math.radians(90+i*21))*4.1) for i in range(n-1)],.05,seg=6,layer=6)
+h.guard([(math.cos(math.radians(90+i*21))*4.06,.81+i*.36,math.sin(math.radians(90+i*21))*4.06) for i in range(n)],h=1.05,foot=.3)      # felt as well as seen: nobody rolls through the handrail
 h.lathe((0,.4,0),Y,[(0,0),(.3,0),(.22,10.8),(0,10.8)],seg=8,layer=2)
 h.lathe((0,11.35,0),Y,[(0,-.2),(2.3,-.2),(2.4,-.1),(2.3,0),(0,0)],seg=16,layer=5)      # the look-out floor, a step up from the last stair
 for i in range(12):
     a=math.radians(i*30+15)
-    if i not in (8,9,10): beam(h,(math.cos(a)*2.2,11.3,math.sin(a)*2.2),(math.cos(a)*2.2,12.2,math.sin(a)*2.2),.09,layer=2)
-h.tube(arc((0,12.2,0),2.2,-45,225,X,Z,9)[0],.05,seg=6,layer=6)
+    if i not in (10,11): beam(h,(math.cos(a)*2.2,11.3,math.sin(a)*2.2),(math.cos(a)*2.2,12.2,math.sin(a)*2.2),.09,layer=2)
+R0=arc((0,12.2,0),2.2,15,285,X,Z,9)[0]; h.tube(R0,.05,seg=6,layer=6); h.guard([q-A([0,.85,0]) for q in A(R0)],h=.95)      # open where the stair arrives
+e=[(math.cos(math.radians(350))*r_,11.19,math.sin(math.radians(350))*r_) for r_ in (4.1,2.4)]; h.tube([A(q)+A([0,1.0,0]) for q in e],.05,seg=6,layer=6); beam(h,e[0],A(e[0])+A([0,1.0,0]),.07,layer=2); h.guard(e,h=1.05,foot=.1)      # and the stair ends in a rail, not in the air
 for s in (-1,1): beam(h,(s*.5,11.3,0),(s*.12,15.4,0),.16)
 h.lathe((0,15.3,-.9),Z,[(0,0),(.3,0),(.34,.1),(.34,1.5),(.26,1.7),(0,1.7)],seg=12,layer=6,solid=False)
 h.box((0,15.3,2.4),(.06,.9,1.5),layer=1,tint=1,bevel=.02,solid=False,taper=(1,.7)); beam(h,(0,15.3,.8),(0,15.3,2.0),.1,layer=2)
@@ -220,6 +222,7 @@ for s in (-1,1): w.box((0,2.85,s*.45),(2.9,.08,1.15),R=rot(X,s*32),layer=1,tint=
 w=new('fence',28)      # two metres of it, along x
 for x in (-1,0): w.box((x,.45,0),(.13,1.3,.13),R=rot(Z,3 if x else -4),layer=5,bevel=.02,solid=False,cell=9)
 for y,a in ((.45,1.5),(.85,-2)): w.box((0,y,.09),(2.1,.13,.05),R=rot(Z,a),layer=5,bevel=.015,solid=False,cell=9)
+w.guard([(-1.05,0,0),(1.05,0,0)],h=1.0,th=.2,foot=.5)
 if __name__=='__main__':
     import os; os.makedirs(os.path.dirname(OUT),exist_ok=True); shade(P,rays=32,reach=2.5); write_glb(OUT,P)
     for p in P: print('  ',p.name,sum(sum(len(a) for a in p.m[k][0]) for k in p.m)//3,end='')

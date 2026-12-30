@@ -8,10 +8,10 @@ signal caught(code: int, on_pad: bool)
 ## action: [key (or minus a mouse button), second key, pad button (100 + axis for a trigger)]
 const DEFAULT := {
 	"jump": [KEY_SPACE, 0, JOY_BUTTON_A], "kick": [-MOUSE_BUTTON_LEFT, KEY_F, JOY_BUTTON_X], "roll": [KEY_SHIFT, 0, 100 + JOY_AXIS_TRIGGER_RIGHT], "brake": [KEY_CTRL, 0, 100 + JOY_AXIS_TRIGGER_LEFT], "tether": [-MOUSE_BUTTON_RIGHT, KEY_Q, JOY_BUTTON_LEFT_SHOULDER],
-	"use": [KEY_E, 0, JOY_BUTTON_Y], "recall": [KEY_R, 0, JOY_BUTTON_B], "map": [KEY_TAB, KEY_M, JOY_BUTTON_BACK], "photo": [KEY_P, 0, JOY_BUTTON_DPAD_UP], "recentre": [KEY_C, -MOUSE_BUTTON_MIDDLE, JOY_BUTTON_RIGHT_STICK],
+	"use": [KEY_E, 0, JOY_BUTTON_Y], "recall": [KEY_R, 0, JOY_BUTTON_B], "map": [KEY_TAB, KEY_M, JOY_BUTTON_BACK], "photo": [KEY_P, 0, JOY_BUTTON_DPAD_UP], "recentre": [KEY_C, -MOUSE_BUTTON_MIDDLE, JOY_BUTTON_RIGHT_STICK], "sprint": [KEY_X, 0, JOY_BUTTON_LEFT_STICK],
 	"pause": [KEY_ESCAPE, 0, JOY_BUTTON_START], "fwd": [KEY_W, 0, -1], "back": [KEY_S, 0, -1], "left": [KEY_A, 0, -1], "right": [KEY_D, 0, -1],
 }
-const LABELS := {"jump": "Jump, glide", "kick": "Kick", "roll": "Wheel, and its speed", "brake": "Brake", "tether": "Tether", "use": "Use, read", "recall": "Back to the last lamp", "map": "Map", "photo": "Photo", "recentre": "Look ahead", "fwd": "Forward", "back": "Back", "left": "Left", "right": "Right"}
+const LABELS := {"jump": "Jump, glide", "kick": "Kick", "roll": "Wheel, and its speed", "brake": "Brake", "sprint": "Run faster", "tether": "Tether", "use": "Use, read", "recall": "Back to the last lamp", "map": "Map", "photo": "Photo", "recentre": "Look ahead", "fwd": "Forward", "back": "Back", "left": "Left", "right": "Right"}
 var pad := false            # is a controller being used right now?
 var kind := "xbox"          # xbox, ps, nintendo, deck
 var device := 0

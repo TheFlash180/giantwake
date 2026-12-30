@@ -55,6 +55,11 @@ func run() -> void:
 		await press(JOY_BUTTON_RIGHT_SHOULDER)
 	check(str(Game.set_) != o0, "options change with left and right"); m.menu.close()
 	m.menu.open("pause"); await secs(.2); var f0 := at(); await stick(JOY_AXIS_LEFT_Y, 1.0); check(at() != f0, "the stick moves the choice"); m.menu.close(); await secs(.1)
+	# the map with the stick and the triggers
+	m.menu.open("map"); await secs(.4); var mv: MapView = m.menu.body.get_child(0); var axis := func(a: int, x: float): var e := InputEventJoypadMotion.new(); e.axis = a; e.axis_value = x; Input.parse_input_event(e)
+	var z0 := mv.zoom; axis.call(JOY_AXIS_TRIGGER_RIGHT, 1.0); await secs(.5); axis.call(JOY_AXIS_TRIGGER_RIGHT, 0.0); await secs(.3); check(mv.zoom > z0 * 1.5, "the map comes nearer: %.2f to %.2f" % [z0, mv.zoom])
+	var c0 := mv.mid; axis.call(JOY_AXIS_LEFT_Y, -1.0); await secs(.6); axis.call(JOY_AXIS_LEFT_Y, 0.0); await secs(.3); check(mv.mid.y < c0.y - 60.0, "the stick moves it: %.0f m north" % (c0.y - mv.mid.y)); check(at() is Button, "and something is still chosen")
+	axis.call(JOY_AXIS_TRIGGER_LEFT, 1.0); await secs(1.6); axis.call(JOY_AXIS_TRIGGER_LEFT, 0.0); await secs(.3); check(mv.zoom < 1.05 and mv.mid.length() < 600.0, "and all of it at once: %.2f" % mv.zoom); m.menu.close(); await secs(.2)
 	m.menu.open("pause"); m.menu.remember.clear(); m.menu._build(); await secs(.2); await press(JOY_BUTTON_DPAD_DOWN); await press(JOY_BUTTON_A); await secs(.2); check(m.menu.page == "map", "A opens the map: " + m.menu.page)
 	await press(JOY_BUTTON_B); await secs(.1); check(m.menu.page == "pause", "B goes back to the pause page"); await press(JOY_BUTTON_START); await secs(.1); check(not m.menu.is_open(), "Start closes it")
 	check(m.ctl.pad, "the game knows a controller is in use")

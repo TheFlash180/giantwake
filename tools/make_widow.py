@@ -142,7 +142,7 @@ for q in (0,180,300):                                                           
 for y in (-3.0,-11.1): turn(hull,(0,y,0),(0,1,0),[(BR_-.2,-.25),(BR_+.32,-.12),(BR_+.32,.12),(BR_-.2,.25)],seg=60,layer=6,tint=SV)
 P,N=rev([(10.0,2.30),(12.2,2.55),(15.42,2.55),(15.42,-2.35),(BR_+.42,-2.35),(BR_+.42,BY-.35),(3.7,BY-.35)],[6,2.2,2.2,2.7,2.4],60,last=0); lay(hull,'under',P,N)
 for s in (-1,1): wedge(hull,pol(10.5,2.6,60)+side(60)*s*2.3,pol(13.0,2.54,60)+side(60)*s*2.3,side(60)*s*1.4,.4)
-fl=[pol(r,BY-.35,60) for r in (3.7,1.2,-1.2,-3.8)]; fl=A([A([x*1.,y,z]) for x,y,z in fl]); hull.road(fl,A([0,-1.,0]),10.6,thick=.3); ROADS['floor']=dict(on='hull',p=fl.round(3).tolist(),n=[[0,-1,0]]*4)
+fl=[pol(r,BY-.35,60) for r in (3.7,1.2,-1.2,-3.8)]; fl=A([A([x*1.,y,z]) for x,y,z in fl]); hull.road(fl,A([0,-1.,0]),10.6,thick=.3); ROADS['floor']=dict(on='hull',p=[pol(r,BY-.35,60).round(3).tolist() for r in (3.7,2.8,1.9)],n=[[0,-1,0]]*3)      # as far as the clamp, which stands in the middle of it
 for a in range(0,360,30):
     if near(a,60)>40: turn(hull,pol(BR_-.9,BY-.2,a),(0,-1,0),[(0,-.3),(.3,0),(.36,.6),(.1,2.0),(0,4.2)],seg=5,layer=3,tint=PS)
 for a in (100,150,210,260,315,350): lamp(hull,pol(12.0,-5.4,a),.75,2.0,hang=1.3,tint=SV)

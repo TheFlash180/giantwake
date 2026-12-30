@@ -17,8 +17,14 @@ func run() -> void:
 			if Game.has("way") and Game.opt("way") != k: continue
 			var r := await go(g, g.data.extra.ways[k]); check(r[0], "%s way %s: %s, %.1f s" % ["walking" if walking else "asleep", k, "there" if r[0] else "stuck before " + r[2], r[1]])
 
+## stand still before setting off on the wheel, and look where it goes: as anyone would
+func face(g: Giant, w: Array) -> void:
+	var on: MovingPart = g.turned[w[5]] if w.size() > 5 and w[5] is String and w[5] != "hull" else g.hull; p.ctl.fake = {}; await secs(.3); var from := p.global_position
+	for i in 14: var d := (on.now * Vector3(w[0], w[1], w[2]) - p.global_position).slide(p.up); p.ctl.fake = {"wish": d.normalized() * (.25 if p.global_position.distance_to(from) < .35 else 0.0)}; await tick()
+
 func go(g: Giant, way: Array) -> Array:
 	var a: Array = way[0]; p.put(g.hull.now * Vector3(a[0], a[1] + 1.0, a[2]), Vector3.ZERO, g.hull); p.ctl.fake = {}; await secs(.5); var t := 0.0
+	if way.size() > 1 and way[1][3] == "r": await face(g, way[1])
 	for i in range(1, way.size()):
 		var w: Array = way[i]; var to := Vector3(w[0], w[1], w[2]); var mode: String = w[3]; var near: float = w[4] if w.size() > 4 else (1.6 if mode == "r" else 1.0); var k := 0; var jumped := 0; var roped := false
 		var on: MovingPart = g.turned[w[5]] if w.size() > 5 and w[5] != "hull" else g.hull
@@ -64,5 +70,5 @@ func go(g: Giant, way: Array) -> Array:
 			p.ctl.fake = f
 			if Game.has("trace") and k % int(Game.opt("every", "15")) == 0: print("   %d %s at %s mag=%s gnd=%s v=%.1f up=%s on=%s" % [i, mode, (h.affine_inverse() * p.global_position).snapped(Vector3.ONE * .1), p.mag, p.grounded, p.vel.length(), (h.basis.inverse() * p.up).snapped(Vector3.ONE * .1), p.ride.name if p.ride else &"-"])
 			await tick(); k += 1; t += 1.0 / 60.0
-		if mode in ["w", "s"] and i + 1 < way.size() and way[i + 1][3] == "r": p.ctl.fake = {}; await secs(.35)   # stand still before setting off
+		if mode in ["w", "s"] and i + 1 < way.size() and way[i + 1][3] == "r": await face(g, way[i + 1])
 	return [true, t, ""]

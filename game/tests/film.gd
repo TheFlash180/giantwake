@@ -88,7 +88,7 @@ func _do(k: String, v: String) -> void:
 		"set": Game.set_[v.get_slice("=", 0)] = JSON.parse_string(v.get_slice("=", 1)); m.apply_play(); m.menu.root.theme = Ui.theme()
 		"title": m.title(); await _t(1.0)
 		"end":
-			m.finale.begin(); await _t(9.0); var e: Finale = m.finale; e.pd = (e.rows - 4) * Finale.STEP; var et: Transform3D = e.frame(e.pd, e.lead); p.put(et.origin + et.basis.y * .8, -et.basis.z); e._end(); await _t(2.0)
+			Game.S.awake = Game.ORDER.duplicate(); m.weather.fast = true; m.finale.begin(); await _t(9.0); var e: Finale = m.finale; e.pd = (e.rows - 4) * Finale.STEP; var et: Transform3D = e.frame(e.pd, e.lead); p.put(et.origin + et.basis.y * .8, -et.basis.z); e._end(); await _t(2.0)
 		"quality": m.gfx.level = int(v); m.gfx.apply()
 		"count": await _count(v)
 		"photo": m.photo(v == "1"); await _t(.6)

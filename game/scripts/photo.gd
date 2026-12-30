@@ -14,7 +14,7 @@ func _ready() -> void:
 	from = m.cam.cam; cam = Camera3D.new(); cam.far = from.far; cam.near = .05; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; m.add_child(cam); cam.global_transform = from.global_transform; cam.fov = from.fov; cam.current = true; cam.process_mode = Node.PROCESS_MODE_ALWAYS
 	var e := cam.global_basis.get_euler(); yaw = e.y; pitch = e.x; m.hud.visible = false; if not Game.testing: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	row = HBoxContainer.new(); row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); row.offset_top = -80; row.offset_left = 60; row.add_theme_constant_override("separation", 12); add_child(row)
-	for k in [["move", "Move"], ["look", "Look"], ["roll", "Closer"], ["tether", "Wider"], ["tab_l", ""], ["tab_r", "Tilt"], ["kick", "Take"], ["back_", "Done"]]: row.add_child(Ui.Glyph.new(k[0], m.ctl, 32)); if k[1] != "": row.add_child(Ui.label(k[1], 22, Ui.DIM))
+	for k in [["move", "Move"], ["look", "Look"], ["jump", "Up"], ["recentre", "Down"], ["roll", "Closer"], ["tether", "Wider"], ["tab_l", ""], ["tab_r", "Tilt"], ["kick", "Take"], ["back_", "Done"]]: row.add_child(Ui.Glyph.new(k[0], m.ctl, 32)); if k[1] != "": row.add_child(Ui.label(k[1], 22, Ui.PALE))
 	saved = Ui.label("", 24); saved.position = Vector2(60, 50); add_child(saved)
 func _process(dt: float) -> void:
 	var c: Controls = m.ctl; var l := c.look(); var ms := c.take_mouse() * .002; yaw -= l.x * 1.6 * dt + ms.x; pitch = clampf(pitch - l.y * 1.4 * dt - ms.y, -1.5, 1.5); roll += (Input.get_action_strength("tab_l") - Input.get_action_strength("tab_r")) * dt * .8

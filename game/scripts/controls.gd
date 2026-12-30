@@ -59,7 +59,9 @@ func _axis(a: String, ax: int, v: float) -> void:
 ## give an action a new key or button; whatever had it before gets the old one
 func rebind(a: String, c: int, on_pad: bool) -> void:
 	var o: Dictionary = Game.set_.pads if on_pad else Game.set_.keys; var col := 2 if on_pad else 0; var old := code(a, col)
-	for b in DEFAULT: if b != a and code(b, col) == c: o[b] = old
+	for b in DEFAULT:
+		if b != a and code(b, col) == c: o[b] = old
+		elif b != a and not on_pad and code(b, 1) == c: o[b] = code(b, 0)   # it was a second key: that one goes
 	o[a] = c; Game.save_options(); bind()
 func reset_binds() -> void: Game.set_.keys = {}; Game.set_.pads = {}; Game.save_options(); bind()
 
@@ -78,7 +80,8 @@ func _input(e: InputEvent) -> void:
 	if catching != "" and e.is_pressed() and not e.is_echo():
 		var c := 0; var ok := false
 		if e is InputEventKey and e.physical_keycode == KEY_ESCAPE: get_viewport().set_input_as_handled(); catching = ""; caught.emit(0, false); return
-		if catching_pad and e is InputEventJoypadButton: c = e.button_index; ok = c != JOY_BUTTON_START
+		if e is InputEventJoypadButton and e.button_index == JOY_BUTTON_START: get_viewport().set_input_as_handled(); catching = ""; caught.emit(0, true); return
+		if catching_pad and e is InputEventJoypadButton: c = e.button_index; ok = true
 		elif catching_pad and e is InputEventJoypadMotion and e.axis >= JOY_AXIS_TRIGGER_LEFT and e.axis_value > .6: c = 100 + e.axis; ok = true
 		elif not catching_pad and e is InputEventKey: c = e.physical_keycode; ok = true
 		elif not catching_pad and e is InputEventMouseButton and e.button_index < 4 or (not catching_pad and e is InputEventMouseButton and e.button_index > 7): c = -e.button_index; ok = true

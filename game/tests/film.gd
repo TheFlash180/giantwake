@@ -34,6 +34,7 @@ func _do(k: String, v: String) -> void:
 		"put": var q := v.split_floats(","); p.put(m.ground(q[0], q[1], .7), Vector3(q[2], 0, q[3])); m.weather.fast = true; await _t(.6)
 		"on": var g: Giant = m.giants[v.get_slice("/", 0)]; var t := g.mark(v.get_slice("/", 1)); p.put(t.origin + t.basis.y * .9, -t.basis.z, g.hull); m.weather.fast = true; await _t(.6)
 		"near": var l: Level = m.levels[v]; var g2 := l.first; var a := g2.pos + Basis(Vector3.UP, g2.yaw) * Vector3(70, 0, -95); p.put(m.ground(a.x, a.z, .7), (g2.pos - a).slide(Vector3.UP)); m.weather.fast = true; await _t(.6)
+		"foot": var lg: Giant.Leg = m.giants[v].legs[0]; var fo: Vector3 = (lg.parts[4][0] as MovingPart).now.origin; var away: Vector3 = (fo - m.giants[v].pos).slide(Vector3.UP).normalized(); var fa := fo + away * 14.0; p.put(m.ground(fa.x, fa.z, .7), -away); m.weather.fast = true; p.ctl.fake["wish"] = -away; await _t(.3); p.ctl.fake.erase("wish")
 		"solve": for c in m.levels[v].clamps: if c.hits < 3: c.hits = 3; m.levels[v]._snap(c, p.global_position); await _t(1.0)
 		"wake": m.levels[v].wake()
 		"wt":
@@ -68,6 +69,7 @@ func _do(k: String, v: String) -> void:
 				if q == "hud": n.visible = false
 				var a := Time.get_ticks_msec(); for i in 5: await get_tree().process_frame
 				print("  without ", q, " ", Time.get_ticks_msec() - a)
+		"set": Game.set_[v.get_slice("=", 0)] = JSON.parse_string(v.get_slice("=", 1)); m.apply_play(); m.menu.root.theme = Ui.theme()
 		"title": m.title(); await _t(1.0)
 		"photo": m.photo(v == "1"); await _t(.6)
 		"stone": var sv: Dictionary = m.valley.stones[int(v)]; var so: Vector3 = sv.at + (sv.f as Vector3) * 7.0; p.put(m.ground(so.x, so.z, .7), -sv.f); m.weather.fast = true; await _t(1.2)

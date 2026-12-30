@@ -77,7 +77,7 @@ func _process(dt: float) -> void:
 	fast = false
 	for kv in [["g_grow", grow], ["g_wet", wet], ["g_wind", wind], ["g_snow", snow]]: RenderingServer.global_shader_parameter_set(kv[0], kv[1])
 	var s := shown
-	if flash > 0.0: s = shown.duplicate(); s.exp += flash * 1.3; s.lit = Color(1, 1, 1).lerp(shown.lit, 1.0 - flash)
+	if flash > 0.0: s = shown.duplicate(); var fl: float = flash * Game.set_.flashes; s.exp += fl * 1.3; s.lit = Color(1, 1, 1).lerp(shown.lit, 1.0 - fl)
 	w.set_mood(s); w.water_mat.set_shader_parameter("rain", rainy)
 	Fx.it.rain_want = rainy; Fx.it.snow_want = snowy; Fx.it.motes_want = clampf(grow - rainy - snowy, 0, 1) * .9 + .12 * (1.0 - rainy)
 	var high := clampf((o.y - 90.0) / 120.0, 0, 1)

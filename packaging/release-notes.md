@@ -1,4 +1,6 @@
-**Giantwake 1.0**
+**Giantwake 1.0.1**
+
+New in 1.0.1: a speed report. The game notes how smoothly it runs on your computer and where it does not. Find it with *Options, Picture, Speed report*. It stays on your computer.
 
 Five giants used to walk this valley and carry its weather, until somebody asked them to be quiet. You are Burr, a small courier machine on two legs that folds into a wheel. Drive up them, wake them, and bring the weather back.
 

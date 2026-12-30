@@ -220,6 +220,7 @@ func _p_options() -> void:
 			_pick(s, "3D resolution", "scale", [-1.0, .5, .6, .67, .77, .88, 1.0], ["Automatic", "50%", "60%", "67%", "77%", "88%", "100%"], g.apply)
 			_pick(s, "Window", "window", [0, 2, 1], ["Borderless", "Exclusive", "Window"], g.apply); _pick(s, "V-Sync", "vsync", [1, 0], yn, g.apply); _pick(s, "Frame rate limit", "fps", [0, 30, 40, 60, 90, 120, 144, 165, 240], ["No limit", "30", "40", "60", "90", "120", "144", "165", "240"], g.apply)
 			_slide(s, "Field of view", "fov", 56, 110, 2, main.apply_play, "°"); _slide(s, "Brightness", "bright", .7, 1.4, .05, main.apply_play); _pick(s, "Show the frame rate", "timer", on, yn)
+			_say(_b(s, "Speed report", main.gauge.show_folder, 26), "Opens the folder with speed.txt: how smoothly the game ran here, and where it did not. It is never sent anywhere.")
 		1:
 			for k in [["Everything", "master"], ["Music", "music"], ["Effects", "effects"], ["Giants", "voices"]]: _slide(s, k[0], k[1], 0, 1, .05, Sound.volumes)
 			_pick(s, "Sound when the game is behind another window", "back_sound", on, yn)

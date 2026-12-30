@@ -17,6 +17,7 @@ func _ready() -> void:
 	out.append("memory %d MB, video %d MB, pads %s" % [OS.get_static_memory_usage() / 1048576, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576, Input.get_connected_joypads()])
 	out.append("video memory: textures %d MB, meshes and other buffers %d MB" % [Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576])
 	out.append("save written: %s" % FileAccess.file_exists(Game.SAVE)); out.append("done")
+	if m.gauge: m.gauge.write(); out.append("speed report written: %s" % FileAccess.file_exists(Gauge.FILE)); out.append(m.gauge.text())
 	var f := FileAccess.open(dir.path_join("proof.txt"), FileAccess.WRITE); f.store_string("\n".join(out) + "\n"); f.close(); get_tree().quit()
 func _snap(dir: String, n: String, after: float) -> void:
 	await get_tree().create_timer(after).timeout; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(dir.path_join(n + ".png"))

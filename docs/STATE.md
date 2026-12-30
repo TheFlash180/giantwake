@@ -15,6 +15,8 @@ All tests: `tools/test.sh <name> [--giants=heron,...] [--bare]`; `tools/check.sh
 ## Release
 The "Build" action (`.github/workflows/build.yml`) makes the installer, then installs, plays, saves and removes it on a real Windows machine. With release = yes it publishes. 0.x versions are marked as early copies.
 
+- `scripts/gauge.gd` writes `speed.txt` beside the save on the player's computer: pictures a second per place, long hitches. Ask the owner for it before tuning speed.
+
 ## Can't be judged on the build machine
 Speed on a real graphics card, sound, music, how the controls feel, rumble. No person has played it with a controller yet, unless the owner has said so.
 

@@ -13,6 +13,7 @@ var weather: Weather
 var runs: Runs
 var valley: Valley
 var yard: Yard
+var gauge: Gauge
 var rest: Rest
 var finale: Finale
 var life: Life
@@ -54,7 +55,7 @@ func _ready() -> void:
 		var lv := Level.new(id, self, b); levels[id] = lv; add_child(lv)
 		for g in b: g.place((giants[id] as Giant).s - g.lag)
 	yard.lifts.build()
-	gfx = Gfx.new(); gfx.main = self; add_child(gfx); apply_play(); apply_gifts(); apply_paint(); boot.to(.87); await get_tree().process_frame
+	gfx = Gfx.new(); gfx.main = self; add_child(gfx); gauge = Gauge.new(self); add_child(gauge); apply_play(); apply_gifts(); apply_paint(); boot.to(.87); await get_tree().process_frame
 	pl.put(ground(w.start.x, w.start.y, 1.0), WAY); pl.set_perch(pl.global_transform, null)
 	Game.changed.connect(_changed); pl.recalled.connect(func(): _was_on = pl.ride != null; if not runs.fair: runs.drop_climb())
 	if Game.has("test"): boot.queue_free(); phase = "play"; add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return
@@ -147,7 +148,9 @@ func can_skip() -> bool:
 	return skip_ok
 
 func playing() -> bool: return phase == "play" and not menu.is_open() and not photo_on
-func quit() -> void: Game.dirty = true; Game.save_game(); Game.save_options(); get_tree().quit()
+func quit() -> void:
+	Game.dirty = true; Game.save_game(); Game.save_options(); if gauge: gauge.write()
+	get_tree().quit()
 func restart() -> void:
 	if phase == "leave": return
 	phase = "leave"; menu.close(); Game.save_game(); Sound.tune("", .5); get_tree().paused = false; await hud.fade(1.0, .5).finished; Sound.cut(); get_tree().reload_current_scene()

@@ -51,6 +51,11 @@ func run() -> void:
 	Game.world.set_lake(30.0); var low := Vector3.ZERO; for i in 4000: var q := Vector3(randf_range(-900, 400), 0, randf_range(-800, 1900)); if Game.world.depth(q) > 5.0: low = m.ground(q.x, q.z, .6); break
 	p.dry = low; p.put(low); await secs(2.0); check(Game.world.depth(p.global_position) < 0.0, "a dry place that the lake has covered is not used")
 	await m.travel({"stone": 2, "at": Vector3.ZERO, "name": ""}); await secs(.5); check(not p.frozen and not m.going, "travel")
+	# the speed report counts what it is told
+	var ga: Gauge = m.gauge; ga.places.clear(); ga.hitches.clear(); for i in 990: ga.note("The valley", 10.0, 5.0, 2.0)
+	for i in 10: ga.note("The valley", 80.0 + i, 5.0, 2.0)
+	var gq: Dictionary = ga.places["The valley"]; var said := ga.text(); print(said)
+	check(gq.n == 1000 and Gauge.slowest(gq.holes, 1000) >= 80.0 and Gauge.slowest(gq.holes, 1000) < 81.5 and ga.hitches.size() == 10 and ga.hitches[0].ms == 89.0 and "Longest hitches" in said and not OS.get_user_data_dir() in said, "the speed report"); ga.places.clear(); ga.hitches.clear()
 	Game.S.ghosts = {}; for i in 10: Game.S.ghosts["run%d" % i] = range(3000).map(func(k): return snappedf(k * 1.37, .01))
 	Game.ghost_text = ""; Game._text(); var t0 := Time.get_ticks_usec(); Game._text(); print("  a save with ten ghosts: %.1f ms" % ((Time.get_ticks_usec() - t0) / 1000.0)); Game.S.ghosts = {}
 	t0 = Time.get_ticks_usec(); for i in 200: m.valley._process(.01)

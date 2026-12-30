@@ -36,4 +36,5 @@ func _gaps(f: Finale) -> void:
 	for i in f.holes.size():
 		var h: Array = f.holes[i]
 		if f.pd > h[0] - 4.0 and f.pd < h[0] + 3.0 and p.ride and not Game.has("nohop"): p.ctl.fake["jump"] = 1.0; p.ctl.fake["jump!"] = true
-		if i == 1 and f.pd > h[0] - 1.0 and f.pd < h[1] and not p.ride: p.ctl.fake["tether"] = 1.0
+		if h in f.swings and f.pd > h[0] - 1.0 and f.pd < h[1] and not p.grounded:      # hook after hook, never back to the one behind
+			if f.hooks.any(func(q): return q.node == p.rope and f.pd < q.d - .5 or q.node == p.aim and q.d > f.pd + 2.0): p.ctl.fake["tether"] = 1.0

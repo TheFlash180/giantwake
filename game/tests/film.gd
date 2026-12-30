@@ -120,7 +120,7 @@ func _do(k: String, v: String) -> void:
 			m.hud.visible = false; m.cam.held = func(c: Camera3D, _d: float): c.fov = y2[6] if y2.size() > 6 else 50.0; c.look_at_from_position(a2, b2)
 			await _t(.3)
 		"round":
-			if not m.finale.on: Game.S.ended = false; m.finale.begin(); await _t(8.0)
+			if not m.finale.on: Game.S.ended = false; m.finale.begin(); await _t(3.0); while not m.finale.laid or m.pl.frozen: await get_tree().process_frame
 			var f: Finale = m.finale; get_viewport().disable_3d = true
 			while f.pd < float(v): var a: Transform3D = f.frame(f.pd + 7.0, f.lead); p.ctl.fake = {"roll": 1.0, "wish": (a.origin + a.basis.y * .5 - p.global_position).normalized()}; _gaps(f); await get_tree().physics_frame
 		"way":      # marks on the map: way:x,z+marrow+x,z
@@ -174,4 +174,5 @@ func _gaps(f: Finale) -> void:
 	for i in f.holes.size():
 		var h: Array = f.holes[i]
 		if f.pd > h[0] - 4.0 and f.pd < h[0] + 3.0 and Game.player.ride: Game.player.ctl.fake["jump"] = 1.0; Game.player.ctl.fake["jump!"] = true
-		if i == 1 and f.pd > h[0] - 1.0 and f.pd < h[1] and not Game.player.ride: Game.player.ctl.fake["tether"] = 1.0
+		if h in f.swings and f.pd > h[0] - 1.0 and f.pd < h[1] and not Game.player.grounded:      # hook after hook, never back to the one behind
+			if f.hooks.any(func(q): return q.node == Game.player.rope and f.pd < q.d - .5 or q.node == Game.player.aim and q.d > f.pd + 2.0): Game.player.ctl.fake["tether"] = 1.0

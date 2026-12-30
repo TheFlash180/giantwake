@@ -32,7 +32,8 @@ var t := 0.0
 var off_t := 0.0
 var walkers: Array[Giant] = []
 # in front of the first giant the road runs on over the open valley, with gaps to jump and hooks to swing from
-const AHEAD := 1000.0
+const AHEAD := 1240.0
+const BETWEEN := 165.0            # clear road between one giant and the next: room for something to do
 var out_at := 0.0                 # where that part begins
 var holes := []                   # [from, to] in metres: no road here
 var hooks := []                   # {d, up, node, glow}
@@ -85,7 +86,7 @@ func _profile(g: Giant) -> Dictionary:
 	profiles[g.id] = out; return out
 
 func _lay() -> void:
-	_lay_base(); var cur := 70.0; var tops := []; walkers.clear(); gates.clear(); var mids := []
+	_lay_base(); swings.clear(); rolls.clear(); hook_at.clear(); var ends := []; var cur := 70.0; var tops := []; walkers.clear(); gates.clear(); var mids := []
 	for id in LINE:
 		if not main.giants.has(id): continue
 		var bodies: Array[Giant] = main.levels[id].bodies; var back := 0.0; var front := 0.0; var prof := []
@@ -95,54 +96,88 @@ func _lay() -> void:
 			for z in pr: back = maxf(back, z * 4.0 + g.lag); front = maxf(front, -(z * 4.0 + g.lag))
 		var mid := cur + back
 		for i in bodies.size(): for z in prof[i]: tops.append(Vector2(mid - bodies[i].lag - z * 4.0, bodies[i].stand + prof[i][z] + 7.5))
-		bodies[0].set_meta("round", mid); walkers.append(bodies[0]); mids.append([mid + front * .35, id]); cur = mid + front + 125.0
-	out_at = cur - 60.0; var total := out_at + AHEAD; rows = int(total / STEP); cx.resize(rows); cy.resize(rows); cr.resize(rows)
+		bodies[0].set_meta("round", mid); walkers.append(bodies[0]); mids.append([mid + front * .35, id]); ends.append([mid - back, mid + front]); cur = mid + front + BETWEEN
+	out_at = cur - 80.0; var total := out_at + AHEAD; rows = int(total / STEP); cx.resize(rows); cy.resize(rows); cr.resize(rows)
 	var y0: PackedFloat32Array = []; y0.resize(rows)
 	for i in rows:
-		var d := i * STEP; var y := 15.0
-		for q: Vector2 in tops: y = maxf(y, q.y - absf(q.x - d) * .62)
+		var d := i * STEP; var y := 24.0
+		for q: Vector2 in tops: y = maxf(y, q.y - maxf(0.0, absf(q.x - d) - WIDE) * SLOPE)
 		y0[i] = y
 		if i % 300 == 299 and not await _breath(): return
-	for i in rows:
-		var y := 0.0; var w := 0.0
-		for k in range(-12, 13): var g2 := 13.0 - absf(k); y += y0[clampi(i + k, 0, rows - 1)] * g2; w += g2
-		cy[i] = y / w
+	holes.clear(); swings.clear(); var free_ := []; var flats := []
+	for k in mids.size() - 1: free_.append((ends[k][1] + ends[k + 1][0]) * .5)
+	# where there is a gap the road lies level, as high as the higher end of it
+	for k in free_.size():
+		if k == 2: continue
+		var a := int((free_[k] - 72.0) / STEP); var b := int((free_[k] + 72.0) / STEP); flats.append([a * STEP, b * STEP, Array(y0.slice(maxi(a, 0), mini(b, rows))).max()])
+	for i in rows: for q in flats: var d := i * STEP; y0[i] = maxf(y0[i], q[2] - maxf(0.0, maxf(q[0] - d, d - q[1]) - WIDE) * SLOPE)
+	# one long line over each back, not a bump for everything that stands on it. It was drawn out by WIDE first, so smoothing it never brings it down on a giant
+	cy = _smooth(_smooth(y0, int(WIDE * .5 / STEP)), int(WIDE * .5 / STEP))
 	if not await _breath(): return
-	# it swings wide where there is room, and rolls right over between some of them
-	for i in rows:
-		var d := i * STEP; var room := 1.0
-		for q in mids: room = minf(room, smoothstep(40.0, 105.0, absf(d - q[0])))
-		var ends := smoothstep(20.0, 80.0, d) * smoothstep(20.0, 90.0, total - d)
-		cx[i] = sin(d * .0235) * (5.0 + 19.0 * room) * ends
+	# slow bends, a good quarter of a mile from one to the next
+	for i in rows: var d := i * STEP; cx[i] = sin(d * .0088) * 17.0 * smoothstep(20.0, 160.0, d) * smoothstep(20.0, 160.0, total - d)
+	for k in free_.size():      # between the giants, one thing at a time: a jump, a swing, a slow turn right over, two jumps
+		var c: float = free_[k]
+		match k:
+			0: _jump(c - 9.0, 18.0)
+			1: _swing(c - 17.0, 1)
+			2: _roll(c - 85.0, c + 85.0, 1.0)
+			3: _jump(c - 42.0, 17.0); _jump(c + 22.0, 17.0)
 	_open_road(total)
 	if not await _breath(): return
-	for i in rows: var a := cx[mini(i + 8, rows - 1)] + cx[maxi(i - 8, 0)] - 2.0 * cx[i]; cr[i] = clampf(a * .55, -.75, .75)
-	for k in mids.size() - 1:
-		if k % 2 == 1: continue
-		var c: float = (mids[k][0] + mids[k + 1][0]) * .5; var dir := 1.0 if k % 4 == 0 else -1.0
-		for i in rows: cr[i] += dir * TAU * smoothstep(c - 62.0, c + 62.0, i * STEP)
+	holes.sort_custom(func(q, r): return q[0] < r[0])
+	# it leans into its bends as a cycle track does
+	for i in rows: var a := cx[mini(i + 24, rows - 1)] + cx[maxi(i - 24, 0)] - 2.0 * cx[i]; cr[i] = clampf(a * .16, -.4, .4) * _level(i * STEP)
+	for q in rolls: for i in rows: cr[i] += float(q[2]) * TAU * smoothstep(q[0], q[1], i * STEP)
 	for q in mids: gates.append({d = q[0], id = q[1], done = false})
-	for q in [170.0, 445.0, 700.0]: gates.append({d = out_at + q, id = "", done = false})
+	for q in LIGHTS: gates.append({d = out_at + float(q), id = "", done = false})
 	gates.append({d = total - 22.0, id = "", done = false})
-	for q: Array in [[240.0, 340.0, 1.0], [730.0, 850.0, -1.0]]:      # two slow rolls, right over
-		for i in rows: cr[i] += float(q[2]) * TAU * smoothstep(out_at + float(q[0]), out_at + float(q[1]), i * STEP)
 	_beads(total); laid = true
 var laid := false
 
-## heights and bends of the open road: [metres on, height above the ground]
-const HILLS := [[0, 0], [95, 36], [131, 38], [147, 35], [200, 32], [290, 44], [360, 42], [380, 42], [412, 38], [470, 32], [570, 74], [640, 40], [664, 41], [681, 37], [780, 48], [900, 40], [1000, 62]]
-const GAPS := [[131.0, 147.0], [380.0, 412.0], [664.0, 681.0]]
+const SLOPE := .26                # as steep as it may climb to a giant's back
+const WIDE := 46.0
+var swings := []                  # [from, to] of the gaps that want the tether
+var rolls := []                   # [from, to, which way]
+
+static func _smooth(a: PackedFloat32Array, r: int) -> PackedFloat32Array:
+	var out := a.duplicate(); var sum := 0.0; var n := a.size()
+	for k in range(-r, r + 1): sum += a[clampi(k, 0, n - 1)]
+	for i in n: out[i] = sum / (r * 2 + 1); sum += a[mini(i + r + 1, n - 1)] - a[maxi(i - r, 0)]
+	return out
+
+## a gap to jump: the road lifts a little before it and lies lower behind it
+func _jump(at: float, wide_: float) -> void: holes.append([at, at + wide_]); _lip(at, at + wide_, 2.4)
+## a gap to swing over, with a hook for every thirty metres of it
+func _swing(at: float, n: int) -> void:
+	var h := [at, at + 34.0 + 29.0 * (n - 1)]; holes.append(h); swings.append(h); _lip(h[0], h[1], 1.6)
+	for i in n: hook_at.append(at + 19.0 + 29.0 * i)
+func _roll(a: float, b: float, way: float) -> void: rolls.append([a, b, way])
+func _lip(a: float, b: float, up: float) -> void:
+	for i in rows: var d := i * STEP; if d < (a + b) * .5: cy[i] += up * smoothstep(a - 55.0, a, d)
+	for i in rows: var d := i * STEP; if d >= (a + b) * .5: cy[i] -= up * smoothstep(b + 60.0, b, d)
+## 0 beside a gap, where the road must lie flat, 1 away from them all
+func _level(d: float) -> float:
+	var k := 1.0; for h in holes: k = minf(k, maxf(smoothstep(h[0] - 14.0, h[0] - 70.0, d), smoothstep(h[1] + 10.0, h[1] + 60.0, d)))
+	return k
+var hook_at := []
+
+## the open road beyond the first giant: [metres on, height above the ground], easy hills and one long run down to the lake shore
+const HILLS := [[0, 0], [150, 50], [330, 40], [470, 52], [640, 66], [860, 40], [1040, 46], [1240, 70]]
+const LIGHTS := [80.0, 235.0, 420.0, 640.0, 900.0]      # rings on it, each of which a fall comes back to
 func _open_road(total: float) -> void:
-	holes.clear(); var from := cy[int((out_at) / STEP)]
-	for g in GAPS: holes.append([out_at + float(g[0]), out_at + float(g[1])])
+	var from := cy[int(out_at / STEP)]
 	for i in rows:
 		var d := i * STEP - out_at
 		if d < 0.0: continue
 		var k := 0
 		while k < HILLS.size() - 2 and d > HILLS[k + 1][0]: k += 1
 		var a: Array = HILLS[k]; var b: Array = HILLS[k + 1]; cy[i] = lerpf(from if k == 0 else float(a[1]), float(b[1]), smoothstep(0.0, 1.0, (d - a[0]) / (b[0] - a[0])))
-		var calm := 1.0; for g in GAPS: calm = minf(calm, maxf(smoothstep(g[0] - 25.0, g[0] - 75.0, d), smoothstep(g[1] + 20.0, g[1] + 70.0, d)))
-		cx[i] = sin(d * .021) * 21.0 * calm * smoothstep(20.0, 90.0, d) * smoothstep(0.0, 90.0, total - out_at - d) + cx[i] * smoothstep(60.0, 0.0, d)
+	_jump(out_at + 150.0, 20.0)
+	_swing(out_at + 300.0, 2)                                     # from one hook to the next
+	_roll(out_at + 455.0, out_at + 625.0, -1.0)                   # the last turn right over
+	for q in [700.0, 762.0, 824.0]: _jump(out_at + q, 17.0)      # three in a row, each a step down
+	_swing(out_at + 975.0, 1)
 
 ## lights in chains that weave from side to side, and show the way over the gaps
 func _beads(total: float) -> void:
@@ -153,7 +188,7 @@ func _beads(total: float) -> void:
 			var at := d + i * 4.5
 			if not holes.any(func(h): return at > h[0] - 9.0 and at < h[1] + 8.0): beads.append({d = at, x = side * sin(i / 8.0 * PI) * 2.3, y = 1.0, got = false})
 		d += 78.0; n += 1
-	for h: Array in [holes[0], holes[2]]:
+	for h: Array in holes.filter(func(q): return not q in swings):
 		for i in 6: var k := i / 5.0; beads.append({d = lerpf(h[0] - 1.0, h[1] + 3.0, k), x = 0.0, y = 1.2 + sin(k * PI) * 1.9, got = false})
 	beads.sort_custom(func(a, b): return a.d < b.d)
 
@@ -187,9 +222,10 @@ func begin() -> void:
 	for q in gates:
 		q.glow = Props.glow(Color(.4, 1.0, .75), .8); q.node = Props.make("hoop"); q.node.add_child(Props.make("hoop_glow", q.glow)); q.node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(q.node); q.node.scale = Vector3.ONE * 1.2
 	if hooks.is_empty():
-		var g3 := Props.glow(Color(.5, 1.0, .85), 1.2); var hk := Props.make("hook"); hk.add_child(Props.make("hook_glow", g3)); add_child(hk); hk.add_to_group("anchor"); hk.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		var halo := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 1.0; tm.outer_radius = 1.16; tm.rings = 40; tm.ring_segments = 8; halo.mesh = tm; halo.rotation.x = PI / 2.0; halo.position.y = -.6; halo.material_override = g3; halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; hk.add_child(halo)
-		hooks.append({d = holes[1][0] + 19.0, up = 13.0, node = hk, glow = g3})
+		for hd: float in hook_at:
+			var g3 := Props.glow(Color(.5, 1.0, .85), 1.2); var hk := Props.make("hook"); hk.add_child(Props.make("hook_glow", g3)); add_child(hk); hk.add_to_group("anchor"); hk.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			var halo := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = 1.0; tm.outer_radius = 1.16; tm.rings = 40; tm.ring_segments = 8; halo.mesh = tm; halo.rotation.x = PI / 2.0; halo.position.y = -.6; halo.material_override = g3; halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; hk.add_child(halo)
+			hooks.append({d = hd, up = 13.0, node = hk, glow = g3})
 		var bm := BoxMesh.new(); bm.size = Vector3(HALF * 2.0 + .3, .16, .22); var bg := Props.glow(Color(1.0, .62, .2), 2.0)
 		for h in holes: for e in h: var bn := MeshInstance3D.new(); bn.mesh = bm; bn.material_override = bg; bn.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; bn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(bn); bars.append([bn, e])
 		bead_mm = MultiMeshInstance3D.new(); bead_mm.multimesh = MultiMesh.new(); bead_mm.multimesh.transform_format = MultiMesh.TRANSFORM_3D; var sm := SphereMesh.new(); sm.radius = .17; sm.height = .34; sm.radial_segments = 12; sm.rings = 6; bead_mm.multimesh.mesh = sm
@@ -242,8 +278,13 @@ func _physics_process(dt: float) -> void:
 	_gather(dt, p, o)
 	for h in holes:      # at a gap the wheel flies off the end; it doesn't cling round the edge
 		if p.mag and pd > h[0] - .9 and pd < h[0] + 2.0 and p.vel.dot(-frame(pd, lead).basis.z) > 2.0: p.mag = false; p.lost_mag = 0.0; p.mag_off = .3; p.up = Vector3.UP; p.grounded = false
-	if absf(pd - (float(holes[0][0]) - 60.0)) < 10.0: main.hint("gap", 6.0)
-	if p.can_tether and absf(pd - (float(holes[1][0]) - 45.0)) < 10.0: main.hint("hook", 6.0)
+		# and who comes in a little short is helped over the far edge, instead of rolling on along the underside
+		if pd > h[1] - 1.5 and pd < h[1] + 5.0 and best < 9.0:
+			var fr := frame(maxf(pd, float(h[1]) + 1.0), lead); var q := fr.affine_inverse() * o
+			if q.y < .3 and q.y > -2.6 and absf(q.x) < HALF + .6 and p.vel.dot(-fr.basis.z) > 0.0: p.let_go(); p.global_position = fr * Vector3(clampf(q.x, -HALF + .5, HALF - .5), .75, q.z); p.vel = -fr.basis.z * maxf(p.vel.length(), 18.0); p.up = fr.basis.y; p.mag = false; p.mag_off = 0.0
+	for h in holes:
+		if absf(pd - (float(h[0]) - 55.0)) < 10.0: if not h in swings: main.hint("gap", 6.0)
+		if p.can_tether and h in swings and absf(pd - (float(h[0]) - 45.0)) < 10.0: main.hint("swing", 6.0)
 	off_t = off_t + dt if best > 12.0 * 12.0 or (p.grounded and (p.ride == null or p.ride.giant)) else 0.0      # on the ground, or on a giant's back under the road
 	if off_t > 1.4: Game.S.falls += 1; _to_lamp(); return
 	if gate < gates.size() and pd > gates[gate].d and best < 100.0: _pass(gates[gate])
@@ -315,7 +356,8 @@ const ACROSS := 6                 # so it bends and twists softly
 var end_t := 0.0
 func _end() -> void:
 	ending = true; end_t = 0.0; bead_mm.hide(); for q in gates.slice(0, -1): q.node.hide()
-	hooks[0].node.hide(); hooks[0].node.remove_from_group("anchor"); main.hud.note("The Round", "%d of %d lights gathered" % [got, beads.size()]); var p: Player = Game.player; var best: float = Game.S.times.get("round", 0.0)
+	for hk in hooks: hk.node.hide(); hk.node.remove_from_group("anchor")
+	main.hud.note("The Round", "%d of %d lights gathered" % [got, beads.size()]); var p: Player = Game.player; var best: float = Game.S.times.get("round", 0.0)
 	if best == 0.0 or t < best: Game.S.times["round"] = t
 	Game.S.ended = true; Game.save_game(); p.ctl.rumble(1, 1, .8); Sound.tune("end", 2.0); Sound.play("wake"); main.phase = "end"; main.hud.cinema(true); main.cam.held = _film
 	Fx.burst("boom", p.global_position, Vector3.UP, 2.5); await main.wait(1.6 if not Game.testing else .1); p.frozen = true; p.to_legs(); main.burr.mood = 1.0

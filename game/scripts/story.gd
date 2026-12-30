@@ -27,7 +27,7 @@ const TAPS := {
 	"pull": "{tether} hook a ring, then pull away until the pin comes out", "draught": "Warm air rises beside Heron. {jump} jump into it, and once more to open the sail", "bellrope": "{tether} take the bell rope: it pulls you up", "vent": "{jump} jump, and once more: the warm air lifts the sail",
 }
 const HINTS := {
-	"gap": "The road is broken ahead. {jump} jump at the edge",
+	"gap": "The road is broken ahead. {jump} jump at the edge", "swing": "A wide gap ahead. {jump} jump, and hold {tether} to swing from the hook",
 	"move": "{move} walk    {look} look", "jump": "{jump} jump, and once more in the air", "sprint": "{sprint} while walking: run faster", "roll": "Hold {roll} to fold into a wheel", "speed": "The further you press {roll}, the faster it rolls. {brake} brake", "speed_keys": "{brake} brake",
 	"climb": "Hold {roll} and drive straight up the road on its leg. The wheel sticks.", "mag": "Keep {roll} held: on these roads the wheel holds to walls and ceilings too", "clamps": "Three rusted clamps keep it asleep. The marks show where.", "kick": "{kick} kick the clamp until its lamps go out", "pull": "Hold {tether} at a ring, then pull away until the pin comes out", "drive": "Hold {roll} and push into the roller. It winds the clamp open.", "toll": "The jaws open when the bell rings. {kick} kick it then.", "force": "{kick} kick it loose. It is slow without the right tool.",
 	"mite": "Rust mites throw you off. {kick} kick them, or hit them at full speed.", "heart": "Go in through the open gate, to the heart",

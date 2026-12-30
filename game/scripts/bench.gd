@@ -100,7 +100,7 @@ func _without(part: String) -> Callable:
 	var w: World = Game.world; var g: Gfx = main.gfx; var vp := get_viewport(); var hide_ := []
 	match part:
 		"Grass": hide_ = w.flora.grass.duplicate() if w.flora else []
-		"Trees": if w.flora: for t in w.flora.tree_nodes: hide_.append(t[0])
+		"Trees": if w.flora: hide_.append_array(w.flora.young); for t in w.flora.tree_nodes: hide_.append(t[0])
 		"Stones and rocks": if w.flora: for t in w.flora.stone_nodes: hide_.append(t[0])
 		"Giants": hide_ = main.giants.values()
 		"Ground": hide_.append(w.eye)

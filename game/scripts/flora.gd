@@ -85,6 +85,8 @@ var wide := 50.0                # how far a tree can stand from the middle of it
 func tree_reach(a: float, b: float) -> void:
 	a *= .8; b *= .85; var bands := [Vector4(-2, -1, a - 12.0, a), Vector4(a - 12.0, a, b - 28.0, b), Vector4(b - 28.0, b, 1e7, 2e7)]
 	for l in 3: for m in tree_mats[l]: m.set_shader_parameter("band", bands[l])
+	var y := b * .75; for m in young_mats: m.set_shader_parameter("band", Vector4(-2, -1, y - 25.0, y))
+	for m: MultiMeshInstance3D in young: m.visibility_range_end = y + wide; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if b > 150.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for t in tree_nodes:
 		var m: MultiMeshInstance3D = t[0]
 		if t[1] == 0: m.visibility_range_end = a + wide
@@ -126,6 +128,18 @@ func _fir(sd: int, h: float, whorls: int, per: int, cards: ShaderMaterial, bark:
 			for t in [0, 2, 1, 0, 3, 2]: st.set_normal(q[t][1]); st.set_uv(q[t][2]); st.set_color(Color.WHITE); st.add_vertex(q[t][0])
 	st.index(); st.generate_tangents(); st.set_material(bark); st.commit(mesh)
 	return mesh
+
+## a low spreading bush of the same twigs, about 1.2 metres high and 3 wide
+func _bush(sd: int, cards: ShaderMaterial) -> ArrayMesh:
+	var r := RandomNumberGenerator.new(); r.seed = sd; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 30
+	for i in n:
+		var k := (i + .5) / n; var a := i * 2.39996 + r.randf_range(-.3, .3); var rise := lerpf(.06, 1.25, pow(k, 1.3)) + r.randf_range(-.08, .08); var l := lerpf(1.55, 1.0, k) * r.randf_range(.8, 1.15)
+		var flat_ := Vector3(cos(a), 0, sin(a)); var dir := (flat_ * cos(rise) + Vector3.UP * sin(rise)); var side := flat_.cross(Vector3.UP).rotated(flat_, r.randf_range(-.5, .5)); var o := flat_ * r.randf_range(0.0, .35) + Vector3(0, r.randf_range(-.05, .12), 0)
+		var mid := o + dir * l * .5 + Vector3.UP * .10; var end := o + dir * l - Vector3.UP * .08; var hw := l * .40; var cu := float(r.randi() % 3) / 3.0
+		var pts := [o - side * hw, o + side * hw, mid + side * hw, mid - side * hw, end + side * hw, end - side * hw]; var vv := [1.0, 1.0, .5, .5, 0.0, 0.0]; var uu := [0.0, 1.0, 1.0, 0.0, 1.0, 0.0]; var sh := [.15, .15, .6, .6, 1.0, 1.0]
+		for t in [0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5]:
+			var p: Vector3 = pts[t]; st.set_uv(Vector2(cu + uu[t] / 3.0, vv[t] * .985)); st.set_color(Color(sh[t] * lerpf(.7, 1.0, k), (1.0 - vv[t]) * .4, 0)); st.set_normal((p + Vector3(0, .5, 0)).normalized()); st.add_vertex(p)
+	st.set_material(cards); st.index(); return st.commit()
 
 func _cross(h: float, mat: ShaderMaterial, idx: int) -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var hw := h * .36
@@ -215,8 +229,44 @@ func _trees() -> void:
 		var far := _multi(lods[2][bk.y], blocks[bk][1], [ranges[2][0] + 200.0, 0.0], false); var o := far.position + far.get_aabb().get_center(); var room := 0.0
 		for mi in blocks[bk][0]: room = maxf(room, o.distance_to(mi.position + mi.get_aabb().get_center())); mi.visibility_parent = mi.get_path_to(far)
 		tree_nodes.append([far, 3, room + 1.0])
+	_young(lods[1])
 	tree_reach(75.0, 210.0)
 	if Game.testing: print("a cell reaches ", wide); print("trees ", total, " in ", cells.size(), " cells")
+
+## between the grass and the grown trees: young firs along the edge of the woods, and low spreading ones in groups on the open meadow. Nothing solid
+var young := []
+var young_mats: Array[ShaderMaterial] = []
+func _young(ms: Array) -> void:
+	var r := RandomNumberGenerator.new(); r.seed = 77      # its own dice, or every stone after it would lie elsewhere
+	var gl := FastNoiseLite.new(); gl.seed = 21; gl.frequency = .013; gl.fractal_octaves = 2; var meshes := []
+	for q: ArrayMesh in ms:
+		var c: ArrayMesh = q.duplicate()
+		for i in c.get_surface_count(): var mt: ShaderMaterial = q.surface_get_material(i).duplicate(); c.surface_set_material(i, mt); young_mats.append(mt)
+		meshes.append(c)
+	for i in 3: var bm := (ms[i] as ArrayMesh).surface_get_material(0).duplicate() as ShaderMaterial; bm.set_shader_parameter("height", 6.0); young_mats.append(bm); meshes.append(_bush(60 + i, bm))
+	var keep: PackedVector2Array = []      # none under the lines of lamps
+	for q in Yard.LINES: for i in q[1].size() - 1: for k in 12: keep.append(Vector2(q[1][i][0], q[1][i][1]).lerp(Vector2(q[1][i + 1][0], q[1][i + 1][1]), k / 11.0))
+	var cells := {}; var sp := 7.0; var cnt := int(2700.0 / sp); var n := 0
+	for j in cnt:
+		for i in cnt:
+			var x := (i - cnt * .5 + r.randf_range(-.5, .5)) * sp; var z := (j - cnt * .5 + r.randf_range(-.5, .5)) * sp; var k := r.randf(); var a := r.randf(); var turn := r.randf() * TAU; var v := r.randi() % 3
+			if k > .34: continue
+			var can := canopy(x, z); var low := can <= 0.0
+			if k > (.30 * smoothstep(.12, .42, gl.get_noise_2d(x, z)) if low else .34 * (1.0 - can)): continue
+			var c := w.control(x, z)
+			if c.r > .05 or c.a > .6 or is_open(x, z): continue
+			var y := w.height(x, z)
+			if y < w.water_y + 4.0 or y > 260.0 or w.normal(x, z).y < .80: continue
+			var s := lerpf(.07, .26, a * a); var b := Basis(Vector3.UP, turn).scaled(Vector3.ONE * s)
+			if low:
+				var at := Vector2(x, z); var near_ := false; for q in keep: if q.distance_squared_to(at) < 100.0: near_ = true; break
+				if near_: continue
+				s = lerpf(.5, 1.5, a * a); v += 3; b = Basis(Quaternion(Vector3.UP, w.normal(x, z))) * Basis(Vector3.UP, turn).scaled(Vector3(s, s * lerpf(.75, 1.15, k / .3), s))
+			var key := Vector2i(int(floor(x / CELL)), int(floor(z / CELL)))
+			if not cells.has(key): cells[key] = [[], [], [], [], [], []]
+			cells[key][v].append(Transform3D(b, Vector3(x, y, z))); n += 1
+	for key in cells: for v in 6: if cells[key][v].size(): young.append(_multi(meshes[v], cells[key][v], [0.0, 150.0], true))
+	if Game.testing: print("young trees ", n)
 
 func _multi(mesh: Mesh, list: Array, rg: Array, shadows: bool, mat: Material = null) -> MultiMeshInstance3D:
 	# keep every cell near the origin of its own node, so its distance is measured from its middle

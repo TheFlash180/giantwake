@@ -126,6 +126,8 @@ func _do(k: String, v: String) -> void:
 		"way":      # marks on the map: way:x,z+marrow+x,z
 			for w9 in v.split("+"): m.way.toggle(Array(w9.split_floats(",")) if "," in w9 else w9)
 		"env": Game.world.env.set(v.get_slice("=", 0), JSON.parse_string(v.get_slice("=", 1)))      # env:volumetric_fog_enabled=false
+		"young", "bush":      # the n-th group of young trees or bushes, from 9 metres: young:40
+			var ys: Array = Game.world.flora.young.filter(func(q): return (q.multimesh.mesh.get_surface_count() == 1) == (k == "bush")); var yn: MultiMeshInstance3D = ys[int(v)]; var ya := yn.position + yn.multimesh.get_instance_transform(0).origin; var yb := ya + Vector3(7, 0, 6); yb.y = Game.world.height(yb.x, yb.z) + 2.2; await _do("eye", "%f,%f,2.2,%f,%f,.6,60" % [yb.x, yb.z, ya.x, ya.z])
 		"mist": m.weather.mist(v == "1")
 		"rain": m.weather.rain_t = float(v); m.weather.fast = true
 		"where": print("WHERE burr ", p.global_position, " ground ", Game.world.height(p.global_position.x, p.global_position.z), " cam ", m.cam.cam.global_position, " dist ", m.cam.dist, " near ", m.cam._near, " held ", m.cam.held.is_valid(), " state ", p.state if "state" in p else "")

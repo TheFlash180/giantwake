@@ -85,7 +85,7 @@ func ground_detail(k: int) -> void:
 	if k == fine: return
 	fine = k; for c in eye.get_children(): eye.remove_child(c); c.free()
 	var cuts := [-k, 2 - k / 2, 0, k / 2 - 2, k]; if not nets.has(k): nets[k] = _net(cuts)
-	rings = [[], [], [], []]; ring_at.fill(Vector2.INF); var m: ShaderMaterial = mats[0]; m.set_shader_parameter("net", float(k)); var reach := [420.0, 520.0, 700.0][k / 48 - 2] as float
+	rings = [[], [], [], []]; ring_at.fill(Vector2.INF); var m: ShaderMaterial = mats[0]; m.set_shader_parameter("net", float(k)); var reach := 1600.0      # the mountains behind the sun too, or trees at their feet glow with light that came through the rock
 	for level in 7:
 		var cell := pow(2.0, level)
 		if level == 6 and k > 150: break      # six rings of this size already reach further than the mountains

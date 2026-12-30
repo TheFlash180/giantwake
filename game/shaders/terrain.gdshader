@@ -53,6 +53,9 @@ void fragment() {
 	S s2 = rd(q.yx / 23.0, 0.0, dx.yx / 23.0, dy.yx / 23.0);
 	s.c = turfc * (dot(mix(s.c, s2.c, .35 + far * .5), vec3(.4, .5, .1)) / .062) * .74;
 	s.r = .95;
+	// where the blades end the meadow goes on: tufts with dark between them, as deep in colour as the grass before it
+	{ float px = max(length(dx), length(dy)), tu = mix(noise2(p * vec2(.9, 1.0)), .5, smoothstep(.35, 1.1, px)), cl = mix(noise2(p * .31 + 3.0), .5, smoothstep(1.2, 3.5, px)), bd = noise2(p * .09 + 7.0);
+	s.c *= mix(1.0, (.42 + .48 * tu + .34 * cl + .24 * bd) * .86, smoothstep(40.0, 150.0, dist) * (1.0 - ctl.r)); }
 	if (ctl.b > .02) { S t = melt(rd(q / 4.0, 2.0, dx / 4.0, dy / 4.0), 2.0, mid, p); t.c *= mix(vec3(1.0, .86, .62), vec3(.75, 1.0, .6), green_at(p)) * 1.45; over(s, t, ctl.b); }
 	float up = N.y;
 	float edge = (mac - .5) * .16; float rag = (noise2(p * .8) + noise2(p * 2.3) * .6 - .8) * .15 * (1.0 - far);      // a ragged line between turf, moss and rock, not a ruled one
@@ -72,11 +75,11 @@ void fragment() {
 		if (up > .6) { float k = smoothstep(.6, .78, up); S g = rd(wp.xz / z, 3.0, ddx.xz / z, ddy.xz / z); t.c = mix(t.c, g.c, k); t.h = mix(t.h, g.h, k); t.n = mix(t.n, g.n, k); }      // seen from the side only, a level spot would be smeared
 		S f = rd(w3.zy / 71.0 * step(.5, sx) + w3.xy / 71.0 * step(sx, .5), 3.0, ddx.xy / 71.0, ddy.xy / 71.0);
 		t.c = mix(t.c, f.c, .3 + far * .45);
-		float strata = noise2(vec2(wp.y * .21 + mac2 * 6.0, 3.0));
-		t.c = mix(vec3(dot(t.c, vec3(.33))), t.c, .42) * mix(.72, 1.2, strata) * vec3(.88, .9, .92);
+		float al = mix(wp.x, wp.z, sx), strata = noise2(vec2(wp.y * .21 + mac2 * 6.0 + noise2(vec2(al * .03, wp.y * .02)) * 3.5, 3.0 + al * .022));      // bands that dip, thin out and break off
+		t.c = mix(vec3(dot(t.c, vec3(.33))), t.c, .42) * mix(mix(.72, .84, far), mix(1.2, 1.1, far), strata) * vec3(.88, .9, .92);
 		// from far away a cliff is more than folds: ledges and broken faces, larger than any stone in the picture
 		if (far > .0) {
-			float al = mix(wp.x, wp.z, sx), lg = noise2(vec2(al * .021 + 5.0, wp.y * .085 + mac2 * 5.0)), br = noise2(vec2(al * .055, wp.y * .034 + 17.0)), sm = noise2(vec2(al * .16, wp.y * .21));
+			float lg = noise2(vec2(al * .021 + 5.0, wp.y * .085 + mac2 * 5.0)), br = noise2(vec2(al * .055, wp.y * .034 + 17.0)), sm = noise2(vec2(al * .16, wp.y * .21));
 			t.c *= mix(1.0, .55 + .5 * lg + .28 * br + .22 * sm, far); N = normalize(N + vec3(br - .5, (lg - .5) * 1.5 + (sm - .5) * .5, br - .5) * .62 * far * cliff);
 		}
 		over(s, t, cliff);

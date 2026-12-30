@@ -13,6 +13,7 @@ All tests: `tools/test.sh <name> [--giants=heron,...] [--bare]`; `tools/check.sh
 - New versions (`scripts/updates.gd`): `update`, with a pretend page (`tools/serve_update.py`) that also drops, cuts and spoils. The Build action makes the installed game replace itself on Windows, both ways. The game reads `latest.json` beside the newest release; `tools/latest.py` makes it from the bold words of the first list in the release notes. The page has to be public for anyone's game to see it.
 - Small life that comes with each giant, and the keepers' village (`life.gd`, `tools/make_life.py`): `life`, and `life --awake=marrow,wether` for a loaded save.
 - The player's own marks on the map and in the valley: `scripts/way.gd`, tested in `pad`.
+- Young firs along the woods and low bushes on the meadow (`_young` in `flora.gd`), not solid, with their own dice so that no stone moves; `tools/film.sh x skipintro bush:20 warm:3 snap:a` (or `young:60`) goes to one. The ground casts shadows from 1600 m off (`ground_detail` in `world.gd`), or trees behind a mountain glow.
 - Pictures of any moment: `tools/film.sh` (`ARGS=--quality=2` for the High preset).
 
 ## Release

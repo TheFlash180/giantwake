@@ -174,7 +174,7 @@ func _footfall(at: Vector3, _leg: int) -> void:
 	var d := at.distance_to(p.global_position)
 	if d > 700.0: return
 	if d < 420.0: Fx.burst("foot", at + Vector3.UP * .5, Vector3.UP, 1.0 if d > 40 else .7)
-	Sound.play("footfall", at, 0, 1.0 if id != "thresher" else 1.25, 46.0); main.cam.rumble_from(at, .30 if id != "thresher" else .16)
+	Sound.play("footfall", at, 3, 1.0 if id != "thresher" else 1.25, 46.0); main.cam.rumble_from(at, .30 if id != "thresher" else .16)
 	RenderingServer.global_shader_parameter_set("g_foot", Vector4(at.x, at.y, at.z, 9.0))
 
 # --- the waking --------------------------------------------------------------------
@@ -216,7 +216,7 @@ func _waking(dt: float, p: Player) -> void:
 	var k := smoothstep(5.6, 13.0, wt); first.rise = lerpf(r0, 1.0, k); first.stepping_free = .30 if wt > 5.0 and wt < 14.0 else 0.0
 	if was < 4.6 and wt >= 4.6: shiver(1.6); Sound.play("voice/" + id, first.hull.global_position, 0, .9, VOICE_SIZE * 2)
 	if wt > 4.6 and wt < 12.0: main.cam.shake = maxf(main.cam.shake, .12)
-	for i in 6: if was < 6.0 + i * .9 and wt >= 6.0 + i * .9: var l: Giant.Leg = first.legs[i % first.legs.size()]; Fx.burst("foot", l.at, Vector3.UP, 1.3); Sound.play("footfall", l.at, 0, 1.0, 60)
+	for i in 6: if was < 6.0 + i * .9 and wt >= 6.0 + i * .9: var l: Giant.Leg = first.legs[i % first.legs.size()]; Fx.burst("foot", l.at, Vector3.UP, 1.3); Sound.play("footfall", l.at, 3, 1.0, 60)
 	weather.force_k = smoothstep(10.5, 13.0, wt)
 	if was < 12.0 and wt >= 12.0 and not done_wake:
 		done_wake = true; Game.add("awake", id); Game.woke.emit(id); for g in bodies: g.turning = 1.0

@@ -54,13 +54,13 @@ func _ready() -> void:
 		var lv := Level.new(id, self, b); levels[id] = lv; add_child(lv)
 		for g in b: g.place((giants[id] as Giant).s - g.lag)
 	yard.lifts.build()
-	gfx = Gfx.new(); gfx.main = self; add_child(gfx); apply_play(); apply_gifts(); apply_paint(); boot.to(1.0); await get_tree().process_frame
+	gfx = Gfx.new(); gfx.main = self; add_child(gfx); apply_play(); apply_gifts(); apply_paint(); boot.to(.87); await get_tree().process_frame
 	pl.put(ground(w.start.x, w.start.y, 1.0), WAY); pl.set_perch(pl.global_transform, null)
 	Game.changed.connect(_changed); pl.recalled.connect(func(): _was_on = pl.ride != null; if not runs.fair: runs.drop_climb())
 	if Game.has("test"): boot.queue_free(); phase = "play"; add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return
 	if Game.has("bake"): boot.queue_free(); _bake(); return
 	if Game.has("shot"): boot.queue_free(); phase = "play"; hud.visible = Game.has("hud"); _shot(); return
-	if DisplayServer.get_name() != "headless": await Warm.up(self)
+	if DisplayServer.get_name() != "headless": await Warm.up(self, boot)
 	title(); boot.go()
 	if Game.straight: Game.straight = false; begin()
 	if Game.has("proof"): add_child(load("res://scripts/proof.gd").new(self))
@@ -82,7 +82,7 @@ func _giants(boot: Boot) -> void:
 			g.place((float(Game.opt("s")) if Game.has("s") else spots[id]) - b[1])
 			var key: String = b[0] if not giants.has(b[0]) else "%s%d" % [b[0], i]
 			giants[key] = g; i += 1
-			boot.to(.8 + .04 * i); await get_tree().process_frame
+			boot.to(.77 + .01 * giants.size()); await get_tree().process_frame
 		if first: giants[id] = first
 
 ## Alt-Tab, or a click outside the window: the game waits

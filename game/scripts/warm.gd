@@ -5,10 +5,15 @@ extends Node3D
 
 static var kept := []          # shaders nobody holds on to otherwise
 
-static func up(main: Node) -> void:
+static var took := 0           # thousandths of a second, for the proof
+static func up(main: Node, boot: Boot) -> void:
+	var t := Time.get_ticks_msec()
 	var w := Warm.new(); w.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; main.cam.cam.add_child(w); w.position = Vector3(0, 0, -3); w._all(main)
-	for i in 4: await main.get_tree().process_frame
-	Fx.it._rain = 0.0; Fx.it._snow = 0.0; Fx.it._motes = 0.0; w.queue_free()
+	# a few at a time, so the bar goes on: on a slow machine each of these pictures can take seconds
+	for i in 4:
+		for j in range(i, w.grains.size(), 4): w.grains[j].visible = true
+		boot.to(.88 + .03 * i); await main.get_tree().process_frame
+	Fx.it._rain = 0.0; Fx.it._snow = 0.0; Fx.it._motes = 0.0; w.queue_free(); boot.to(1.0); took = Time.get_ticks_msec() - t
 
 func _all(main: Node) -> void:
 	if Props.meshes.is_empty(): Props._load()
@@ -31,4 +36,5 @@ func _all(main: Node) -> void:
 	# lamps: with one in the picture some surfaces are prepared another way
 	for l in 2: var o := OmniLight3D.new(); o.light_energy = .001; o.omni_range = .5; add_child(o)
 
-func _grain(n: Node3D, size: float) -> void: add_child(n); n.scale = Vector3.ONE * .004 / maxf(size, .01); n.position = Vector3(randf() - .5, randf() - .5, 0) * .5
+var grains: Array[Node3D] = []
+func _grain(n: Node3D, size: float) -> void: n.visible = false; grains.append(n); add_child(n); n.scale = Vector3.ONE * .004 / maxf(size, .01); n.position = Vector3(randf() - .5, randf() - .5, 0) * .5

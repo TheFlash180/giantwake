@@ -30,7 +30,7 @@ func build() -> void:
 	Game.world = self; var k := 0.0; var bare := Game.has("bare")
 	if not bare: flora = Flora.new(self); add_child(flora)
 	for f: Callable in [_load_maps, _make_sky, _make_terrain, _make_ground_body, _make_water] + ([] if bare else [flora.grass_all, flora.trees_all, flora.trunks_all, flora.stones_all]):
-		f.call(); k += .1; progress.emit(k); await get_tree().process_frame
+		f.call(); k += .085; progress.emit(k); await get_tree().process_frame
 
 func _load_maps() -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "world.json"))

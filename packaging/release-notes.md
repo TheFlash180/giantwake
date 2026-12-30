@@ -3,6 +3,9 @@
 New in 1.1.0, from the first player's notes:
 
 - **Driving with a controller:** the right trigger is the speed, the further down the faster. The left trigger is a brake. The stick only steers, and gently for a small push. *Options, Play, Wheel steering* makes it calmer or sharper. Keyboard: Ctrl brakes.
+- **On the giants** the wheel is slower and easier to place, and finds the middle of the road by itself while you leave the stick alone. *Options, Play* has both: *Speed on the giants* and *Keeps to the middle*.
+- **Burr has a face:** a round helmet with a dark visor and two bright eyes that blink, look about and show how it feels. Leave it alone for a moment and it turns round to look at you.
+- **The mountains** are no longer a grey wall: rock, snow, woods, cloud shadows, and air that turns blue with distance.
 - **The tether** is on the left bumper. On legs and in the air the left trigger still throws it too.
 - **Gliding** is quicker, forwards and down, and two small jets show that you are doing it.
 - **Railings** on the giants stop you now.

@@ -3,6 +3,7 @@ extends "res://tests/climb.gd"
 ## tools/test.sh times --giants=heron --giant=heron [--n=6]      a few places on its round, each good leg
 const LEGS := {"marrow": [0, 1], "thresher": [0, 1], "heron": [0, 1], "wether": [0, 1], "widow": [0, 1, 2]}
 func run() -> void:
+	if Game.opt("road", "") != "": Game.set_.road_speed = float(Game.opt("road", "1"))
 	var id := Game.opt("giant", "marrow"); var l: Level = m.levels[id]; var g: Giant = l.first; Game.S.awake = Game.ORDER.duplicate(); Game.S.met = Game.ORDER.duplicate(); m.apply_gifts(); l._open(false); m.weather.set_process(false)
 	for c in l.clamps: c.solid.queue_free(); c.hits = 3
 	for h in l.bodies: h.rise = 1.0; h.speed = h.top_speed

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode skip_vertex_transform, diffuse_burley;
 #include "res://shaders/common.gdshaderinc"
+uniform int far_shade = 6;       // steps towards the sun for the shadows of far mountains
 uniform sampler2D height_map : filter_linear, repeat_disable;
 uniform sampler2D control_map : filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray tex_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -36,8 +37,8 @@ S melt(S t, float l, float far, vec2 p) {
 	t.c = mix(t.c, av * m, far * .88); t.h = mix(t.h, .25 + .5 * noise2(p * .33), far * .6); t.n = normalize(mix(t.n, vec3(0.0, 0.0, 1.0), far * .8)); return t;
 }
 void fragment() {
-	vec2 p = wp.xz;
-	float e = 2.0;
+	vec2 p = wp.xz; float dim = 1.0;
+	float e = mix(2.0, 5.0, smoothstep(500.0, 1800.0, length(wp - g_cam)));
 	vec3 N = normalize(vec3(ht(p - vec2(e, 0)) - ht(p + vec2(e, 0)), 2.0 * e, ht(p - vec2(0, e)) - ht(p + vec2(0, e))));
 	vec4 ctl = texture(control_map, map_mir(p));
 	float dist = length(wp - g_cam);
@@ -79,8 +80,22 @@ void fragment() {
 	wet = max(wet, smoothstep(31.4, 30.2, wp.y) * step(.5, g_wet) );
 	s.c *= mix(1.0, .62, wet);
 	ALBEDO = s.c * mix(.82, 1.12, mac2);
+	float away = smoothstep(230.0, 520.0, dist);
+	{	// from far off the woods on the lower slopes are a dark coat with ragged edges
+		float w = smoothstep(700.0, 1150.0, dist) * smoothstep(.36, .50, fbm2(p * .0052 + 9.0) + (noise2(p * .05) - .5) * .22) * smoothstep(.24, .44, N.y) * smoothstep(330.0, 250.0, wp.y + (noise2(p * .021) - .5) * 90.0) * smoothstep(48.0, 78.0, wp.y);
+		ALBEDO = mix(ALBEDO, vec3(.030, .042, .022) * mix(.6, 1.5, noise2(p * .16)), w * .88); }
+	if (away > .0) {
+		// gullies are darker and ridges lighter, clouds drift over, and a mountain throws its shadow on the next
+		float g1 = 13.0, hh = ht(p); float hollow = (ht(p + vec2(g1, 0)) + ht(p - vec2(g1, 0)) + ht(p + vec2(0, g1)) + ht(p - vec2(0, g1))) * .25 - hh;
+		float shade = clamp(1.0 - hollow * .11, .45, 1.35); vec2 cp = p * .00125 - vec2(.86, .5) * TIME * .0045;
+		shade *= mix(.58, 1.12, smoothstep(.34, .66, noise2(cp) * .7 + noise2(cp * 2.7 + 4.0) * .3));
+		vec2 l = normalize(g_sun.xz + 1e-5); float rise = g_sun.y / max(length(g_sun.xz), .05), dark = 0.0, st = 26.0;
+		for (int i = 0; i < far_shade; i++) { dark = max(dark, smoothstep(0.0, 16.0 + st * .06, ht(p + l * st) - hh - rise * st)); st *= 1.75; }
+		vec3 k = mix(vec3(1.0), shade * mix(vec3(1.0), vec3(.40, .46, .60), dark), away); ALBEDO *= k;
+	}
+	{ vec4 q = air(wp); ALBEDO *= 1.0 - q.a; EMISSION = q.rgb * q.a; dim = 1.0 - q.a; }
 	ROUGHNESS = mix(max(s.r, .62), .44 + s.r * .22, wet);
-	SPECULAR = mix(.35, .2, wet);
+	SPECULAR = mix(.14, .2, wet) * dim;
 	AO = mix(1.0, s.ao, .8); AO_LIGHT_AFFECT = .25;
 	float str = mix(1.0, .35, far);
 	vec3 n = normalize(N * s.n.z + ((vec3(1, 0, 0) - N * N.x) * s.n.x - (vec3(0, 0, 1) - N * N.z) * s.n.y) * str);

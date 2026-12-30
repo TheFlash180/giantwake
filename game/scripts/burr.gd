@@ -5,11 +5,12 @@ extends Node3D
 var p: Player
 var core: Node3D
 var eye: Node3D
-var lids: Array = []
+var face: ShaderMaterial
 var rims: Array = []
 var legs: Array = []       # [thigh, shin, foot]
 var mast: Node3D
 var mat: ShaderMaterial
+var shell: ShaderMaterial
 var glow_eye: ShaderMaterial
 var glow_back: ShaderMaterial
 var glow_rim: ShaderMaterial
@@ -38,13 +39,15 @@ func _ready() -> void:
 	mat = ShaderMaterial.new(); mat.shader = _thin("res://shaders/hull.gdshader"); thin.append(mat)
 	mat.set_shader_parameter("tex_a", load("res://assets/tex/hull_a.webp")); mat.set_shader_parameter("tex_n", load("res://assets/tex/hull_n.webp"))
 	mat.set_shader_parameter("scale", .8); mat.set_shader_parameter("moss", 0.0); mat.set_shader_parameter("clean", .72)
+	shell = mat.duplicate(); shell.set_shader_parameter("clean", .97); thin.append(shell)      # the face is kept clean
 	set_paint(paint)
 	glow_eye = _glow(Color(1.0, .72, .34), .9); glow_back = _glow(Color(1.0, .5, .12), .8); glow_rim = _glow(Color(1.0, .5, .12), .5)
 	var sc: Node = load("res://assets/models/burr.glb").instantiate(); var ms := {}
 	for m in sc.find_children("*", "MeshInstance3D", true, false): ms[String(m.name)] = m.mesh
 	sc.queue_free()
 	core = _mesh(ms.core, self, glow_back); eye = _mesh(ms.eye, core, glow_eye)
-	for i in 2: lids.append(_mesh(ms.lid, eye, glow_eye))
+	for i in ms.eye.get_surface_count(): if eye.get_surface_override_material(i) == mat: eye.set_surface_override_material(i, shell)
+	face = ShaderMaterial.new(); face.shader = _thin("res://shaders/face.gdshader"); thin.append(face); _mesh(ms.visor, eye, face)
 	for i in 2:
 		var h := Node3D.new(); core.add_child(h); rims.append([h, _mesh(ms.rim, h, glow_rim)])
 		legs.append([_mesh(ms.thigh, self, glow_eye), _mesh(ms.shin, self, glow_eye), _mesh(ms.foot, self, glow_eye)])
@@ -56,7 +59,7 @@ func _ready() -> void:
 
 func set_paint(c: Array) -> void:
 	paint = c; var a := PackedColorArray(); for k in c: a.append(k)
-	mat.set_shader_parameter("paints", a)
+	mat.set_shader_parameter("paints", a); shell.set_shader_parameter("paints", a)
 
 ## Burr's own copy of a shader, which can thin away when the camera is squeezed up close
 var thin: Array[ShaderMaterial] = []
@@ -95,6 +98,7 @@ func _process(dt: float) -> void:
 	var sp := p.vel.length(); var run := clampf(sp / p.RUN, 0, 1.4); var f := clampf(fold, 0, 1)
 	var want := Vector2(clampf(-acc.x * .006, -.3, .3), clampf(-lv.z * .018 - acc.z * .002, -.35, .42)) if p.grounded else Vector2(0, clampf(-lv.y * .012, -.3, .3) if not p.gliding else clampf(-lv.z * .021, -.2, .42))      # it leans into the sail
 	lean = lean.lerp(want, 1.0 - exp(-9.0 * dt))
+	_idle(dt, t); if absf(about) > .001: t = Transform3D(t.basis * Basis(Vector3.UP, about), t.origin)
 	global_transform = t
 	var h := lerpf(.30 + squash * .9, 0.0, f); var bob := 0.0
 	if p.grounded and not p.wheel: bob = absf(sin(walk * PI)) * .07 * minf(run, 1.0) + sin(clock * 1.7) * .012 * (1.0 - minf(run, 1.0))
@@ -105,30 +109,56 @@ func _process(dt: float) -> void:
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0; var r: Node3D = rims[i][0]
 		var size := lerpf(.60, 1.0, fold)
-		r.transform = Transform3D(Basis(Vector3.BACK, s * lerpf(-.30, 0.0, fold)) * Basis(Vector3.UP, s * lerpf(.16, 0, fold)), Vector3(s * lerpf(.33, .275, fold), lerpf(.03, 0, f), lerpf(.05, 0, f)))
+		r.transform = Transform3D(Basis(Vector3.BACK, s * lerpf(-.30, 0.0, fold)) * Basis(Vector3.UP, s * lerpf(.16, 0, fold)), Vector3(s * lerpf(.405, .275, fold), lerpf(.03, 0, f), lerpf(.05, 0, f)))
 		rims[i][1].transform = Transform3D(Basis(Vector3.RIGHT, -turned - walk * .4 * (1.0 - f)).scaled(Vector3(s * lerpf(.85, 1.0, f), size, size)), Vector3.ZERO)
 	_eye(dt, f); _legs(dt, f, lv, run); _mast(dt, acc)
 	glow_back.set_shader_parameter("power", (.12 + 1.5 * clampf(p.charge / p.charge_max, 0, 1)) * (1.0 if p.charge >= .98 else .45))
 	glow_rim.set_shader_parameter("power", .2 + f * clampf(sp / 25.0, 0, 1.6) + p.kick_t * 5.0 + (1.0 if p.mag else 0.0))
 	RenderingServer.global_shader_parameter_set("g_player", Vector4(t.origin.x, t.origin.y - .5 * up.y, t.origin.z, .75))
 
+## left alone for a while, Burr turns round on its feet, looks up at you, is glad to see you, and goes back to waiting
+var about := 0.0
+var alone := 0.0
+func _idle(dt: float, t: Transform3D) -> void:
+	var still := p.grounded and not p.wheel and not p.frozen and not p.mag and p.vel.length() < .3 and p.brake < .1 and look_at_p == Vector3.INF and p.aim == null
+	alone = alone + dt if still else 0.0; var c := fmod(maxf(alone - 6.0, 0.0), 26.0); var to := 0.0; joy = 0.0
+	if alone > 6.0 and c < 5.5 and p.cam:
+		var d := t.basis.inverse() * (p.cam.cam.global_position - t.origin); to = atan2(-d.x, -d.z); if c > 1.2 and c < 4.6: joy = .8
+		if c > 1.3 and _hop < 1 or c > 1.75 and _hop < 2: _hop += 1; squash_v += 3.2
+	else: _hop = 0
+	var was := about; var gap := angle_difference(about, to); about += clampf(gap * (1.0 - exp(-7.0 * dt)), -(5.0 if still else 16.0) * dt, (5.0 if still else 16.0) * dt)
+	turning = absf(about - was) / maxf(dt, .001); if turning > .4: walk += dt * 2.0
+var _hop := 0
+var turning := 0.0
+
 func _eye(dt: float, f: float) -> void:
 	var d := Vector3.FORWARD
 	var at := look_at_p
 	if at == Vector3.INF and p.aim: at = p.aim.global_position
 	if at != Vector3.INF: d = core.global_basis.inverse() * (at - core.global_position)
+	elif joy > 0.0 or absf(about) > .3 and alone > 6.0: d = core.global_basis.inverse() * (p.cam.cam.global_position - core.global_position)
 	elif p.cam: d = core.global_basis.inverse() * (-p.cam.view.z + p.face * 1.6)
-	d = d.normalized(); var ya := clampf(atan2(-d.x, -d.z), -.75, .75) * (1.0 - f * .7); var pi := clampf(asin(clampf(d.y, -1, 1)), -.5, .6) * (1.0 - f * .6)
-	eye.basis = eye.basis.orthonormalized().slerp(Basis(Vector3.UP, ya) * Basis(Vector3.RIGHT, pi), 1.0 - exp(-10.0 * dt))
-	blink -= dt; if blink < -.13: blink = randf_range(1.6, 5.5)
-	mood = move_toward(mood, 0.0, dt * .5)
-	var shut := 1.0 if blink < 0.0 else clampf(.12 + f * .30 + clampf(p.vel.length() / 60.0, 0, .3) - mood * .1, 0, 1)
-	_lid = lerpf(_lid, shut, 1.0 - exp(-30.0 * dt))
-	for i in 2:
-		var s := 1.0 if i == 0 else -1.0
-		lids[i].transform = Transform3D(Basis(Vector3.RIGHT, s * lerpf(1.55, .04, _lid)) * Basis(Vector3.BACK, 0.0 if i == 0 else PI), Vector3.ZERO)
-		var pv := Vector3(0, .03, -.23); lids[i].position = pv - lids[i].basis * pv
-var _lid := 0.0
+	d = d.normalized(); var a := atan2(-d.x, -d.z); var b := asin(clampf(d.y, -1, 1))
+	# the head turns some of the way, the eyes the rest; now and then they dart about
+	dart -= dt
+	if dart < 0.0: dart = randf_range(.5, 2.6); glance = Vector2(randf_range(-.5, .5), randf_range(-.25, .3)) if p.vel.length() < 1.0 and at == Vector3.INF and randf() < .7 else Vector2.ZERO
+	var ya := clampf(a, -.42, .42) * (1.0 - f * .7); var pi := clampf(b, -.35, .42) * (1.0 - f * .6)
+	eye.basis = eye.basis.orthonormalized().slerp(Basis(Vector3.UP, ya) * Basis(Vector3.RIGHT, pi) * Basis(Vector3.BACK, tilt), 1.0 - exp(-10.0 * dt)); eye.scale = Vector3(lerpf(1.36, 1.0, f), lerpf(1.06, 1.0, f), lerpf(1.10, 1.0, f))      # on its legs it has room for a big round head
+	gaze = gaze.lerp(Vector2(clampf(-(a - ya) * 1.6, -1, 1), clampf((b - pi) * 1.8, -1, 1)) + glance, 1.0 - exp(-18.0 * dt)).limit_length(1.0)
+	blink -= dt; if blink < -.12: blink = randf_range(.25, .4) if randf() < .18 else randf_range(1.8, 5.0)
+	mood = move_toward(mood, 0.0, dt * .4); var sp := p.vel.length(); var fear := clampf((-p.vel.y - 16.0) / 14.0, 0, 1) if not p.grounded and not p.gliding and not p.mag else 0.0
+	var wide := 1.0 + .16 * fear + .10 * clampf(p.charge / p.charge_max - .3, 0, 1)
+	var o := 0.0 if blink < 0.0 else clampf(1.0 - f * .34 - clampf(sp / 90.0, 0, .2) * f + fear * .2 - maxf(-mood, 0.0) * .3, .1, 1.2)
+	open = lerpf(open, o, 1.0 - exp(-32.0 * dt)); smile = lerpf(smile, clampf(maxf(mood, joy) * 1.6, 0, 1), 1.0 - exp(-14.0 * dt)); slant = lerpf(slant, f * clampf(.35 + sp / 40.0, 0, 1) * (1.0 - smile) - maxf(-mood, fear) * .9, 1.0 - exp(-10.0 * dt)); tilt = lerpf(tilt, (sin(clock * .55) * .10 if sp < .5 and f < .1 else 0.0) + joy * .16, 1.0 - exp(-4.0 * dt))
+	face.set_shader_parameter("gaze", gaze); face.set_shader_parameter("open", Vector2(open, open)); face.set_shader_parameter("glad", smile); face.set_shader_parameter("slant", slant); face.set_shader_parameter("big", wide)
+var gaze := Vector2.ZERO
+var glance := Vector2.ZERO
+var dart := 1.0
+var open := 1.0
+var smile := 0.0
+var slant := 0.0
+var tilt := 0.0
+var joy := 0.0             # held up from outside or while it waves at you
 
 func _legs(dt: float, f: float, lv: Vector3, run: float) -> void:
 	var flat := Vector2(lv.x, lv.z); var v := flat.length()
@@ -136,6 +166,7 @@ func _legs(dt: float, f: float, lv: Vector3, run: float) -> void:
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0; var l: Array = legs[i]; var hip := core.position + core.basis * Vector3(s * .185, -.05, .02)
 		var g := Vector3(s * .17, -.53, .03)
+		if p.grounded and v <= .3 and turning > .4: g.y += maxf(sin((walk + (.5 if i else 0.0)) * TAU), 0.0) * .09
 		if p.grounded and v > .3:
 			var ph := fposmod(walk + (.5 if i else 0.0), 1.0); var dir := Vector3(flat.x, 0, flat.y) / v; var half := minf(v * .062, .46)
 			if ph < .5: g += dir * lerpf(half, -half, ph * 2.0); planted[i] = true

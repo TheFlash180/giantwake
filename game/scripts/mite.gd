@@ -65,7 +65,7 @@ func step(dt: float, p: Player) -> void:
 	for i in 6: legs[i].rotation.z = sin(clock * 17.0 + i * 2.1) * .28; legs[i].rotation.y = (PI if i % 2 else 0.0) + cos(clock * 17.0 + i * 2.1) * .3
 	eye.set_shader_parameter("power", .9 + (1.2 * absf(sin(clock * 9.0)) if close else 0.0))
 	if d.length() < 1.45 and hurt <= 0.0 and not p.frozen:
-		if p.kick_t > 0.0 or (p.wheel and p.vel.length() > 21.0): die(p); return
+		if p.kick_t > 0.0 or (p.wheel and p.rushing()): die(p); return
 		hurt = 1.2; var up := g.hull.now.basis * node.transform.basis.y
 		p.knock(d.normalized() * 6.0 + up * 6.5); Sound.play("mite_hit", o, 3); Fx.burst("sparks", o + d * .5, up)
 

@@ -87,7 +87,7 @@ func _lesson(dt: float) -> void:
 		if ctl.held(DO[hint_id]) or (hint_id == "move" and ctl.move().length() > .3): hint_t = minf(hint_t, 1.6)
 		else: hint_t = maxf(hint_t, 1.7)
 	if hint_t <= -.6: hint_id = ""; if queue.size(): var q: Array = queue.pop_front(); say_hint(q[0], q[1])
-func _show_hint(id: String) -> void: hint_id = id; _fill(hint, Story.HINTS[id])
+func _show_hint(id: String) -> void: var t: String = Story.HINTS[id]; hint_id = id; _fill(hint, t if not Game.set_.roll_toggle else t.replace("Hold {roll}", "Press {roll}").replace("Keep {roll} held:", "Stay a wheel:"))
 
 func note(title: String, sub := "") -> void:
 	for c in note_box.get_children(): note_box.remove_child(c); c.queue_free()
@@ -125,7 +125,14 @@ func hush() -> void: _words().tween_property(words, "modulate:a", 0.0, .4)
 func sparks(n: int) -> void: count_l.text = str(n); count_t = 3.0
 
 func cinema(on: bool) -> void:
-	cine = on; if on: hint_t = 0.0; hint_age = 99.0; queue.clear()
+	cine = on
+	if not on: return
+	hint_t = 0.0; hint_age = 99.0
+	for q in queue: main.hinted.erase(q[0])      # what nobody saw may be said again
+	queue.clear()
+	if note_tw: note_tw.kill()                   # and nothing said a moment ago hangs over the scene
+	if big_tw: big_tw.kill()
+	note_box.modulate.a = 0.0; big.modulate.a = 0.0
 
 func fade(to: float, secs := .5) -> Tween:
 	if clearing: clearing.kill()       # only a fade to clear is ever cut short: others are waited for
@@ -163,7 +170,7 @@ class Marks extends Control:
 			var c := size * .5; var e := size * .5 - Vector2(70, 80)
 			if behind: s = c - (s - c); s = c + (s - c).normalized() * 9999.0 if (s - c).length() > 1.0 else c + Vector2(0, 9999)
 			var o := s - c; var over := maxf(absf(o.x) / e.x, absf(o.y) / e.y); if over > 1.0: o /= over; a *= .8
-			s = c + o; var col: Color = Color(m.get("col", Ui.AMBER), a); var q := 8.0
+			s = c + o; var mk: int = Game.set_.mark; var col: Color = Color(m.get("col", Ui.AMBER) if mk == 0 or m.get("col") == Ui.PALE else Ui.MARKS[mk], a); var q := 8.0
 			draw_colored_polygon([s + Vector2(0, -q * 1.4), s + Vector2(q, 0), s + Vector2(0, q * 1.4), s + Vector2(-q, 0)], Color(0, 0, 0, a * .45)); draw_polyline([s + Vector2(0, -q * 1.4), s + Vector2(q, 0), s + Vector2(0, q * 1.4), s + Vector2(-q, 0), s + Vector2(0, -q * 1.4)], col, 2.0, true)
 			if m.get("fill", false): draw_circle(s, 3.0, col)
 			if d > 30.0: var t := "%d m" % int(round(d / 10.0) * 10); draw_string(Ui.f_ui, s + Vector2(-40, 32), t, HORIZONTAL_ALIGNMENT_CENTER, 80, Ui.size(19), Color(Ui.PALE, a * .8))

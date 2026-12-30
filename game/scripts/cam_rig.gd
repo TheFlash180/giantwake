@@ -36,6 +36,15 @@ func _ready() -> void:
 	p.kicked.connect(func(): kick = 1.0)
 	var sh := SphereShape3D.new(); sh.radius = .22; q2.shape = sh; q2.collision_mask = 1; q2.exclude = [p.get_rid()]; snap()
 
+## how far the view leans with a magnet road: all the way, half, or not at all
+func _tilted(u: Vector3) -> Vector3:
+	if tilt >= 1.0: return u
+	var ax := Vector3.UP.cross(u); return Vector3.UP if tilt <= 0.0 or ax.length() < .02 and u.y > 0.0 else Vector3.UP.rotated(ax.normalized() if ax.length() > .02 else view.x, Vector3.UP.angle_to(u) * tilt)
+var tilt := 1.0
+## what the stick means: when the view leans less than the road, as if it leaned all the way
+func steer(u: Vector3) -> Basis:
+	if tilt >= 1.0 or not p.mag: return view
+	var ax := frame.y.cross(u); return Basis((ax.normalized() if ax.length() > .02 else view.x), frame.y.angle_to(u)) * view if frame.y.dot(u) < .9998 else view
 func eye() -> Vector3: return cam.global_position
 
 func snap() -> void:
@@ -54,7 +63,7 @@ func _process(dt: float) -> void:
 	yaw -= (m.x + l.x * 3.1 * pad_sens * dt) * (-1.0 if invert_x else 1.0); pitch -= (m.y + l.y * 2.3 * pad_sens * dt) * iy
 	idle = 0.0 if m.length() > .0004 or l.length() > .02 else idle + dt
 	# lean the whole frame towards the surface while on a magnet road
-	var uw := p.up if p.mag else Vector3.UP
+	var uw := _tilted(p.up) if p.mag else Vector3.UP
 	var fu := frame.y
 	if fu.dot(uw) < .99999:
 		var ax := fu.cross(uw); if ax.length() < .001: ax = view.x
@@ -66,7 +75,7 @@ func _process(dt: float) -> void:
 		glance_t -= dt; var gd := (frame.inverse() * (glance - target)).normalized(); var gk := 1.0 - exp(-1.8 * dt)
 		yaw += wrapf(atan2(-gd.x, -gd.z) - yaw, -PI, PI) * gk; pitch = lerpf(pitch, clampf(asin(gd.y) - .08, -.4, .7) if glance_t > 1.0 else -.2, gk)   # and back down
 	elif p.wheel and sp > 5.0 and idle > .35:
-		var f := frame.inverse() * p.face; var ty := atan2(-f.x, -f.z)
+		var f := frame.inverse() * p.face; var ty := atan2(-f.x, -f.z) if Vector2(f.x, f.z).length() > .4 else yaw      # straight up a wall seen level: nothing to swing to
 		var k := auto * (1.0 - exp(-clampf(sp / 9.0, .4, 2.6) * clampf((idle - .35) * 1.5, 0, 1) * dt))
 		var diff := wrapf(ty - yaw, -PI, PI)
 		if absf(diff) < 2.6: yaw += diff * k

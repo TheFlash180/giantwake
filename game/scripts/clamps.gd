@@ -23,6 +23,7 @@ var solid: CollisionShape3D
 var bolts := []                # [lamp, its glow, which]
 var spent := []               # their glow outlives them by a frame
 var hits := 0                  # lamps out: three and it is off
+var missed := 0                #  kicks that did not tell
 var half := 0.0
 var pins := []                 # pull
 var w := 0.0                   # drive: how far wound, in lamps
@@ -63,7 +64,7 @@ func _init(l: Level, g_: Giant, k: String, key_: String, t_: Transform3D, on_: M
 func at() -> Transform3D: return on.now * t
 ## the lesson that belongs to it
 func lesson() -> String: return "force" if kind == "pull" and not Game.player.can_tether else kind
-func open() -> bool: return kind == "toll" and clock > OPEN - .08 and clock < SHUT + .12
+func open() -> bool: return kind == "toll" and clock > OPEN - .22 and clock < SHUT + .12
 
 func step(dt: float, p: Player) -> void:
 	if hits >= 3: return
@@ -88,7 +89,7 @@ func kicked(p: Player) -> bool:
 		half += .5
 		if half >= 1.0: half = 0.0; _out()
 		else: _dim(.35)
-	if not tells: lv.main.hinted.erase(lesson()); lv.main.hint(lesson(), 8.0)      # there is a better way
+	if not tells: missed += 1; lv.main.hinted.erase(lesson()); lv.main.hint(lesson(), 8.0)      # there is a better way
 	if hits >= 3 and kind != "drive": lv._snap(self, o)
 	return true
 
@@ -149,7 +150,7 @@ func _drive(dt: float, p: Player) -> void:
 	elif by and not p.wheel: lv.main.prompt("roll", "Fold up and wind the roller")
 	if mine:
 		var was := w; turn = WIND * (1.35 if p.strong else 1.0); w = minf(3.0, w + turn * dt); p.ctl.rumble(.18 + .1 * w, .12, .06)
-		if fposmod(lv.clock, .16) < dt: Fx.burst("sparks", p.global_position + to * .5, at().basis.y - to * .7, .45)
+		if fposmod(lv.clock, .16) < dt: Fx.burst("sparks", p.global_position + to * .5, at().basis.y - to * .7, .3)
 		if int(w) > int(was): Sound.play("clang", p.global_position, -3, .9 + .15 * int(w), 12); _feel(.16, .03); p.ctl.rumble(.6, .7, .15)
 	elif w > base: w = maxf(base, w - SLIP * dt); turn = -SLIP
 	if turn < 0.0 and fposmod(lv.clock, .22) < dt and l.length() < 25.0: Sound.play("step_metal", at().origin, -5, .7, 9)      # the ratchet lets go, tooth by tooth
@@ -169,7 +170,7 @@ func _toll(dt: float, p: Player) -> void:
 	if was < SHUT and clock >= SHUT and near: Sound.play("clang", o, -9, .6, 8)
 	gape = move_toward(gape, 1.0 if clock > OPEN and clock < SHUT else 0.0, dt * (7.0 if clock > OPEN else 9.0)); var warn := smoothstep(WARN, OPEN, clock) if clock < OPEN else 0.0; var lit := maxf(warn * .45, gape)
 	for i in 2: jaws[i].position.x = (.60 * gape + .03 * warn * absf(sin(clock * 40.0))) * (-1.0 if i == 0 else 1.0)
-	bell.rotation.z = sin(clock * 11.0) * (.10 * warn + .22 * gape); light.light_energy = lit * 3.2; gm.set_shader_parameter("power", .05 + lit * 1.7)
+	bell.rotation.z = sin(clock * 11.0) * (.10 * warn + .22 * gape); light.light_energy = lit * 5.0; gm.set_shader_parameter("power", .05 + lit * 2.6)
 	for b in bolts: b[1].set_shader_parameter("power", (LAMP if b[2] != bolts[0][2] or half == 0.0 else LAMP * .35) * (1.0 + gape))
 	if gape > .5 and d < 4.5: lv.main.prompt("kick", "Now")
 

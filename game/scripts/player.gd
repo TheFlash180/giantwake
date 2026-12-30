@@ -74,6 +74,7 @@ var fell_from := -1e9          # how high the giant was that Burr has just left
 var latch := false             # "roll" pressed once instead of held
 var haul := false              # the rope is on a pin: it does not reel in, Burr pulls
 var rope_flat := 0.0
+var slack := 9.0               # how long the rope has hung loose
 var tug := 0.0                 # how much this rope has been pulled since the clamp last asked
 var strain := 0.0              # how near the pin is to coming out
 var grip: Clamp = null         # the roller Burr is winding
@@ -118,7 +119,9 @@ func _ray(a: Vector3, b: Vector3, mask := L_SOLID) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
 func _physics_process(dt: float) -> void:
-	if frozen: _carry(); return
+	if frozen:      # a scene has Burr: nothing goes on by itself
+		if rope or grip: let_go()
+		gliding = false; aim = null; _carry(); return
 	var mv := ctl.move(); var wish := _wish(mv)
 	var want_wheel := ctl.strength("roll") > .25
 	if Game.set_.roll_toggle and ctl.fake.is_empty():
@@ -181,9 +184,9 @@ func _carry() -> void:
 func _wish(mv: Vector2) -> Vector3:
 	if ctl.fake.has("wish"): var w: Vector3 = ctl.fake.wish; return (w - up * w.dot(up)).limit_length(1.0)
 	if mv.length() < .01: return Vector3.ZERO
-	var f := -cam.view.z; var r := cam.view.x
+	var vw := cam.steer(up); var f := -vw.z; var r := vw.x
 	f = (f - up * f.dot(up)); r = (r - up * r.dot(up))
-	if f.length() < .05: f = cam.view.y - up * cam.view.y.dot(up)
+	if f.length() < .05: f = vw.y - up * vw.y.dot(up)
 	return (f.normalized() * -mv.y + r.normalized() * mv.x).limit_length(1.0)
 
 ## for a scene: on its legs, holding nothing
@@ -443,7 +446,7 @@ func _tether(dt: float) -> void:
 	var hold := ctl.strength("tether") > .3
 	if rope == null:
 		if hold and aim and not _was_hold:
-			grip = null; rope = aim; rope_len = global_position.distance_to(rope.global_position); haul = rope.has_meta("pull"); ctl.rumble(.3, .1, .08); tug = 0.0; strain = 0.0
+			grip = null; rope = aim; rope_len = global_position.distance_to(rope.global_position); haul = rope.has_meta("pull"); ctl.rumble(.3, .1, .08); tug = 0.0; strain = 0.0; slack = 9.0
 			if haul: var fl := rope.global_position - global_position; rope_flat = maxf((fl - up * fl.dot(up)).length(), 1.3)
 			else: mag = false; up = Vector3.UP; grounded = false
 			tethered.emit(true)
@@ -475,8 +478,9 @@ func _taut(wish: Vector3, dt: float) -> void:
 	var l := d.length(); if l < .2: return
 	var n := d / l
 	if l > lim - .3: tug += dt * (1.15 * clampf(-wish.dot(n), 0.0, 1.0) if grounded else .8)
-	if l < lim: return
-	var out := -vel.dot(n); if out > 3.0: tug += (out - 3.0) * .05      # a running start tears it out at once
+	if l < lim: slack += dt; return
+	var out := -vel.dot(n); if out > 3.0 and slack > .1: tug += (out - 3.0) * .17      # a running start tears it out at once
+	slack = 0.0
 	if out > 0.0: vel += n * (out - minf(out, 2.6 if grounded else 0.0))
 	move_and_collide(n * minf(l - lim, 30.0 * dt))
 	if wheel and grounded: spin += -wish.dot(n) * 11.0 * dt / R

@@ -36,16 +36,24 @@ func _do(k: String, v: String) -> void:
 		"on": var g: Giant = m.giants[v.get_slice("/", 0)]; var t := g.mark(v.get_slice("/", 1)); p.put(t.origin + t.basis.y * .9, -t.basis.z, g.hull); m.weather.fast = true; await _t(.6)
 		"near": var l: Level = m.levels[v]; var g2 := l.first; var a := g2.pos + Basis(Vector3.UP, g2.yaw) * Vector3(70, 0, -95); p.put(m.ground(a.x, a.z, .7), (g2.pos - a).slide(Vector3.UP)); m.weather.fast = true; await _t(.6)
 		"foot": var lg: Giant.Leg = m.giants[v].legs[0]; var fo: Vector3 = (lg.parts[4][0] as MovingPart).now.origin; var away: Vector3 = (fo - m.giants[v].pos).slide(Vector3.UP).normalized(); var fa := fo + away * 14.0; p.put(m.ground(fa.x, fa.z, .7), -away); m.weather.fast = true; p.ctl.fake["wish"] = -away; await _t(.3); p.ctl.fake.erase("wish")
-		"clamp": var cs := v.split(","); clamp_ = m.levels[cs[0]].clamps[int(cs[1])]; var ct: Transform3D = clamp_.at(); var off := ct.basis * Vector3(float(cs[2]), 0, float(cs[3])); p.put(ct.origin + off + ct.basis.y * .8, -off, clamp_.on); m.weather.fast = true; await _t(.5)
+		"clamp": var cs := v.split(","); clamp_ = m.levels[cs[0]].clamps[int(cs[1])]; var ct: Transform3D = clamp_.at(); var off := ct.basis * Vector3(float(cs[2]), 0, float(cs[3])); p.put(ct.origin + off + ct.basis.y * (.62 if ct.basis.y.y < .3 else .8), -off, clamp_.on); m.hud.big.modulate.a = 0.0; Game.S.met = Game.ORDER.duplicate(); m.weather.fast = true; await _t(.5)
 		"go": p.ctl.fake["wish"] = (clamp_.at().origin - p.global_position).slide(clamp_.at().basis.y).normalized() * float(v)
+		"strain": while p.rope and p.strain < float(v): await get_tree().process_frame
 		"toll": while absf(clamp_.clock - float(v)) > .12: await get_tree().process_frame
 		"solve": for c in m.levels[v].clamps: if c.hits < 3: c.hits = 3; m.levels[v]._snap(c, p.global_position); await _t(1.0)
 		"wake": m.levels[v].wake()
+		"chair":      # everything done, and Burr in front of the keeper's chair
+			Game.S.awake = Game.ORDER.duplicate(); Game.S.ended = true; Game.S.met = Game.ORDER.duplicate(); m.apply_gifts()
+			for i in 40: Game.S.sparks.append("valley/%d" % i)
+			for id in Game.ORDER: Game.S.times["climb_" + id] = 60.0; for i in 8: Game.S.sparks.append("%s/0/spark_%d" % [id, i])
+			for i in 15: Game.S.stones.append("stone%d" % i)
+			for i in 10: Game.S.times["run%d" % i] = m.runs.par(i)[2] - .1
+			var ch: Vector3 = m.rest.chair.origin; var cq: Vector3 = ch + (ch - m.valley.stones[14].at).slide(Vector3.UP).normalized() * 1.8; p.put(m.ground(cq.x, cq.z, .7), ch - cq); await _t(2.0)
 		"wt":
 			while m.levels.values().any(func(l): return l.waking and l.wt < float(v)): await _t(.1)
 		"awake":
 			for id in v.split("+"):
-				Game.S.awake.append(id)
+				Game.S.awake.append(id); if not id in Game.S.met: Game.S.met.append(id)
 				if m.levels.has(id):
 					m.levels[id].first.rise = 1.0; m.levels[id].first.speed = m.levels[id].first.top_speed; m.levels[id]._open(false)
 					for g3 in m.levels[id].bodies: g3.turning = 1.0; g3.place(g3.s)
@@ -80,7 +88,7 @@ func _do(k: String, v: String) -> void:
 		"set": Game.set_[v.get_slice("=", 0)] = JSON.parse_string(v.get_slice("=", 1)); m.apply_play(); m.menu.root.theme = Ui.theme()
 		"title": m.title(); await _t(1.0)
 		"end":
-			m.finale.begin(); await _t(9.0); var e: Finale = m.finale; e.pd = (e.rows - 4) * Finale.STEP; var et: Transform3D = e.frame(e.pd, e.lead); p.put(et.origin + et.basis.y * .8, -et.basis.z); e._end(); await _t(2.0)
+			Game.S.awake = Game.ORDER.duplicate(); m.weather.fast = true; m.finale.begin(); await _t(9.0); var e: Finale = m.finale; e.pd = (e.rows - 4) * Finale.STEP; var et: Transform3D = e.frame(e.pd, e.lead); p.put(et.origin + et.basis.y * .8, -et.basis.z); e._end(); await _t(2.0)
 		"photo": m.photo(v == "1"); await _t(.6)
 		"stone": var sv: Dictionary = m.valley.stones[int(v)]; var so: Vector3 = sv.at + (sv.f as Vector3) * 7.0; p.put(m.ground(so.x, so.z, .7), -sv.f); m.weather.fast = true; await _t(1.2)
 

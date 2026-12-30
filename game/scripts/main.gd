@@ -13,6 +13,7 @@ var weather: Weather
 var runs: Runs
 var valley: Valley
 var yard: Yard
+var rest: Rest
 var finale: Finale
 var life: Life
 var photo_on := false
@@ -33,6 +34,8 @@ const BODIES := {  # one body, or several in a line: [model, metres behind the f
 	"heron": [["heron", 0.0]], "wether": [["wether", 0.0]], "widow": [["widow", 0.0]],
 }
 
+const WAY := Vector3(.83, 0, -.55)    # out of the hollow, where Burr wakes
+
 func _ready() -> void:
 	Game.main = self; Game.player = null; Engine.time_scale = 1.0; get_tree().paused = false
 	var boot := Boot.new(); add_child(boot); await get_tree().process_frame
@@ -42,7 +45,7 @@ func _ready() -> void:
 	for k in ["grow", "wet", "wind", "snow"]: if Game.has(k): RenderingServer.global_shader_parameter_set("g_" + k, float(Game.opt(k)))
 	await _giants(boot)
 	ctl = Controls.new(); add_child(ctl); pl = Player.new(); pl.ctl = ctl; add_child(pl); cam = CamRig.new(pl, ctl); add_child(cam); burr = Burr.new(pl); pl.add_child(burr); add_child(BurrSound.new(self))
-	hud = Hud.new(self); add_child(hud); menu = Menu.new(self); add_child(menu); runs = Runs.new(self); add_child(runs); yard = Yard.new(self); add_child(yard); valley = Valley.new(self); add_child(valley); finale = Finale.new(self); add_child(finale); life = Life.new(self); add_child(life)
+	hud = Hud.new(self); add_child(hud); menu = Menu.new(self); add_child(menu); runs = Runs.new(self); add_child(runs); yard = Yard.new(self); add_child(yard); valley = Valley.new(self); add_child(valley); rest = Rest.new(self); add_child(rest); finale = Finale.new(self); add_child(finale); life = Life.new(self); add_child(life)
 	for id in Game.ORDER:
 		if not giants.has(id): continue
 		var b: Array[Giant] = []; for g: Giant in giants.values(): if (g == giants[id] or g.leader == giants[id]) and not g in b: b.append(g)
@@ -50,7 +53,7 @@ func _ready() -> void:
 		var lv := Level.new(id, self, b); levels[id] = lv; add_child(lv)
 		for g in b: g.place((giants[id] as Giant).s - g.lag)
 	gfx = Gfx.new(); gfx.main = self; add_child(gfx); apply_play(); apply_gifts(); apply_paint(); boot.to(1.0); await get_tree().process_frame
-	pl.put(ground(w.start.x, w.start.y, 1.0), Vector3(-.2, 0, -1)); pl.set_perch(pl.global_transform, null)
+	pl.put(ground(w.start.x, w.start.y, 1.0), WAY); pl.set_perch(pl.global_transform, null)
 	Game.changed.connect(_changed); pl.recalled.connect(func(): _was_on = pl.ride != null; if not runs.fair: runs.drop_climb())
 	if Game.has("test"): boot.queue_free(); phase = "play"; add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return
 	if Game.has("bake"): boot.queue_free(); _bake(); return
@@ -108,12 +111,12 @@ func _resume() -> void:
 		if at[0] == "stone": var s: Dictionary = valley.stones[clampi(int(at[1]), 0, valley.stones.size() - 1)]; pl.put(s.at + s.f * 2.6 + Vector3.UP, -s.f); pl.set_perch(pl.global_transform, null); return
 		if levels.has(at[0]):
 			for q in levels[at[0]].perches: if q.key == at[1]: pl.set_perch(levels[at[0]].world_at(q.g, q.t), q.g.hull); pl.go_perch(); return
-	pl.put(ground(Game.world.start.x, Game.world.start.y, 1.0), Vector3(-.2, 0, -1))
+	pl.put(ground(Game.world.start.x, Game.world.start.y, 1.0), WAY)
 
 func _intro() -> void:
-	skip_ok = true; hud.cinema(true); pl.put(ground(Game.world.start.x, Game.world.start.y, .55), Vector3(-.2, 0, -1)); pl.wheel = true; burr.fold = 1.0
+	skip_ok = true; hud.cinema(true); pl.put(ground(Game.world.start.x, Game.world.start.y, .55), WAY); pl.wheel = true; burr.fold = 1.0
 	for l in Story.INTRO: hud.speak(l, "", 3.4); await wait(4.6)
-	var t0 := clock; cam.held = func(c: Camera3D, _d: float): var k := clock - t0; var a := -.4 + k * .06; var o := pl.global_position; c.fov = 40; c.look_at_from_position(o + Vector3(sin(a) * 3.2, .35 + k * .05, -cos(a) * 3.2), o + Vector3.UP * .1)
+	var t0 := clock; cam.held = func(c: Camera3D, _d: float): var k := clock - t0; var a := .585 + k * .06; var o := pl.global_position; c.fov = 40; c.look_at_from_position(o + Vector3(sin(a) * 3.2, .35 + k * .05, -cos(a) * 3.2), o + Vector3.UP * .1)
 	hud.fade(0.0, 2.4); Sound.play("bark", pl.global_position, -8, .8); await wait(3.4); pl.wheel = false; Sound.play("unfold"); burr.mood = 1.0; await wait(1.4); Sound.play("bark", Vector3.INF, -6.0); hud.speak(Story.INTRO_BURR, "", 2.8); await wait(3.8); skip_ok = false; hud.hush()
 
 signal never
@@ -137,7 +140,7 @@ func restart() -> void:
 	if phase == "leave": return
 	phase = "leave"; menu.close(); Game.save_game(); Sound.tune("", .5); get_tree().paused = false; await hud.fade(1.0, .5).finished; Sound.cut(); get_tree().reload_current_scene()
 ## a scene is running: no travelling away from it
-func busy() -> bool: return going or finale.on or (yard and yard.fly.size() > 0) or levels.values().any(func(l): return l.waking)
+func busy() -> bool: return going or finale.on or (rest and rest.sitting) or (yard and yard.fly.size() > 0) or levels.values().any(func(l): return l.waking)
 var going := false
 func pause_world(on: bool) -> void: get_tree().paused = on
 
@@ -155,7 +158,7 @@ func _process(dt: float) -> void:
 	_teach()
 	for id in levels:
 		var g: Giant = giants[id]; var d := Vector2(g.pos.x - pl.global_position.x, g.pos.z - pl.global_position.z).length()
-		if d < 210.0 and not id in Game.S.met and not levels[id].waking and runs.on < 0: _meet(id, g)
+		if d < (236.0 if id == "marrow" else 210.0) and not id in Game.S.met and not levels[id].waking and runs.on < 0: _meet(id, g)
 		if Game.is_awake(id) and pl.ride and pl.ride.giant in levels[id].bodies and runs.climb == "" and runs.on < 0 and not _was_on: runs.start_climb(id)
 	_was_on = pl.ride != null or (_was_on and not pl.grounded)
 var _was_on := false
@@ -164,12 +167,13 @@ var _was_on := false
 func _meet(id: String, g: Giant) -> void:
 	Game.add("met", id); hud.title(id, Story.TITLES[id], 3.5)
 	if cam.auto > 0.0 and pl.ride == null: cam.glance = g.pos + Vector3.UP * lerpf(g.rest, g.stand, g.rise); cam.glance_t = 4.4
-	if Game.S.awake.is_empty(): get_tree().create_timer(6.0, false).timeout.connect(func(): if playing(): hud.note(goal_text()))
+	if Game.S.awake.is_empty(): get_tree().create_timer(6.0, false).timeout.connect(func(): if playing() and not hud.cine: hud.note(goal_text()))
 
 func _teach() -> void:
 	var o := pl.global_position; var S: Dictionary = Game.S
-	if S.played > 9.0: hint("jump", 6.0)
-	if S.played > 22.0: hint("roll", 9.0)
+	var past := (o - yard.fallen).dot(WAY)      # the first jump is over a fallen lamp post, the first slope is behind it
+	if S.played > 14.0 or past > -7.0: hint("jump", 6.0)
+	if S.played > 26.0 or past > 1.5: hint("roll", 9.0)
 	if pl.wheel and pl.mag: hint("mag", 6.0)
 	if pl.ride and not pl.grounded: fall_top = maxf(fall_top, o.y)
 	elif pl.ride: fall_top = o.y
@@ -184,7 +188,7 @@ func _teach() -> void:
 		elif lv.left() == 0: hint("heart", 6.0)
 		if not hinted.has("mite") and pl.ride: for mi: Mite in lv.mites: if mi.alive and mi.at().distance_to(o) < 15.0: hint("mite", 7.0)
 		for c in levels[id].clamps: if c.hits < 3 and o.distance_to(levels[id].world_at(c.g, c.t, c.on).origin) < 9.0: hint(c.lesson(), 8.0)
-	if pl.aim and not pl.aim.has_meta("pull") and S.awake.size() == 1: hint("hook", 7.0)
+	if pl.aim and not pl.aim.has_meta("pull") and hud.hint_id != "pull" and S.awake.size() == 1: hint("hook", 7.0)
 	if Game.is_awake("marrow") and Game.world.depth(o) > -.5 and pl.ride == null: hint("water", 6.0)
 	if S.stones.size() == 1: hint("map", 6.0)
 
@@ -207,16 +211,27 @@ func hold(s: float) -> void:
 
 # --- things that change ------------------------------------------------------------------
 func apply_play() -> void:
-	var o: Dictionary = Game.set_; cam.fov = o.fov; cam.sens = o.sens; cam.pad_sens = o.pad_sens; cam.invert = o.invert; cam.invert_x = o.invert_x; cam.rush = o.rush; Game.world.env.adjustment_brightness = o.bright; cam.auto = o.assist; cam.shake_scale = o.shake
+	var o: Dictionary = Game.set_; cam.fov = o.fov; cam.sens = o.sens; cam.pad_sens = o.pad_sens; cam.invert = o.invert; cam.invert_x = o.invert_x; cam.rush = o.rush; cam.tilt = o.tilt; Game.world.env.adjustment_brightness = o.bright; cam.auto = o.assist; cam.shake_scale = o.shake
 
 func apply_gifts() -> void:
 	pl.can_tether = Game.is_awake("marrow"); pl.strong = Game.is_awake("thresher"); pl.can_glide = Game.is_awake("heron"); pl.charge_max = 2.0 if Game.is_awake("wether") else 1.0
 	pl.strength = .8 if Game.gift("quick") else 0.0; pl.rope_far = 46.0 if Game.gift("reach") else 34.0; pl.air_hops = 2 if Game.gift("hop") else 1; pl.mag_top = 29.0 if Game.gift("roll") else pl.MAG_TOP; pl.soft = Game.gift("bounce")
 
-func has_paint(i: int) -> bool: var p: Array = Story.PAINTS[i]; return Game.S.sparks.size() >= p[3] and (p[4] == 0 or runs.golds() >= p[4])
+func has_paint(i: int) -> bool: var p: Array = Story.PAINTS[i]; return i in Game.S.paints if i == Rest.paint() else Game.S.sparks.size() >= p[3] and (p[4] == 0 or runs.golds() >= p[4])
 func try_paint(i: int) -> void: var p: Array = Story.PAINTS[i]; burr.set_paint([Color(p[1]), Color(p[2]), Color("c79a3e") if Game.gift("gold") else Color("2b2c2e"), Color("8a8a84"), Color("8a8a84"), Color("8a8a84"), Color("8a8a84"), Color("8a8a84")])
 func apply_paint() -> void: try_paint(clampi(Game.S.paint, 0, Story.PAINTS.size() - 1))
-func paint_view(on: bool) -> void: if not on: apply_paint()
+func paint_view(on: bool) -> void:      # the paint page looks Burr in the face; the camera goes back afterwards
+	if not on: apply_paint()
+	if phase != "play" or on == _posed: return
+	_posed = on; var c := cam.cam
+	if not on: c.global_transform = _pose; return
+	_pose = c.global_transform; burr.show_by(1.0); var o := pl.global_position; var f := (pl.face - pl.up * pl.face.dot(pl.up)).normalized(); var s := f.cross(pl.up); var best := c.global_transform; var far := 0.0
+	for a in [.5, -.5, 1.1, -1.1, 0.0]:
+		var d: Vector3 = (f * cos(a) + s * sin(a)) * 3.3 + pl.up * .75; var h := pl._ray(o + pl.up * .3, o + d * 1.1); var room: float = o.distance_to(h.position) if h else 9.0
+		if room > far + .3: far = room; var at := o + d * minf(1.0, (room - .4) / 3.4); var r: Vector3 = (o - at).cross(pl.up).normalized(); best = Transform3D(Basis.IDENTITY, at).looking_at(o - r * .75 + pl.up * .1, pl.up)
+	c.global_transform = best
+var _posed := false
+var _pose := Transform3D.IDENTITY
 func check_paints() -> void:
 	for i in Story.PAINTS.size(): if has_paint(i) and not i in Game.S.paints: Game.S.paints.append(i); if i: hud.note("New paint", Story.PAINTS[i][0])
 
@@ -232,8 +247,9 @@ func after_wake(id: String) -> void:
 	if id == "widow" and not finale.ready_to_go(): hud.title("The night", "The last road waits for all five", 5.5)
 	else: hud.title(g[0], "", 5.5, g[1])
 	retune(); Game.save_game(); cam.snap()
+	if Story.TRY.has(id) and not finale.ready_to_go(): get_tree().create_timer(17.0, false).timeout.connect(func(): if playing() and not hud.cine and runs.on < 0: hud.note(Story.TRY[id][0], Story.TRY[id][1]))
 	if finale.ready_to_go(): finale.call_all()
-	else: get_tree().create_timer(9.0, false).timeout.connect(func(): if playing(): hud.note(goal_text()))
+	else: get_tree().create_timer(9.0, false).timeout.connect(func(): if playing() and not hud.cine: hud.note(goal_text()))
 
 func spark_total() -> int:
 	var n := valley.spots.size() + life.finds; for l: Level in levels.values(): for g in l.bodies: for k: String in g.marks: if k.begins_with("spark_"): n += 1
@@ -255,13 +271,14 @@ func try_spark(d: Dictionary, o: Vector3) -> bool:
 ## what to do next, in a line
 func goal_text() -> String:
 	var S: Dictionary = Game.S
+	if finale.on: return "Ride the road to its end"
 	for id in levels:
 		if Game.is_awake(id) or not id in S.met: continue
 		var g: Giant = giants[id]; var on_it: bool = pl.ride != null and pl.ride.giant in levels[id].bodies
 		if on_it or S.awake.is_empty() or Vector2(g.pos.x - pl.global_position.x, g.pos.z - pl.global_position.z).length() < 210.0:
 			var n: int = levels[id].left(); return "Climb %s and break its clamps: %d left" % [id.capitalize(), n] if n else "Wake the heart of %s" % id.capitalize()
 	if S.awake.is_empty(): return "Find Marrow, the first giant"
-	if S.awake.size() == 5: return "Ride the Round: choose it on the map" if not S.ended else "The valley is awake. Ride where you like."
+	if S.awake.size() == 5: return "Ride the Round: choose it on the map" if not S.ended else ("Sit a while at the keeper's chair" if Rest.whole(self) and not Rest.paint() in S.paints else "The valley is awake. Ride where you like.")
 	if S.awake.size() == 4 and not "widow" in S.awake: return "Climb into the snow and wake Widow"
 
 	return "Wake the giants, in any order: %d still sleep" % (5 - S.awake.size())
@@ -288,6 +305,7 @@ func goals() -> Array:
 			out.append({at = at + Vector3.UP * 2.0})
 		else: out.append({at = g.pos + Vector3.UP * (g.stand * g.rise + 26.0)})
 	if on_one != "": return out.filter(func(m): return m.has("col") or m.has("fill"))
+	if Game.S.awake.size() == 1 and yard.try_line(o): out.append({at = yard.posts[0].hook.global_position + Vector3.UP * 3.0, col = Color(.4, .85, 1.0)})      # the first hook, until it has been used
 	for s in valley.stones: if not s.read and s.at.distance_to(o) < 130.0: out.append({at = s.at + Vector3.UP * 3.8, col = Ui.PALE})
 	return out
 

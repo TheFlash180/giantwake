@@ -17,7 +17,7 @@ var world: World
 var player: Node3D
 var main: Node
 var S := {}                             # the saved journey
-var set_ := {"quality": -1, "scale": -1.0, "vsync": 1, "fps": 0, "window": 0, "fov": 68.0, "sens": 1.0, "pad_sens": 1.0, "invert": false, "invert_x": false, "shake": 1.0, "rumble": 1.0, "assist": 1.0, "master": .9, "music": .8, "effects": .9, "voices": 1.0, "hints": true, "timer": false, "roll_toggle": false, "contrast": false, "flashes": 1.0, "rush": 1.0, "bright": 1.0, "back_sound": true, "text": 1.0, "slot": 1, "keys": {}, "pads": {}}
+var set_ := {"quality": -1, "scale": -1.0, "vsync": 1, "fps": 0, "window": 0, "fov": 68.0, "sens": 1.0, "pad_sens": 1.0, "invert": false, "invert_x": false, "shake": 1.0, "rumble": 1.0, "assist": 1.0, "master": .9, "music": .8, "effects": .9, "voices": 1.0, "hints": true, "timer": false, "roll_toggle": false, "contrast": false, "flashes": 1.0, "rush": 1.0, "bright": 1.0, "back_sound": true, "text": 1.0, "tilt": 1.0, "mark": 0, "slot": 1, "keys": {}, "pads": {}}
 var first_ := {}                        # the options as they come out of the box
 var testing := false
 var dirty := false
@@ -114,7 +114,9 @@ func load_options() -> void:
 		var v: Variant = c.get_value("options", k, set_[k])
 		if typeof(v) == typeof(set_[k]) or (v is float and set_[k] is int) or (v is int and set_[k] is float): set_[k] = type_convert(v, typeof(set_[k]))
 		if LIMITS.has(k): set_[k] = type_convert(clampf(set_[k], LIMITS[k][0], LIMITS[k][1]), typeof(set_[k]))
-const LIMITS := {"quality": [-1, 3], "scale": [-1, 1], "vsync": [0, 1], "fps": [0, 1000], "window": [0, 2], "fov": [55, 110], "flashes": [0, 1], "rush": [0, 1], "bright": [.7, 1.4], "sens": [.2, 3], "pad_sens": [.3, 2.5], "shake": [0, 1], "rumble": [0, 1], "assist": [0, 1.5], "master": [0, 1], "music": [0, 1], "effects": [0, 1], "voices": [0, 1], "text": [.85, 1.4], "slot": [1, SLOTS]}
+	for k in ["keys", "pads"]:      # a button the game knows, and a number; anything else would break them all
+		for a in set_[k].keys(): if not Controls.DEFAULT.has(a) or not set_[k][a] is int or absi(set_[k][a]) > 0x7ffffff or (k == "pads" and (set_[k][a] < 0 or set_[k][a] > 109)): set_[k].erase(a)
+const LIMITS := {"quality": [-1, 3], "scale": [-1, 1], "vsync": [0, 1], "fps": [0, 1000], "window": [0, 2], "fov": [55, 110], "flashes": [0, 1], "rush": [0, 1], "bright": [.7, 1.4], "sens": [.2, 3], "pad_sens": [.3, 2.5], "shake": [0, 1], "rumble": [0, 1], "assist": [0, 1.5], "master": [0, 1], "music": [0, 1], "effects": [0, 1], "voices": [0, 1], "text": [.85, 1.4], "tilt": [0, 1], "mark": [0, 4], "slot": [1, SLOTS]}
 
 func save_options() -> void:
 	if testing: return

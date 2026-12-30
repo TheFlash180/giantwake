@@ -9,23 +9,29 @@ const GIFT := {
 	"wether": ["The second spring", "Two kicks, one after the other: {kick} {kick}"],
 	"widow": ["The last road", "All five are awake. They are coming to the lake. Go and meet them."],
 }
+## where a new gift can be tried, said once
+const TRY := {
+	"marrow": ["The old lamp posts", "Their hooks lead away over the lake"], "thresher": ["The old springboards", "A harder kick looses the pin. One is on the map"],
+	"heron": ["Warm air", "The vents under Heron's cliffs lift a sail. They are on the map"], "wether": ["Two pins, two kicks", "The great springboard up the dry river throws to the snow"],
+}
 ## what an option does, said at the foot of the page
 const TIPS := {
 	"quality": "Automatic measures this computer and keeps the game smooth.", "scale": "How finely the world is drawn. Lower is faster and softer. Words stay sharp.", "window": "Borderless makes it easy to change to another window. Exclusive can be a little faster.", "vsync": "Stops the picture tearing. Turn it off for the quickest answer to your hands.", "fps": "A limit keeps a laptop or handheld cool and quiet.", "fov": "How much you see to the sides. More can feel better close to the screen.", "bright": "Turn it up if the shaded sides of the giants are hard to make out.", "timer": "A small line in the corner.",
 	"voices": "How loudly the giants call.", "assist": "How strongly the camera swings in behind a rolling wheel. 0% leaves it all to you.", "roll_toggle": "Hold the button to stay a wheel, or press once to fold and once to stand.", "hints": "The words that teach a move, and the marks that show the way.",
+	"tilt": "Level keeps the horizon flat on walls and ceilings. This helps against motion sickness.", "mark": "The colour of the marks that show the way.",
 	"contrast": "Makes hints and story easier to read on a bright sky.", "shake": "Footsteps, landings and kicks.", "rush": "0% keeps the view still at any speed. This helps against motion sickness.", "flashes": "How bright the sky goes in a storm.", "rumble": "Controller only.",
 }
 const HINTS := {
 	"gap": "The road is broken ahead. {jump} jump at the edge",
 	"move": "{move} walk    {look} look", "jump": "{jump} jump, and once more in the air", "roll": "Hold {roll} to fold into a wheel",
-	"climb": "Hold {roll} and drive straight up the road on its leg. The wheel sticks.", "mag": "Keep {roll} held: on these roads the wheel holds to walls and ceilings too", "clamps": "Three rusted clamps keep it asleep. The red marks show them.", "kick": "{kick} kick the clamp until its lamps go out", "pull": "Hold {tether} at a ring, then pull away until the pin comes out", "drive": "Hold {roll} and push into the roller. It winds the clamp open.", "toll": "The jaws open when the bell rings. {kick} kick it then.", "force": "{kick} kick it loose. It is slow without the right tool.",
+	"climb": "Hold {roll} and drive straight up the road on its leg. The wheel sticks.", "mag": "Keep {roll} held: on these roads the wheel holds to walls and ceilings too", "clamps": "Three rusted clamps keep it asleep. The marks show where.", "kick": "{kick} kick the clamp until its lamps go out", "pull": "Hold {tether} at a ring, then pull away until the pin comes out", "drive": "Hold {roll} and push into the roller. It winds the clamp open.", "toll": "The jaws open when the bell rings. {kick} kick it then.", "force": "{kick} kick it loose. It is slow without the right tool.",
 	"mite": "Rust mites throw you off. {kick} kick them, or hit them at full speed.", "heart": "Go in through the open gate, to the heart",
 	"recall": "A lamp remembers you. {recall} comes back to it after a fall.", "use": "{use} read", "spark": "A lost spark. Gather enough and Burr learns something new.", "hook": "{tether} swing to the blue hook", "map": "{map} map", "water": "A fast wheel runs over water",
 	"vent": "{jump} jump, then hold it: the warm air lifts the sail", "pins": "Both pins, one straight after the other: {kick} {kick}",
 }
 ## x, z, words
 const STONES := [
-	[-238, 788, "If you can read this, the wheels turned.\nGood. I was never sure of the wheels.", "O."],
+	[-244, 806, "If you can read this, the wheels turned.\nGood. I was never sure of the wheels.", "O."],
 	[96, 640, "There were five of them, and they walked.\nThat is all the weather ever was."],
 	[-400, 470, "Marrow carried the rain the way a mother carries a full bucket:\nslowly, and spilling on purpose."],
 	[430, 150, "The towns asked for quiet. The footsteps cracked the plaster.\nSo we made clamps, and I held the lantern."],
@@ -58,4 +64,6 @@ const RUNS := [
 ]
 const PAINTS := [   # name, cream, orange, sparks needed or medal count
 	["Keeper's cream", "d9d0b8", "d8752a", 0, 0], ["Lake", "6f9aa3", "e8dcc0", 5, 0], ["Moss", "6d7d4a", "e0b64a", 12, 0], ["Rust", "9a4a2a", "d9cfb8", 20, 0], ["Heather", "8a6a92", "e6d8c8", 30, 0], ["Night", "26304a", "8fc4e6", 44, 0], ["Ice", "cfdde2", "3f6f8c", 58, 0], ["Brass", "c79a3e", "3a3530", 0, 4], ["Racing red", "a32020", "f0e8d8", 0, 8], ["Gold", "e2b13c", "fff2c8", 80, 0],
+	["Odile's shawl", "2f5d73", "f2c14e", 0, 0],     # waits at the keeper's chair
 ]
+const CHAIR := ["The chair has no wheels. It has a good view.", "I asked for five giants.\nYou brought back everything. Sit with me a while."]

@@ -52,7 +52,7 @@ q,d=arc((-2.2,-2.0,z),6.0,180,270,(1,0,0),(0,1,0),7); q=q*A([1,1,1])+0; q[:,1]=-
 add([(0,-8.3,z)],[(0,-1,0)])
 hm=[(-x,y,zz) for x,y,zz in pts[::-1][1:]]; hn=[(-a,b,c) for a,b,c in nr[::-1][1:]]
 pts=pts+hm; nr=nr+hn
-hull.road(pts,A(nr,float),W,thick=.3)
+hull.road(pts,A(nr,float),W,thick=.3,flow=0)
 # --- the cistern in its cradle, with the spiral
 C=A([0,23.4,1.0]); CR=7.2; Z0,Z1=-13.0,15.0
 hull.lathe((0,C[1],Z0),(0,0,1),[(0,0),(3.0,-.0),(5.2,.6),(6.6,1.9),(CR,3.6),(CR,24.4),(6.6,26.1),(5.2,27.4),(3.0,28),(0,28)],seg=40,layer=6,tint=3)

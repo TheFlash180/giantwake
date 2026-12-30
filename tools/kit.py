@@ -174,14 +174,15 @@ class Part:
         s.cyl(a,m,r,layer=layer,seg=12); s.cyl(m,b,r*.55,layer=3,seg=10,solid=False); s.ring(m,b-a,r*1.22,r*.4,r*.6,layer=6,seg=12,solid=False)
         return s
     # -- the magnet road: a pale ribbon with raised kerbs
-    def road(s,pts,nrm,width=4.4,thick=.35,kerb=True,v0=0.,end=True):
+    def road(s,pts,nrm,width=4.4,thick=.35,kerb=True,v0=0.,end=True,flow=1):
+        """flow: which way the lit arrows run. 1 from first point to last, -1 back again, 0 from both ends to the middle"""
         pts=np.asarray(pts,float); nrm=np.asarray(nrm,float); 
         if nrm.ndim==1: nrm=np.repeat(nrm[None],len(pts),0)
         t=np.gradient(pts,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); nrm=nrm-t*(nrm*t).sum(1,keepdims=True); nrm/=np.linalg.norm(nrm,axis=1,keepdims=True)
         side=np.cross(t,nrm); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]+v0; w=width/2
-        l,r=pts-side*w,pts+side*w; T=[];N=[];U=[]
+        V=L if flow>0 else L[-1]-L if flow<0 else np.minimum(L,L[-1]-L); l,r=pts-side*w,pts+side*w; T=[];N=[];U=[]
         for i in range(len(pts)-1):
-            for (P,a,u) in ((l,i,0.),(r,i,1.),(r,i+1,1.),(l,i,0.),(r,i+1,1.),(l,i+1,0.)): T.append(P[a]);N.append(nrm[a]);U.append((u,L[a]))
+            for (P,a,u) in ((l,i,0.),(r,i,1.),(r,i+1,1.),(l,i,0.),(r,i+1,1.),(l,i+1,0.)): T.append(P[a]);N.append(nrm[a]);U.append((u,V[a]))
         q=np.cross(T[1]-T[0],T[2]-T[0])@N[0]
         if q<0: T=[T[k+j] for k in range(0,len(T),3) for j in (0,2,1)];N=[N[k+j] for k in range(0,len(N),3) for j in (0,2,1)];U=[U[k+j] for k in range(0,len(U),3) for j in (0,2,1)]
         s.tris(T,N,mat='mag',uv=U,layer=3)

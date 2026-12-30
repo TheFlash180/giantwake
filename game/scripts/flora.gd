@@ -229,7 +229,7 @@ func _solid_trunks() -> void:
 	for t in tree_spots:
 		var key := Vector2i(int(floor(t.x / 256.0)), int(floor(t.y / 256.0)))
 		if not bodies.has(key):
-			var b := StaticBody3D.new(); b.collision_layer = 1; bodies[key] = b
+			var b := StaticBody3D.new(); b.collision_layer = Player.L_TREE; bodies[key] = b
 		PhysicsServer3D.body_add_shape(bodies[key].get_rid(), shape.get_rid(), Transform3D(Basis.IDENTITY, Vector3(t.x, w.height(t.x, t.y) + 5.0, t.y)))
 	for k in bodies: add_child(bodies[k])      # last, or it is worked out anew for every tree
 	set_meta("trunk", shape)

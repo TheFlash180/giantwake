@@ -82,6 +82,7 @@ func say_hint(id: String, secs := 7.0) -> void:
 	hint_t = secs; hint_age = 0.0; _show_hint(id)
 func _lesson(dt: float) -> void:
 	if cine or hidden or main.phase != "play" or main.menu.is_open(): return
+	if titled(): return      # one thing at a time: a lesson waits for a name to go
 	hint_t -= dt; hint_age += dt; if hint_id == "hook" and not main.pl.aim and not main.pl.rope: hint_age = 99.0
 	if hint_t > 0.0 and DO.has(hint_id) and hint_age < 25.0:
 		if ctl.held(DO[hint_id]) or (hint_id == "move" and ctl.move().length() > .3): hint_t = minf(hint_t, 1.6)
@@ -95,7 +96,8 @@ func note(title: String, sub := "") -> void:
 	if sub != "": note_box.add_child(Ui.label(sub, 26, Color(Ui.PALE, .88)))
 	if hint_id in ["kick", "pull", "drive", "toll", "force"]: hint_age = 99.0
 	if note_tw: note_tw.kill()
-	note_tw = create_tween(); note_tw.tween_property(note_box, "modulate:a", 1.0, .35); note_tw.tween_interval(3.6); note_tw.tween_property(note_box, "modulate:a", 0.0, 1.2)
+	note_tw = create_tween(); if titled(): note_box.modulate.a = 0.0; note_tw.tween_interval(maxf(.05, big_till - clock))
+	note_tw.tween_property(note_box, "modulate:a", 1.0, .35); note_tw.tween_interval(3.6); note_tw.tween_property(note_box, "modulate:a", 0.0, 1.2)
 
 ## a name across the middle of the screen
 func title(text: String, sub := "", secs := 4.0, act_text := "") -> void:
@@ -104,8 +106,12 @@ func title(text: String, sub := "", secs := 4.0, act_text := "") -> void:
 	var ln := CenterContainer.new(); ln.add_child(Ui.line(120)); big.add_child(ln)
 	if sub != "": var s := Ui.label(sub, 34, Color(Ui.PALE, .9)); s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; big.add_child(s)
 	if act_text != "": big.add_child(Ui.gap(16)); var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 12); big.add_child(h); _fill(h, act_text, 30)
+	big_till = clock + secs + 2.0
 	if big_tw: big_tw.kill()
 	big_tw = create_tween(); big_tw.tween_property(big, "modulate:a", 1.0, .9); big_tw.tween_interval(secs); big_tw.tween_property(big, "modulate:a", 0.0, 1.4)
+var big_till := -1.0
+var clock := 0.0
+func titled() -> bool: return clock < big_till and not cine
 static func _wide(t: String) -> String: return " ".join(t.split("")) if t.length() < 16 else t
 
 ## the words on a waystone, or a line of the story
@@ -132,7 +138,7 @@ func cinema(on: bool) -> void:
 	queue.clear()
 	if note_tw: note_tw.kill()                   # and nothing said a moment ago hangs over the scene
 	if big_tw: big_tw.kill()
-	note_box.modulate.a = 0.0; big.modulate.a = 0.0
+	note_box.modulate.a = 0.0; big.modulate.a = 0.0; big_till = -1.0
 
 func fade(to: float, secs := .5) -> Tween:
 	if clearing: clearing.kill()       # only a fade to clear is ever cut short: others are waited for
@@ -140,10 +146,10 @@ func fade(to: float, secs := .5) -> Tween:
 var clearing: Tween
 
 func _process(dt: float) -> void:
-	cine_k = move_toward(cine_k, 1.0 if cine else 0.0, dt * 1.6); var h := root.size.y * .095 * smoothstep(0, 1, cine_k)
+	clock += dt; cine_k = move_toward(cine_k, 1.0 if cine else 0.0, dt * 1.6); var h := root.size.y * .095 * smoothstep(0, 1, cine_k)
 	bars[0].custom_minimum_size.y = h; bars[0].size = Vector2(root.size.x, h); bars[0].position = Vector2.ZERO; bars[1].size = Vector2(root.size.x, h + 1); bars[1].position = Vector2(0, root.size.y - h)
 	pr_seen -= dt; pr.modulate.a = move_toward(pr.modulate.a, 1.0 if pr_seen > 0.0 and not cine else 0.0, dt * 6.0)
-	_lesson(dt); hint.modulate.a = move_toward(hint.modulate.a, 1.0 if hint_t > 0.0 and not cine else 0.0, dt * 3.0)
+	_lesson(dt); hint.modulate.a = move_toward(hint.modulate.a, 1.0 if hint_t > 0.0 and not cine and not titled() else 0.0, dt * 3.0)
 	count_t -= dt; count.modulate.a = move_toward(count.modulate.a, 1.0 if count_t > 0.0 else 0.0, dt * 3.0)
 	skip_l.modulate.a = move_toward(skip_l.modulate.a, .6 if cine and main.can_skip() else 0.0, dt)
 	root.visible = not (main.menu and main.menu.is_open()) or main.phase == "title"
@@ -169,7 +175,8 @@ class Marks extends Control:
 			var behind := cam.is_position_behind(at); var s := cam.unproject_position(at); var k := size.x / maxf(get_viewport_rect().size.x, 1.0); s *= k
 			var c := size * .5; var e := size * .5 - Vector2(70, 80)
 			if behind: s = c - (s - c); s = c + (s - c).normalized() * 9999.0 if (s - c).length() > 1.0 else c + Vector2(0, 9999)
-			var o := s - c; var over := maxf(absf(o.x) / e.x, absf(o.y) / e.y); if over > 1.0: o /= over; a *= .8
+			# kept above the line where the lessons are
+			var o := s - c; var over := maxf(absf(o.x) / e.x, absf(o.y) / (e.y if o.y < 0.0 else size.y * .24)); if over > 1.0: o /= over; a *= .8
 			s = c + o; var mk: int = Game.set_.mark; var col: Color = Color(m.get("col", Ui.AMBER) if mk == 0 or m.get("col") == Ui.PALE else Ui.MARKS[mk], a); var q := 8.0
 			draw_colored_polygon([s + Vector2(0, -q * 1.4), s + Vector2(q, 0), s + Vector2(0, q * 1.4), s + Vector2(-q, 0)], Color(0, 0, 0, a * .45)); draw_polyline([s + Vector2(0, -q * 1.4), s + Vector2(q, 0), s + Vector2(0, q * 1.4), s + Vector2(-q, 0), s + Vector2(0, -q * 1.4)], col, 2.0, true)
 			if m.get("fill", false): draw_circle(s, 3.0, col)

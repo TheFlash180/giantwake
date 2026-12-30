@@ -133,6 +133,7 @@ func _physics_process(dt: float) -> void:
 	_carry()
 	_water(dt)
 	var h := global_position.y
+	if not global_position.is_finite() or maxf(absf(global_position.x), absf(global_position.z)) > 2040.0: go_perch(); return   # past the edge of the world
 	if h < Game.world.height(global_position.x, global_position.z) - 6.0: put(Vector3(global_position.x, Game.world.height(global_position.x, global_position.z) + 1.5, global_position.z), face)
 	_basis()
 
@@ -157,7 +158,7 @@ func _water(dt: float) -> void:
 	if over < -.5:
 		if wet_t == 0.0: splashed.emit(true)
 		wet_t += dt; vel = vel.move_toward(Vector3(0, -.8, 0), 40.0 * dt)
-		if wet_t > .8: wet_t = 0.0; var t := dry if dry != Vector3.ZERO else Vector3(Game.world.start.x, 0, Game.world.start.y); put(Vector3(t.x, maxf(t.y, Game.world.height(t.x, t.z)) + .8, t.z), face); recalled.emit()
+		if wet_t > .8: wet_t = 0.0; var t := dry if dry != Vector3.ZERO and Game.world.depth(dry) < 0.0 else Vector3(Game.world.start.x, 0, Game.world.start.y); put(Vector3(t.x, maxf(t.y, Game.world.height(t.x, t.z)) + .8, t.z), face); recalled.emit()
 
 func _carry() -> void:
 	if not ride: return
@@ -175,6 +176,11 @@ func _wish(mv: Vector2) -> Vector3:
 	f = (f - up * f.dot(up)); r = (r - up * r.dot(up))
 	if f.length() < .05: f = cam.view.y - up * cam.view.y.dot(up)
 	return (f.normalized() * -mv.y + r.normalized() * mv.x).limit_length(1.0)
+
+## for a scene: on its legs, holding nothing
+func to_legs() -> void:
+	rope = null; gliding = false; mag = false; lost_mag = 0.0; up = Vector3.UP; latch = false
+	if wheel: _shift(false)
 
 func _shift(w: bool) -> void:
 	wheel = w

@@ -190,7 +190,7 @@ func _p_journal() -> void:
 			var on: bool = ("stone%d" % i) in Game.S.stones; _info(s, Story.STONES[i][2].replace("\n", " ") if on else "A stone you have not read yet", "", on)
 	else:
 		for i in Story.RUNS.size():
-			var k: String = "run%d" % i; var t: float = Game.S.times.get(k, 0.0); _info(s, Story.RUNS[i][0], _time(t, main.runs.medal(i, t), main.runs.par(i), "not yet run"), t > 0.0)
+			var k: String = "run%d" % i; var t: float = Game.S.times.get(k, 0.0); _info(s, Story.RUNS[i][0], _time(t, main.runs.medal(i, t) if t > 0.0 else 0, main.runs.par(i), "not yet run"), t > 0.0)
 		for id in Game.ORDER: if Game.is_awake(id): var t2: float = Game.S.times.get("climb_" + id, 0.0); _info(s, "Up " + id.capitalize() + ", ground to heart", _time(t2, main.runs.climb_medal(id), Runs.CLIMBS[id], "not yet timed"), t2 > 0.0)
 
 ## a time, its medal, and what the next one needs

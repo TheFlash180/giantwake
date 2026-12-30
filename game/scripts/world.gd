@@ -173,7 +173,7 @@ func set_mood(m: Dictionary) -> void:
 	for k in [["zenith", "zenith"], ["horizon", "horizon"], ["sun_glow", "glow"], ["cloud_lit", "lit"], ["cloud_dark", "dark"], ["cover", "cover"], ["stars", "stars"], ["aurora", "aurora"], ["bright", "bright"]]:
 		sky_mat.set_shader_parameter(k[0], m[k[1]])
 	env.fog_density = m.fog; env.fog_light_color = m.fogc; env.fog_sun_scatter = .12
-	env.volumetric_fog_density = m.vol; env.volumetric_fog_albedo = Color(.9, .92, .95)
+	env.volumetric_fog_density = m.vol * .7; env.volumetric_fog_albedo = Color(.9, .92, .95)
 	# shade is lit by the open sky and a little by the ground, straight from the mood, so it never lags behind or differs between computers
 	var hz: Color = m.horizon; var zn: Color = m.zenith; var am := hz.lerp(zn, .4); var gy := am.get_luminance(); am = am.lerp(Color(gy, gy, gy), .45).lerp(Color(m.color) * gy, .25)
 	env.ambient_light_color = am; env.ambient_light_sky_contribution = .3; env.ambient_light_energy = m.amb * 1.75; env.tonemap_exposure = m.exp * (1.0 + shade * .75); env.adjustment_saturation = m.sat

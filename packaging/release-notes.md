@@ -3,7 +3,7 @@
 Five giants used to walk this valley and carry its weather, until somebody asked them to be quiet. You are Burr, a small courier machine on two legs that folds into a wheel. Drive up them, wake them, and bring the weather back.
 
 - Climb five giants, each a place of its own, and free each one in its own way.
-- Every giant you wake changes the valley: water, flowers, wind, bells, night.
+- Every giant you wake changes the valley: rain and rainbows, flowers, wind, bells, night. Each then offers its own quick way back up.
 - One last road over all five, from night into morning.
 - 80 sparks, 15 waystones, 10 races, climb medals, paints, photo mode, three journeys to save.
 - Plays with an Xbox, PlayStation or Switch controller, or with keyboard and mouse. Every button can be changed.

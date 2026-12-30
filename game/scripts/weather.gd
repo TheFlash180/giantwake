@@ -99,7 +99,7 @@ func _process(dt: float) -> void:
 	w.set_mood(s); w.water_mat.set_shader_parameter("rain", rainy)
 	Fx.it.rain_want = rainy; Fx.it.snow_want = snowy; Fx.it.motes_want = clampf(grow - rainy - snowy, 0, 1) * .9 + .12 * (1.0 - rainy)
 	var high := clampf((o.y - 90.0) / 120.0, 0, 1)
-	Sound.loop("rain", rainy * .8); Sound.loop("wind", (.16 + wind * .5) * (1.0 - high * .5)); Sound.loop("wind_high", high * (.35 + wind * .4))
+	Sound.loop("rain", rainy * .8); Sound.loop("wind", (.16 + wind * .5) * (1.0 - high * .5)); Sound.loop("wind_high", maxf(high * (.35 + wind * .4), .6 * main.yard.lifts.draught if main.yard and main.yard.lifts else 0.0))
 	var night := clampf(float(s.stars), 0, 1); Sound.loop("night", night * .5 * (1.0 - high)); Sound.loop("forest", grow * (1.0 - night) * (1.0 - rainy) * .5 * (1.0 - high) * (.35 + w.control(o.x, o.z).b))
 	thunder_in -= step * rainy
 	if thunder_in < 0.0:

@@ -18,6 +18,7 @@ var on := {}                 # giant -> its things
 var quick := 0.0             # a climb with help is not timed
 var clock := 0.0
 
+var draught := 0.0                         # how near Burr is to Heron's warm air: weather.gd lets it be heard
 func _init(m: Node, y: Yard) -> void: main = m; yard = y; name = "Lifts"
 func _ready() -> void: physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 ## once the giants stand
@@ -78,7 +79,7 @@ func _widow(d: Dictionary) -> void:
 
 # --- every step ----------------------------------------------------------------------------
 func step(dt: float, p: Player) -> void:
-	clock += dt; quick = maxf(0.0, quick - dt); p.airy = null
+	clock += dt; quick = maxf(0.0, quick - dt); p.airy = null; draught = move_toward(draught, 0.0, dt)
 	if yard.rungs.has(p.rope) or yard.fly.has("b") and yard.fly.b.has("on"): quick = .5
 	for id in on:
 		var d: Dictionary = on[id]; var yes: bool = Game.is_awake(id) and not main.finale.on and not main.levels[id].waking and (d.g.global_position + d.g.pos).distance_to(p.global_position) < FAR
@@ -96,6 +97,7 @@ func _go_thresher(d: Dictionary, _dt: float, p: Player) -> void:
 
 func _go_heron(d: Dictionary, _dt: float, p: Player) -> void:
 	var top: Vector3 = d.g.hull.now * AIR; var y := _low(top); var foot := Vector3(top.x, y, top.z); d.air.global_transform = Transform3D(Basis.IDENTITY, foot + Vector3.UP)
+	var away := Vector2(p.global_position.x - top.x, p.global_position.z - top.z).length(); draught = maxf(draught, smoothstep(38.0, 6.0, away) * smoothstep(top.y + 25.0, top.y, p.global_position.y))
 	var mm: MultiMesh = d.beads.multimesh; var n := mm.instance_count; d.beads.global_transform = Transform3D(Basis.IDENTITY, foot)
 	# two threads winding up
 	for i in n: var k := fposmod(i / float(n) + clock * .06, 1.0); var a := k * TAU * 3.0 + clock * .5 + PI * (i % 2); mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * sin(k * PI) ** .4), Vector3(cos(a) * 5.0, k * (top.y - y), sin(a) * 5.0)))

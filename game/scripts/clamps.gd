@@ -81,7 +81,7 @@ func kicked(p: Player) -> bool:
 	var hard := p.vel.length() > 22.0; var n := (3 if p.strong and hard else 2) if hard or p.strong else 1; var tells := kind == "kick" or open(); var away := (d - q.basis.y * d.dot(q.basis.y)).normalized()
 	if p.grip != self: p.vel = away * 7.5 + (p.up if p.mag else Vector3.UP) * (0.0 if p.mag else 5.0)
 	p.kick_t = 0.0; p.charge = maxf(p.charge, .45); cool = .5; var k := 1.0 if tells else .55
-	Sound.play("clang", o, 1.5 + 2.5 * k, 1.0 if tells else .72, 14); Fx.burst("sparks", p.global_position - away * .6, away + Vector3.UP * .5, 1.2 * k); _feel(.32 * k, .055 if tells else .03); p.ctl.rumble(.7 * k, k, .2)
+	Sound.play("clang", o, 4.0 + 2.5 * k, 1.0 if tells else .72, 14); Fx.burst("sparks", p.global_position - away * .6, away + Vector3.UP * .5, 1.2 * k); _feel(.32 * k, .055 if tells else .03); p.ctl.rumble(.7 * k, k, .2)
 	if tells:
 		for i in n: _out()
 	elif kind == "drive": w = minf(maxf(w, base) + .5, 3.0); base = w; _wound()

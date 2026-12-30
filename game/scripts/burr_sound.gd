@@ -10,7 +10,7 @@ func _ready() -> void:
 	p.landed.connect(func(v: float): 
 		if v > 3.0: _land(v); Fx.burst("dust" if v > 12.0 else "puff", p.global_position - p.up * .5, p.up, clampf(v / 16.0, .5, 1.6)))
 	p.hopped.connect(func(air: bool): Sound.play("hop" if air else "jump", Vector3.INF, -2); Fx.burst("puff", p.global_position - p.up * .5, p.up, .7))
-	p.kicked.connect(func(): Sound.play("kick", Vector3.INF, 4); Fx.burst("ring", p.global_position, -p.face, .22); Fx.burst("sparks", p.global_position - p.face * .4, -p.face + p.up * .4, .5))
+	p.kicked.connect(func(): Sound.play("kick", Vector3.INF, 6); Fx.burst("ring", p.global_position, -p.face, .22); Fx.burst("sparks", p.global_position - p.face * .4, -p.face + p.up * .4, .5))
 	p.shifted.connect(func(w: bool): Sound.play("fold" if w else "unfold", Vector3.INF, -2))
 	p.recalled.connect(func(): Sound.play("recall"); Fx.burst("shine", p.global_position); m.fall_top = -1e9; m.held_t = 0.0)
 	p.knocked.connect(func(): Sound.play("hurt", Vector3.INF, 2); m.cam.shake = maxf(m.cam.shake, .4); m.burr.mood = -1.0; Sound.play("bark", p.global_position, -4, .75))

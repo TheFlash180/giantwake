@@ -34,7 +34,7 @@ func _ready() -> void:
 	cam = Camera3D.new(); cam.far = 7000; cam.near = .08; cam.fov = fov; add_child(cam); cam.current = true
 	p.landed.connect(func(s): if s > 9.0: shake = maxf(shake, clampf((s - 9.0) / 60.0, 0, .3)))
 	p.kicked.connect(func(): kick = 1.0)
-	var sh := SphereShape3D.new(); sh.radius = .22; q2.shape = sh; q2.collision_mask = 1; q2.exclude = [p.get_rid()]; snap()
+	var sh := SphereShape3D.new(); sh.radius = .22; q2.shape = sh; q2.collision_mask = 1; q2.exclude = [p.get_rid()]; q3.collision_mask = 1; q3.exclude = q2.exclude; snap()
 
 ## how far the view leans with a magnet road: all the way, half, or not at all
 func _tilted(u: Vector3) -> Vector3:
@@ -94,26 +94,46 @@ func _process(dt: float) -> void:
 	q2.transform = Transform3D(Basis.IDENTITY, target)
 	# looking up with the ground behind: ride over it rather than squeeze up against Burr
 	var lift := 0.0; var free := _clear(ss, back * dist + side)
-	if free < .97:
+	var body_ := pos + p.up * .1; var low: bool = not p.mag and sp < 12.0 and _hidden(ss, body_, target + (back * dist + side) * free)      # a beam or a rail in front of Burr
+	if low:
+		for l2: float in [.2, .35, .5, .7, .9]:
+			var b2 := back.rotated(view.x, -l2) * dist + side; var k2 := _clear(ss, b2)
+			if k2 > free * .85 and not _hidden(ss, body_, target + b2 * k2): lift = l2; break
+	if lift == 0.0 and free < .97:
 		var best := free
-		for l2: float in [.15, .3, .45, .6]:
+		for l2: float in ([.15, .3, .45, .6] if free > .5 or p.mag else [.15, .3, .45, .6, .85, 1.1]):      # a wall right behind: high up, and look down
 			var k2 := _clear(ss, back.rotated(view.x, -l2) * dist + side) - l2 * .35
 			if k2 > best + .12: best = k2; lift = l2
 	_lift = lerpf(_lift, lift, 1.0 - exp(-7.0 * dt)); if _lift > .002: back = back.rotated(view.x, -_lift)
 	var safe: float = _clear(ss, back * dist + side)
+	# still no room: drift round to a side that has some, unless the player is turning the camera or going fast
+	if safe * dist < 2.6 and idle > .5 and sp < 7.0 and not p.mag:
+		round_in -= dt
+		if round_in < 0.0:
+			round_in = .15; var room := safe + .15; round_to = 0.0
+			for a: float in [.4, -.4, .8, -.8, 1.2, -1.2]:
+				var k3 := _clear(ss, (back * dist + side).rotated(frame.y, a)) - absf(a) * .08
+				if k3 > room: room = k3; round_to = signf(a)
+		yaw += round_to * 1.5 * dt * auto
+	else: round_to = 0.0; round_in = 0.0
 	_near = lerpf(_near, safe, 1.0 - exp(-4.0 * dt)) if safe > _near else maxf(safe, _near - 7.0 * dt)      # in within a tenth of a second or so: at once is a jolt
 	shake = maxf(0.0, shake - dt * .9); kick = maxf(0.0, kick - dt * 2.4)
 	var s := shake * shake * 6.0 * shake_scale
 	var off := (view.x * sin(clock * 47.0) + view.y * sin(clock * 59.0 + 1.0)) * s * .22
-	cam.global_transform = Transform3D(view * Basis(Vector3.FORWARD, p.steer_lean * -.05 * (1.0 if p.wheel else 0.0) + sin(clock * 41.0) * s * .03), target + (back * dist + side) * _near + off)
+	var look := Basis(view.x, -maxf(0.0, _lift - .3) * 1.05) * view      # from high up it looks down at Burr
+	cam.global_transform = Transform3D(look * Basis(Vector3.FORWARD, p.steer_lean * -.05 * (1.0 if p.wheel else 0.0) + sin(clock * 41.0) * s * .03), target + (back * dist + side) * _near + off)
 	if Game.main and Game.main.burr: Game.main.burr.show_by(smoothstep(.9, 2.0, dist * _near))      # against a wall: look past Burr, not at its tyre
 	var gf := Game.world.height(cam.global_position.x, cam.global_position.z) + .35
 	if cam.global_position.y < gf: cam.global_position.y = gf
 	cam.fov = lerpf(cam.fov, fov + (clampf(sp - 9.0, 0, 30) * .62 + kick * 7.0) * rush, 1.0 - exp(-6.0 * dt))
 var _near := 1.0
 var _lift := 0.0
+var round_to := 0.0
+var round_in := 0.0
 func _clear(ss: PhysicsDirectSpaceState3D, way: Vector3) -> float:
 	q2.motion = way; var h := ss.cast_motion(q2); return h[0] if h.size() else 1.0
+func _hidden(ss: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> bool: q3.from = a; q3.to = b; return not ss.intersect_ray(q3).is_empty()
+var q3 := PhysicsRayQueryParameters3D.new()
 var q2 := PhysicsShapeQueryParameters3D.new()
 
 func rumble_from(at: Vector3, power: float) -> void:

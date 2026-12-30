@@ -162,7 +162,7 @@ func _physics_process(dt: float) -> void:
 	if not on: return
 	lead += PACE * dt
 	for g in walkers: g.speed = PACE
-	if ending: _solid(); return
+	if ending: main.weather.force.mood = _sky(1.0); _solid(); return
 	var p: Player = Game.player; var o := p.global_position
 	if p.frozen: _solid(); return
 	t += dt
@@ -208,6 +208,7 @@ func _end() -> void:
 	Fx.burst("boom", p.global_position, Vector3.UP, 2.5); await main.wait(1.6 if not Game.testing else .1); p.frozen = true; p.to_legs(); main.burr.mood = 1.0
 	if Game.testing and not Game.has("film"): return
 	for g in walkers: Sound.play("voice/" + _id_of(g), g.hull.global_position, 2, 1.0, 500.0); await main.wait(2.2)
+	main.hud.words.anchor_top = .42
 	await main.wait(3.0); main.skip_ok = true
 	for l in Story.ENDING:
 		if l == "": await main.wait(.7); continue
@@ -217,6 +218,8 @@ func _end() -> void:
 func _film(c: Camera3D, _dt: float) -> void:
 	var p: Vector3 = Game.player.global_position
 	if end_t < 6.0: var f := frame(minf(pd, (rows - 3) * STEP), lead); var a := end_t * .12; c.fov = 48; c.look_at_from_position(p + f.basis.x * (3.5 + end_t * .5) + Vector3.UP * (1.0 + end_t * .3) - f.basis.z * (3.0 - a * 4.0), p + Vector3.UP * .3); return
-	# out over the lake, with all of them in sight
-	var mid := _pt(rows * STEP * .5, lead); var o := Vector3.ZERO; for q in range(0, base_p.size(), 20): o += base_p[q]
-	o /= ceilf(base_p.size() / 20.0); var k := end_t - 6.0; var way := (o - mid).slide(Vector3.UP).normalized().rotated(Vector3.UP, -.35 + k * .006); var at := mid + way * (330.0 + k * 2.0); at.y = maxf(mid.y - 20.0 + k * .8, 38.0); c.fov = 60; c.look_at_from_position(at, mid + Vector3.UP * 5.0)
+	# from the far shore of the lake, with all five of them in sight and the water between
+	var mid := Vector3.ZERO; for g in walkers: mid += (g as Giant).pos / walkers.size()
+	var o := Vector3.ZERO; for q in range(0, base_p.size(), 20): o += base_p[q]
+	o /= ceilf(base_p.size() / 20.0); var k := end_t - 6.0; var way := (o - mid).slide(Vector3.UP); var at := o + way.rotated(Vector3.UP, -.22 + k * .005) * (.95 - minf(k * .004, .25)); at.y = maxf(Game.world.height(at.x, at.z), Game.world.lake_y) + 26.0 + k * .5
+	c.fov = 44; c.look_at_from_position(at, mid + Vector3.UP * 30.0)

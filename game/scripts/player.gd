@@ -25,7 +25,7 @@ const BRAKE := 38.0             # from full speed to nothing in under a second
 const KICK := 13.0
 const L_SOLID := 1
 const L_MAG := 4
-const L_TREE := 16              # trunks stop Burr but not the camera, which thins them out instead
+const L_TREE := 32              # trunks stop Burr but not the camera, which thins them out instead
 
 var ctl: Controls
 var cam: CamRig

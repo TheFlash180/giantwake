@@ -243,7 +243,7 @@ func _meshes_in(path: String) -> Array:
 func rock_mat(mesh: Mesh, grey: float, moss: float, tint := Color.WHITE) -> ShaderMaterial:
 	var o: StandardMaterial3D = mesh.surface_get_material(0); var m := ShaderMaterial.new(); m.shader = load("res://shaders/rock.gdshader")
 	m.set_shader_parameter("tex_a", o.albedo_texture); m.set_shader_parameter("tex_n", o.normal_texture); m.set_shader_parameter("tex_r", o.roughness_texture)
-	m.set_shader_parameter("grey", grey); m.set_shader_parameter("moss", moss); m.set_shader_parameter("tint", tint); return m
+	m.set_shader_parameter("grain", load("res://assets/tex/ground_a.webp")); m.set_shader_parameter("grey", grey); m.set_shader_parameter("moss", moss); m.set_shader_parameter("tint", tint); return m
 
 func _stones() -> void:
 	var M := "res://assets/models/"
@@ -254,7 +254,7 @@ func _stones() -> void:
 			["crags", 74.0, .8, 2.3, 900.0, true, 1, .8, .7, .6, .3], ["crags", 58.0, .8, 2.4, 800.0, true, 1, .7, .8, .6, .3], ["dead_tree_trunk_02", 24.0, .8, 1.7, 160.0, false, 2, .35, .2, .55, .12], ["fern_02", 3.4, .8, 1.7, 46.0, false, 2, .5, 0.0, 0.0, .02]]:
 		var own: bool = k[0] == "crags" or k[0] == "stones"; var ms := []; var names := []      # our own stones are all in one file
 		if own: for m in rocks: if m.begins_with("crag_s") == (k[0] == "stones"): ms.append(rocks[m]); names.append(m)
-		if not own: ms = _meshes_in(M + k[0] + ".glb"); names = [k[0]]
+		if not own: ms = _meshes_in(M + k[0] + ".glb"); names = [k[0]] if k[5] else range(ms.size()).map(func(i): return "%s_%d" % [k[0], i])
 		var cells := {}; var sp: float = k[1]; var cnt := int(2700.0 / sp); var solid := []
 		if k[0] == "fern_02": cnt = int(2500.0 / sp)
 		var fern: bool = k[0] == "fern_02"; var woods := PackedByteArray(); var bw := cnt / 4 + 1
@@ -278,13 +278,14 @@ func _stones() -> void:
 				if k[5] and (is_open(x + 5.5 * s, z) or is_open(x - 5.5 * s, z) or is_open(x, z + 5.5 * s) or is_open(x, z - 5.5 * s)) and k[0] == "crags": continue      # all of it off the roads and out of the giants' way
 				if not cells.has(key): cells[key] = {}
 				if not cells[key].has(v): cells[key][v] = []
-				var tf := Transform3D(b, Vector3(x, y, z) - up * s * k[10] * 1.5)
-				cells[key][v].append(tf); solid.append([v, tf])
+				var tf := Transform3D(b, Vector3(x, y, z) - up * s * k[10] * 1.5); var low: bool = not k[5] and not fern      # small stones and fallen trunks: solid too, all but the smallest, and none where giants and runs go
+				if low and is_open(x, z): continue
+				cells[key][v].append(tf); if not low or s > .5: solid.append([v, tf])
 		var mats := []
 		for m in ms: mats.append(null if fern else (skin if own else rock_mat(m, k[8], k[9])))
 		for key in cells:
-			for v in cells[key]: stone_nodes.append([_multi(ms[v], cells[key][v], [0.0, k[4]], not fern, mats[v]), k[4], k[5]])
-		if k[5]: _solid(names, ms, solid)
+			for v in cells[key]: if cells[key][v].size(): stone_nodes.append([_multi(ms[v], cells[key][v], [0.0, k[4]], not fern, mats[v]), k[4], k[5]])
+		if not fern: _solid(names, ms, solid)
 
 var stone_nodes := []
 ## how fine the stones are, and how far the small ones and the ferns are seen

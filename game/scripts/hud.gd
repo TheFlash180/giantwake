@@ -69,7 +69,7 @@ func _fill(h: Container, text: String, px := 28.0) -> void:
 		elif part.strip_edges() != "": h.add_child(Ui.label(part.strip_edges(), px))
 
 func prompt(act: String, text: String) -> void:
-	pr_seen = .15
+	pr_seen = .15; if hint_id == "heart": hint_age = 99.0; hint_t = minf(hint_t, 0.0)      # it is right here
 	if act != pr_a or text != pr_t: pr_a = act; pr_t = text; _fill(pr, "{%s} %s" % [act, text], 32)
 
 ## a lesson stays until it has been tried (or 25 seconds); others wait their turn, but what is right in front of Burr goes first

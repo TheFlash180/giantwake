@@ -44,6 +44,34 @@ func drive() -> void:
 	check(stuck + under + inside == 0, "never stuck, never under the ground"); check(jerks <= 4, "the camera keeps calm: %d jolts" % jerks)
 	print("  drives: %.0f%% in the air, stuck %d, frames under the ground %d, camera under %d, camera jerks %d, close up %.1f%%, hard knocks %d, %.0f m a drive" % [100.0 * air / n, stuck, under, inside, jerks, 100.0 * close / n, knocks[0], ln / float(Game.opt("runs", "40"))])
 	for q in note.slice(0, 24): print("    ", q)
+## walk, jump and roll about at a thing, come down on top of it, then try to leave: it must let go
+func things() -> void:
+	seed(3); var at := []; var bad := 0; var n := 0
+	for q in m.yard.posts: at.append(["post", q.at])
+	at.append(["fallen post", m.yard.fallen]); for q in m.yard.boards: at.append(["board", q.at]); for v in m.yard.vents: at.append(["vent", v.at])
+	for i in m.valley.stones.size(): at.append(["waystone %d" % i, m.valley.stones[i].at])
+	at.append(["chair", m.rest.chair.origin])
+	for c in m.life.get_children(): if c is StaticBody3D: at.append(["village", c.global_position])
+	for t in 40: var q: Vector3 = Game.world.flora.tree_spots[randi() % Game.world.flora.tree_spots.size()]; at.append(["tree", Vector3(q.x, Game.world.height(q.x, q.y), q.y)])
+	if Game.has("only"): at = at.filter(func(a): return a[0].begins_with(Game.opt("only")))
+	for a in at: for k in 3:
+		var o: Vector3 = a[1]; var h := randf() * TAU; var d := Vector3(sin(h), 0, cos(h)); var wheel := k == 1; p.ctl.fake = {"wish": Vector3.ZERO}
+		if k == 2: p.put(o + d * randf_range(.2, 1.6) + Vector3.UP * randf_range(3.0, 6.0), -d)
+		else: p.put(m.ground(o.x + d.x * 6.0, o.z + d.z * 6.0, 1.0), -d)
+		for i in 60 * 4:
+			var w := (o - p.global_position).slide(Vector3.UP).normalized().rotated(Vector3.UP, sin(i * .05 + h) * .9)
+			p.ctl.fake = {"wish": w}; if wheel: p.ctl.fake["roll"] = 1.0
+			if i % 50 == 20 and k != 1: p.ctl.fake["jump!"] = true; p.ctl.fake["jump"] = 1.0
+			await tick()
+		var b := p.global_position; var ok := false; n += 1
+		for e in 6:
+			var w := Vector3.FORWARD.rotated(Vector3.UP, h + e * TAU / 6.0)
+			for i in 90: p.ctl.fake = {"wish": w}; p.ctl.fake.merge({"jump!": true, "jump": 1.0} if i % 40 == 10 else {}); await tick(); if p.global_position.distance_to(b) > 5.0 and p.global_position.distance_to(o) > 3.0: ok = true; break
+			if ok: break
+		var u := p.global_position.y - Game.world.height(p.global_position.x, p.global_position.z)
+		if not ok or u < -.5: bad += 1; print("    held by ", a[0], " at ", o, " Burr at ", b, " way ", k)
+	check(bad == 0, "nothing in the valley holds Burr: %d of %d tries" % [bad, n])
 func run() -> void:
+	if Game.has("things"): await things(); p.ctl.fake = {}; return
 	p.ctl.pad = true; await legs(); await drive()
 	p.ctl.fake = {}; p.ctl.pad = false

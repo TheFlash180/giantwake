@@ -102,7 +102,7 @@ func _process(dt: float) -> void:
 	global_transform = t
 	var h := lerpf(.30 + squash * .9, 0.0, f); var bob := 0.0
 	if p.grounded and not p.wheel: bob = absf(sin(walk * PI)) * .07 * minf(run, 1.0) + sin(clock * 1.7) * .012 * (1.0 - minf(run, 1.0))
-	core.position = Vector3(0, h + bob, 0)
+	core.position = Vector3(0, h + bob + crouch, 0)
 	var roll := p.steer_lean * -.5 * f
 	core.basis = Basis(Vector3.BACK, roll + lean.x * (1.0 - f)) * Basis(Vector3.RIGHT, -lean.y * (1.0 - f)) * Basis.from_scale(Vector3(1.0 - squash * .25, 1.0 + squash * .5 * (1.0 - f), 1.0 - squash * .25))
 	var turned := lerpf(spin_a, spin_b, Engine.get_physics_interpolation_fraction())
@@ -162,6 +162,7 @@ var joy := 0.0             # held up from outside or while it waves at you
 
 func _legs(dt: float, f: float, lv: Vector3, run: float) -> void:
 	var flat := Vector2(lv.x, lv.z); var v := flat.length()
+	var feel := p.grounded and f < .5 and p.is_inside_tree(); var ss := p.get_world_3d().direct_space_state if feel else null; var low := 0.0
 	if p.grounded and not p.wheel: walk += dt * (v / lerpf(1.0, 2.15, clampf(run, 0, 1))) if v > .3 else 0.0
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0; var l: Array = legs[i]; var hip := core.position + core.basis * Vector3(s * .185, -.05, .02)
@@ -177,18 +178,32 @@ func _legs(dt: float, f: float, lv: Vector3, run: float) -> void:
 			_ph[i] = ph
 		elif not p.grounded:
 			var u := clampf(lv.y * .03, -.3, .3); g = Vector3(s * .16, -.30 - absf(u) * .4 - (.16 if p.gliding else 0.0), (.20 if i else -.12) + u * .4)
+		# each foot feels for what is under it: a step, a stone, the side of a slope
+		if feel:
+			ray.from = to_global(Vector3(g.x, .05, g.z)); ray.to = to_global(Vector3(g.x, -.95, g.z)); ray.exclude = [p.get_rid()]; ray.collision_mask = p.collision_mask; var h := ss.intersect_ray(ray)
+			var up_ := 0.0; var n := Vector3.UP
+			if not h.is_empty(): up_ = clampf(to_local(h.position).y + .53 + SOLE, -.30, .34); n = (global_basis.inverse() * (h.normal as Vector3)).normalized(); if n.y < .5: n = Vector3.UP
+			lay[i] = lerpf(lay[i], up_, 1.0 - exp(-22.0 * dt)); under[i] = (under[i] as Vector3).lerp(n, 1.0 - exp(-16.0 * dt)).normalized()
+		else: lay[i] = lerpf(lay[i], 0.0, 1.0 - exp(-10.0 * dt)); under[i] = (under[i] as Vector3).lerp(Vector3.UP, 1.0 - exp(-10.0 * dt)).normalized()
+		g.y += lay[i]; var hx := Vector2(g.x - hip.x, g.z - hip.z).length(); low = minf(low, g.y + .06 + sqrt(maxf(.64 - hx * hx, .1)) - (hip.y - crouch)) if feel else low
 		foot_l[i] = (foot_l[i] as Vector3).lerp(g, 1.0 - exp(-(34.0 if p.grounded else 12.0) * dt))
 		var at: Vector3 = (foot_l[i] as Vector3).lerp(hip + Vector3(-s * .04, -.02, .02), f)
 		var scale_ := lerpf(1.0, .25, clampf(f * 1.2, 0, 1)); var a := .40 * scale_; var b := .42 * scale_
-		var ank := at + Vector3(0, .06 * scale_, 0); var d := ank - hip; var ln := clampf(d.length(), .05, (a + b) * .995); d = d.normalized() if d.length() > .001 else Vector3.DOWN
+		var ank := at + Vector3(0, .06 * scale_, 0); var d := ank - hip; var ln := clampf(d.length(), .05, (a + b) * .995); d = d.normalized() if d.length() > .001 else Vector3.DOWN; ank = hip + d * ln      # never off its leg
 		var side := Vector3.RIGHT; var bend := side.cross(d).normalized()     # knees point back, like a bird
 		if bend.z < 0.0: bend = -bend
 		var ca := clampf((a * a + ln * ln - b * b) / (2.0 * a * ln), -1, 1); var kn := hip + (d * ca + bend * sqrt(1.0 - ca * ca)) * a
 		l[0].transform = Transform3D(Basis.looking_at(kn - hip, Vector3.BACK if absf((kn - hip).normalized().y) > .9 else Vector3.UP).scaled(Vector3.ONE * scale_), hip)
 		l[1].transform = Transform3D(Basis.looking_at(ank - kn, Vector3.FORWARD if absf((ank - kn).normalized().y) > .9 else Vector3.UP).scaled(Vector3.ONE * scale_), kn)
-		l[2].transform = Transform3D(Basis(Vector3.RIGHT, clampf((at.y + .53) * -1.4, -.8, 0.0)).scaled(Vector3.ONE * scale_), ank - Vector3(0, .035 * scale_, 0))
+		l[2].transform = Transform3D(Basis(Quaternion(Vector3.UP, under[i])) * Basis(Vector3.RIGHT, clampf((at.y - lay[i] + .53) * -1.4, -.8, 0.0)).scaled(Vector3.ONE * scale_), ank - Vector3(0, .035 * scale_, 0))
 		for q in l: q.visible = f < .93
+	crouch = lerpf(crouch, clampf(low, -.34, 0.0), 1.0 - exp(-18.0 * dt))      # the lower foot must still reach
 var _ph := [0.0, 0.0]
+const SOLE := .02
+var lay := [0.0, 0.0]            # how much higher or lower the ground is under each foot
+var under := [Vector3.UP, Vector3.UP]
+var crouch := 0.0
+var ray := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.DOWN, 1)
 
 func _mast(dt: float, acc: Vector3) -> void:
 	var push := Vector2(clampf(acc.x * .0022, -.5, .5), clampf(acc.z * .0022 + p.vel.length() * .02, -.6, .9))

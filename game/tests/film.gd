@@ -25,6 +25,11 @@ func _do(k: String, v: String) -> void:
 			m.burr.look_at_p = m.burr.to_global(Vector3(0, .5, -6)); if o[2] != 9.0: m.burr.mood = o[2]
 			await _t(.35)
 		"wait": await _t(float(v))
+		"slope":      # the first ground about this steep (up part of its normal) near Burr, across it: slope:.8
+			var c0 := p.global_position; for i in 4000:
+				var q9 := c0 + Vector3(sqrt(float(i)) * 6.0, 0, 0).rotated(Vector3.UP, i * 2.4); var n9: Vector3 = Game.world.normal(q9.x, q9.z)
+				if absf(n9.y - float(v)) < .02 and Game.world.height(q9.x, q9.z) > Game.world.lake_y + 1.0: p.put(m.ground(q9.x, q9.z, .7), n9.cross(Vector3.UP).normalized()); break
+			m.hud.visible = false; m.weather.fast = true; await _t(1.2)
 		"turn": p.put(p.global_position, p.face.rotated(Vector3.UP, deg_to_rad(float(v)))); m.hud.visible = false; await _t(.5)      # for a picture of its face, without words
 		"bench":      # a view of the speed test: bench:giant,.5,2   or the whole of it, hurried, and its report: bench:all
 			if v == "all":

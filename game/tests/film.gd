@@ -69,5 +69,7 @@ func _do(k: String, v: String) -> void:
 				var a := Time.get_ticks_msec(); for i in 5: await get_tree().process_frame
 				print("  without ", q, " ", Time.get_ticks_msec() - a)
 		"title": m.title(); await _t(1.0)
+		"end":
+			m.finale.begin(); await _t(1.0); var e: Finale = m.finale; e.pd = (e.rows - 4) * Finale.STEP; var et: Transform3D = e.frame(e.pd, e.lead); p.put(et.origin + et.basis.y * .8, -et.basis.z); e._end(); await _t(2.0)
 		"photo": m.photo(v == "1"); await _t(.6)
 		"stone": var sv: Dictionary = m.valley.stones[int(v)]; var so: Vector3 = sv.at + (sv.f as Vector3) * 7.0; p.put(m.ground(so.x, so.z, .7), -sv.f); m.weather.fast = true; await _t(1.2)

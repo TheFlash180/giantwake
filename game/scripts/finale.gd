@@ -204,7 +204,7 @@ func _end() -> void:
 	if best == 0.0 or t < best: Game.S.times["round"] = t
 	Game.S.ended = true; Game.save_game(); p.ctl.rumble(1, 1, .8); Sound.tune("end", 2.0); Sound.play("wake"); main.phase = "end"; main.hud.cinema(true); main.cam.held = _film
 	Fx.burst("boom", p.global_position, Vector3.UP, 2.5); await main.wait(1.6 if not Game.testing else .1); p.frozen = true; p.wheel = false; main.burr.mood = 1.0
-	if Game.testing: return
+	if Game.testing and not Game.has("film"): return
 	for g in walkers: Sound.play("voice/" + _id_of(g), g.hull.global_position, 2, 1.0, 500.0); await main.wait(2.2)
 	await main.wait(3.0); main.skip_ok = true
 	for l in Story.ENDING:

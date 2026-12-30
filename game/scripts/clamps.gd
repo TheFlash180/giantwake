@@ -63,7 +63,7 @@ func _init(l: Level, g_: Giant, k: String, key_: String, t_: Transform3D, on_: M
 func at() -> Transform3D: return on.now * t
 ## the lesson that belongs to it
 func lesson() -> String: return "force" if kind == "pull" and not Game.player.can_tether else kind
-func open() -> bool: return kind == "toll" and clock > OPEN - .08 and clock < SHUT + .12
+func open() -> bool: return kind == "toll" and clock > OPEN - .22 and clock < SHUT + .12
 
 func step(dt: float, p: Player) -> void:
 	if hits >= 3: return

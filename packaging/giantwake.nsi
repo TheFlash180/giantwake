@@ -57,21 +57,23 @@ Function NotInUpdate
   StrCmp $Update 1 0 +2
     Abort
 FunctionEnd
+; can this file be replaced? $R6: what Windows answers (0: yes, 32: somebody has it open, 5: not allowed)
+!macro Free NAME
+  !define L "skip_${__LINE__}"
+  IfFileExists "$INSTDIR\${NAME}" 0 ${L}
+    System::Call 'kernel32::CreateFile(t "$INSTDIR\${NAME}", i 0xC0000000, i 1, p 0, i 3, i 0, p 0) i .R7 ?e'
+    Pop $R6
+    StrCmp $R7 -1 busy
+    System::Call 'kernel32::CloseHandle(i R7)'
+  ${L}:
+  !undef L
+!macroend
 ; waits until nobody has the game open. $R9 = 1: free, 0: still in use after $R8 quarter seconds
 Function WaitFree
   StrCpy $R9 0
   wait:
-    IfFileExists "$INSTDIR\Giantwake.exe" 0 free
-    ClearErrors
-    FileOpen $R7 "$INSTDIR\Giantwake.exe" a
-    IfErrors busy
-    FileClose $R7
-    IfFileExists "$INSTDIR\Giantwake.pck" 0 free
-    ClearErrors
-    FileOpen $R7 "$INSTDIR\Giantwake.pck" a
-    IfErrors busy
-    FileClose $R7
-  free:
+    !insertmacro Free "Giantwake.exe"
+    !insertmacro Free "Giantwake.pck"
     StrCpy $R9 1
     Return
   busy:
@@ -82,28 +84,57 @@ Function WaitFree
     Sleep 250
     Goto wait
 FunctionEnd
+; the copy without a window that fetches an update after the game is closed stops within a second or two when it is asked to
+!define STOP "$APPDATA\Godot\app_userdata\Giantwake\update\stop"
+Function AskToStop
+  IfFileExists "$APPDATA\Godot\app_userdata\Giantwake\update\alive" 0 none
+    ClearErrors
+    FileOpen $R7 "${STOP}" w
+    IfErrors none
+    FileClose $R7
+  none:
+FunctionEnd
+; whatever is left of the game, seen or unseen, is ended
+Function EndGame
+  nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM Giantwake.exe'
+  Pop $R7
+FunctionEnd
 Section "Giantwake"
   SetOutPath "$INSTDIR"
-  StrCpy $R8 1
-  StrCmp $Update 1 0 try
+  StrCpy $R8 24         ; six seconds
+  StrCmp $Update 1 0 +3
     SetAutoClose true
-    StrCpy $R8 240      ; a minute for the game to close
-  try:
+    StrCpy $R8 120      ; the game started this and is closing
+  Call AskToStop
+  Call WaitFree
+  StrCmp $R9 1 unpack
+  ; still there. The game saves as it goes, so ending it loses nothing, but whoever may be playing is asked first
+  StrCmp $Update 1 end
+    MessageBox MB_OKCANCEL|MB_ICONINFORMATION "Giantwake is still running, perhaps without a window.$\r$\n$\r$\nChoose OK to close it and go on." /SD IDOK IDOK end
+    Goto giveup
+  end:
+  DetailPrint "Closing Giantwake"
+  Call EndGame
+  StrCpy $R8 40
   Call WaitFree
   StrCmp $R9 1 unpack
   StrCmp $Update 1 giveup
-    StrCpy $R8 1
-    MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION "Giantwake is open. Close it, then choose Retry." /SD IDCANCEL IDRETRY try
+    MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION "Something still holds the game's files (Windows says $R6).$\r$\n$\r$\nRestart the computer and run this again, or choose Retry." /SD IDCANCEL IDRETRY end
   giveup:
     Delete "$INSTDIR\*.new"
     SetErrorLevel 3
-    Abort "Giantwake is still open. Nothing was changed."
+    Abort "Something still holds the game's files (Windows says $R6). Nothing was changed. Restart the computer and run this again."
+  full:
+    Delete "$INSTDIR\*.new"
+    SetErrorLevel 4
+    Abort "The new files could not be written. Is the disk full? Nothing was changed."
   unpack:
   ; the new files come in beside the old ones and take their places at the end, so a computer switched off halfway still has a game
+  Delete "${STOP}"
   ClearErrors
   File "/oname=Giantwake.exe.new" "${SRC}\Giantwake.exe"
   File "/oname=Giantwake.pck.new" "${SRC}\Giantwake.pck"
-  IfErrors giveup
+  IfErrors full
   StrCpy $R8 20
   Call WaitFree
   StrCmp $R9 1 0 giveup
@@ -141,6 +172,9 @@ Function .onInstFailed
 FunctionEnd
 ; saved journeys live in %APPDATA% and are left alone
 Section "Uninstall"
+  nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM Giantwake.exe'
+  Pop $R7
+  Sleep 1000
   Delete "$INSTDIR\Giantwake.exe"
   Delete "$INSTDIR\Giantwake.pck"
   Delete "$INSTDIR\LICENCES.txt"

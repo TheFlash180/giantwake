@@ -61,6 +61,13 @@ jobs:
             if (-not $done -or $left -ne $(if ($how -eq 'now') { 1 } else { 0 })) { $bad = 1 }
             Get-Process Giantwake* -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
           }
+          # run by hand while a copy of the game without a window is still there: the installer ends it and goes on
+          Set-Content "$d\LICENCES.txt" 'old'
+          $h = Start-Process "$d\Giantwake.exe" -ArgumentList '--headless','--audio-driver','Dummy' -PassThru; Start-Sleep 20; $was = -not $h.HasExited
+          $i = Start-Process .\Giantwake-Setup.exe -ArgumentList '/S' -Wait -PassThru; Start-Sleep 2; $h.Refresh()
+          $ok = $was -and $h.HasExited -and $i.ExitCode -eq 0 -and (Get-Content "$d\LICENCES.txt" -TotalCount 1) -ne 'old'
+          "over an open game: it was open $was, closed $($h.HasExited), installer said $($i.ExitCode), all well $ok" | Tee-Object proof\update.txt -Append
+          if (-not $ok) { $bad = 1 }
           Stop-Process $py.Id -Force -ErrorAction SilentlyContinue
           Start-Process "$d\Uninstall.exe" -ArgumentList '/S' -Wait; Start-Sleep 5; "left after uninstall: $(Test-Path "$d\Giantwake.exe")"
           if ($bad -or -not (Test-Path proof\proof.txt)) { exit 1 }

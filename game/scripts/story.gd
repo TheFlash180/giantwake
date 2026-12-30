@@ -37,7 +37,7 @@ const HINTS := {
 }
 ## x, z, words
 const STONES := [
-	[-244, 806, "If you can read this, the wheels turned.\nGood. I was never sure of the wheels.", "O."],
+	[-244, 806, "If you can read this, the wheels turned.\nGood. I was never sure of the wheels.", "Signed O.M., keeper"],
 	[96, 640, "There were five of them, and they walked.\nThat is all the weather ever was."],
 	[-400, 470, "Marrow carried the rain the way a mother carries a full bucket:\nslowly, and spilling on purpose."],
 	[430, 150, "The towns asked for quiet. The footsteps cracked the plaster.\nSo we made clamps, and I held the lantern."],

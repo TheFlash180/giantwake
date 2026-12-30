@@ -11,6 +11,7 @@ const HOME := "https://github.com/TheFlash180/giantwake/releases"
 const FEED := HOME + "/latest/download/latest.json"
 const DIR := "user://update/"
 const PIECE := 8 * 1024 * 1024
+const SMALL := 1024 * 1024                      # while somebody is playing: small pieces with a rest between them, two or three a second at most
 const ALIVE := DIR + "alive"                     # the copy that goes on fetching after the game is closed says here that it lives
 const STOP := DIR + "stop"
 enum {NONE, LOOKING, FOUND, LOADING, READY, STUCK}
@@ -136,11 +137,11 @@ func _have() -> int:
 func share() -> float: return clampf((got + ahead) / maxf(1.0, new_.get("size", 1)), 0, 1) if state == LOADING else (1.0 if state == READY else 0.0)
 
 func _next() -> void:
-	if busy or state != LOADING: return
+	if busy or resting or state != LOADING: return
 	got = _have(); ahead = 0.0
 	if got > new_.size: DirAccess.remove_absolute(_part()); got = 0
 	if got == new_.size: _check(); return
-	busy = true; still = 0.0; seen = 0; http.timeout = 0.0; var a := got; var b := mini(got + PIECE, new_.size) - 1
+	busy = true; still = 0.0; seen = 0; http.timeout = 0.0; var a := got; var b := mini(got + (SMALL if _gently() else PIECE), new_.size) - 1
 	if http.request(files + "/Giantwake-Setup.exe", ["Range: bytes=%d-%d" % [a, b]]) != OK: busy = false; _again("No connection."); return
 	turn += 1; var me := turn; var r: Array = await http.request_completed; if me != turn: return
 	if state != LOADING: busy = false; return
@@ -151,7 +152,13 @@ func _next() -> void:
 	while not WorkerThreadPool.is_task_completed(t): await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(t); busy = false
 	if not ok[0]: _again("The disk may be full."); return
-	tries = 0; _next()
+	tries = 0
+	if _gently(): resting = true; await get_tree().create_timer(.4, true, false, true).timeout; resting = false
+	_next()
+
+## the player is on the road: the network, the disk and the processor belong to the game first
+func _gently() -> bool: return Game.main != null and is_instance_valid(Game.main) and Game.main.menu != null and Game.main.playing()
+var resting := false
 
 static func _store(p: String, at: int, b: PackedByteArray) -> bool:
 	var f := FileAccess.open(p, FileAccess.READ_WRITE if at > 0 else FileAccess.WRITE)
@@ -177,7 +184,9 @@ func _right(p: String) -> bool:
 	WorkerThreadPool.wait_for_task_completion(t); return ok[0]
 static func _same(p: String, size: int, sha: String) -> bool:
 	var f := FileAccess.open(p, FileAccess.READ); if f == null or f.get_length() != size: return false
-	f.close(); return FileAccess.get_sha256(p) == sha
+	var h := HashingContext.new(); h.start(HashingContext.HASH_SHA256)
+	while f.get_position() < size: h.update(f.get_buffer(mini(SMALL, size - f.get_position()))); OS.delay_msec(3)      # a breath between mouthfuls
+	return h.finish().hex_encode() == sha
 
 ## it is here. "Now" holds only while the player is still looking at that page; whoever has gone back to playing is not thrown out.
 func _here() -> void:

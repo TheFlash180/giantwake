@@ -1,4 +1,11 @@
-**Giantwake 1.2.1**
+**Giantwake 1.2.2**
+
+New in 1.2.2:
+
+- **The installer closes the game itself.** It no longer stops with "Giantwake is still open" when a copy without a window is still finishing a download. It asks first.
+- **Gentler updates:** while you play, a new version comes in small pieces with a rest between them.
+- **Tether and glide: press once.** *Options, Play* can swap holding the button for one press on and one press off.
+- **The first waystone** is signed so you can read it.
 
 New in 1.2.1:
 

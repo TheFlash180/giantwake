@@ -159,14 +159,21 @@ func place(d: float) -> void:
 	for i in legs.size():
 		var l := legs[i]; l.at = _home(l, 0.0); l.from = l.at; l.to = l.at; l.up = false
 	_pose(1.0 / 60.0); _pose(1.0 / 60.0)
-	if rise < .5: for l in legs: if l.hole > -.8: _settle(l)
+	if rise < .5: for l in legs: if l.hole > -.8 or _treed(l): _settle(l)
 	_pose(1.0 / 60.0); quiet = false
+
+## a tree in the way of the road up this leg
+func _treed(l: Leg) -> bool:
+	if Game.world.flora == null: return false
+	var c: Vector3 = l.parts[4][0].now.origin
+	for t: Vector3 in Game.world.flora.tree_spots: if absf(t.x - c.x) < 6.5 and absf(t.y - c.z) < 6.5: return true
+	return false
 
 ## asleep on a hillside: the nearest spot from where the road on this leg comes down to the ground
 func _settle(l: Leg) -> void:
-	var h := l.at; var o := Basis(Vector3.UP, yaw) * l.out; var a := o.cross(Vector3.UP); var best := l.hole; var to := h
+	var h := l.at; var o := Basis(Vector3.UP, yaw) * l.out; var a := o.cross(Vector3.UP); var best := l.hole + (9.0 if _treed(l) else 0.0); var to := h
 	for q: Vector2 in [Vector2(-3, 0), Vector2(3, 0), Vector2(0, 4), Vector2(0, -4), Vector2(-6, 0), Vector2(6, 0), Vector2(-5, 5), Vector2(-5, -5), Vector2(5, 5), Vector2(5, -5), Vector2(0, 8), Vector2(0, -8), Vector2(-9, 0), Vector2(9, 0)]:
-		l.at = _ground(h + o * q.x + a * q.y); _leg(l, hull.now); if l.hole < best - .3: best = l.hole; to = l.at
+		l.at = _ground(h + o * q.x + a * q.y); _leg(l, hull.now); var k := l.hole + (9.0 if _treed(l) else 0.0); if k < best - .3: best = k; to = l.at
 		if best < -.8: break
 	l.at = to; l.from = to; l.to = to
 

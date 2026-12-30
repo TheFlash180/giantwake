@@ -40,8 +40,12 @@ func _hoop(r: int, i: int, g: ShaderMaterial) -> Node3D:
 
 func starts() -> Array: return list.map(func(r): return r.pts[0])
 func par(i: int) -> Array: var l: float = list[i].len; return [l / 25.5, l / 22.0, l / 17.0]
-func medal(i: int, tm: float) -> int: var p := par(i); return 3 if tm <= p[0] else (2 if tm <= p[1] else (1 if tm <= p[2] else 0))
+func medal(i: int, tm: float) -> int: return _rank(par(i), tm)
 func medal_name(i: int, tm: float) -> String: return ["finished", "bronze", "silver", "gold"][medal(i, tm)]
+## the climb up a giant that is awake: gold, silver, bronze, in seconds
+const CLIMBS := {"marrow": [45, 70, 120], "thresher": [50, 80, 130], "heron": [75, 115, 190], "wether": [60, 95, 160], "widow": [80, 125, 210]}
+func climb_medal(id: String) -> int: var tm: float = Game.S.times.get("climb_" + id, 0.0); return _rank(CLIMBS[id], tm) if tm > 0.0 else 0
+func _rank(p: Array, tm: float) -> int: return 3 if tm <= p[0] else (2 if tm <= p[1] else (1 if tm <= p[2] else 0))
 func golds() -> int:
 	var n := 0; for i in list.size(): var tm: float = Game.S.times.get("run%d" % i, 0.0); if tm > 0.0 and medal(i, tm) == 3: n += 1
 	return n
@@ -104,7 +108,7 @@ func _climbing(dt: float, p: Player) -> void:
 	climb_t += dt; var lv: Level = main.levels.get(climb); var tt := lv.world_at(lv.heart.g, lv.heart.t).origin if lv else Vector3.INF
 	if on < 0: main.hud.time_l.text = Ui.clock(climb_t) if climb_t > 1.0 else ""
 	if p.global_position.distance_to(tt) < 4.2:
-		var k := "climb_" + climb; var old: float = Game.S.times.get(k, 0.0); var tm := snappedf(climb_t, .01)
+		var k := "climb_" + climb; var old: float = Game.S.times.get(k, 0.0); var tm := snappedf(climb_t, .01); var md := _rank(CLIMBS[climb], tm)
 		if old == 0.0 or tm < old: Game.S.times[k] = tm; Game.dirty = true
-		main.hud.time_l.text = ""; main.hud.title(Ui.clock(tm), "Up " + climb.capitalize() + ("   new best" if old > 0.0 and tm < old else ""), 3.0); Sound.play("medal"); climb = ""
+		main.hud.time_l.text = ""; main.hud.title(Ui.clock(tm), ("Up " + climb.capitalize() + ", " + ["", "bronze", "silver", "gold"][md] + ("   new best" if old > 0.0 and tm < old else "")) if md else "Up %s   Bronze at %s" % [climb.capitalize(), Ui.clock(CLIMBS[climb][2])], 3.5); Sound.play("medal"); climb = ""
 	elif (p.ride == null and p.grounded and climb_t > 1.0) or climb_t > 900.0: climb = ""; main.hud.time_l.text = ""

@@ -46,7 +46,7 @@ func _do(k: String, v: String) -> void:
 			while m.levels.values().any(func(l): return l.waking and l.wt < float(v)): await _t(.1)
 		"awake":
 			for id in v.split("+"):
-				Game.S.awake.append(id)
+				Game.S.awake.append(id); if not id in Game.S.met: Game.S.met.append(id)
 				if m.levels.has(id):
 					m.levels[id].first.rise = 1.0; m.levels[id].first.speed = m.levels[id].first.top_speed; m.levels[id]._open(false)
 					for g3 in m.levels[id].bodies: g3.turning = 1.0; g3.place(g3.s)

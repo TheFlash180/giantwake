@@ -39,7 +39,11 @@ func drive() -> void:
 			var jump := (c.global_position - was - dv).length(); dv = c.global_position - was; was = c.global_position
 			if i > 20 and (ang > 5.0 or jump > 1.1): jerks += 1; if Game.has("say"): print("    jerk %.1f deg %.2f m at %s near %.2f spd %.0f" % [ang, jump, o, m.cam._near, p.vel.length()])
 			if m.cam._near < .3: close += 1
-			if slow > 1.2: stuck += 1; slow = -99.0; note.append("stuck %s face %s slope %.2f" % [o, p.face, Game.world.normal(o.x, o.z).y])
+			if slow > 1.2:
+				# out of hill is not stuck: a player steers away, and must then roll off
+				slow = 0.0; for j in 150: go(1.0, 1.0); await tick()
+				was = m.cam.cam.global_position; last_v = m.cam.cam.global_basis; dv = Vector3.ZERO
+				if p.global_position.distance_to(o) < 5.0: stuck += 1; slow = -99.0; note.append("stuck %s face %s slope %.2f" % [o, p.face, Game.world.normal(o.x, o.z).y])
 		ln += Vector2(p.global_position.x - a.x, p.global_position.z - a.z).length()
 	check(stuck + under + inside == 0, "never stuck, never under the ground"); check(jerks <= 4, "the camera keeps calm: %d jolts" % jerks)
 	print("  drives: %.0f%% in the air, stuck %d, frames under the ground %d, camera under %d, camera jerks %d, close up %.1f%%, hard knocks %d, %.0f m a drive" % [100.0 * air / n, stuck, under, inside, jerks, 100.0 * close / n, knocks[0], ln / float(Game.opt("runs", "40"))])

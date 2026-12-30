@@ -511,7 +511,7 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 		if not h: h = _ray(global_position - up * (R + .25) + f * .1, global_position - up * (R + .25) - f * 1.1, L_MAG)   # over an edge
 		if not h: held = false; break
 		_lean_to(h)
-		if h.collider != ride: _swap(h.collider, dt)
+		if h.collider != ride: var kept := vel; _swap(h.collider, dt); vel = kept - up * kept.dot(up)      # from one road straight on to the next, the wheel keeps its speed along the road: a knee that swings must not fling it
 	spin += vel.length() * dt / R
 	if held:
 		grounded = true; ground_n = up; coyote = .1; hops = air_hops; air_t = 0.0

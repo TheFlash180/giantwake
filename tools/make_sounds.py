@@ -1,274 +1,15 @@
 #!/usr/bin/env python3
-"""Every sound effect, loop and giant's call in Giantwake, built from nothing.
+"""Every sound effect, loop and giant's call in Giantwake, and where each is made.
+
+Burr, knocks and machinery: tools/real_sounds.py, out of real recordings. Voices, bells, weather and menus: here, built from nothing.
 
     python3 tools/make_sounds.py            all of them
     python3 tools/make_sounds.py step voice/heron loop/rain     only names starting so
 Needs numpy, scipy, numba and ffmpeg.
 """
 import sys
-from audio_kit import *
-
-ONE, LOOP, VOICE = {}, {}, {}
-
-
-def one(name, n):
-    def d(fn): ONE[name] = (n, fn); return fn
-    return d
-
-
-def loop(name, sec):
-    def d(fn): LOOP[name] = (sec, fn); return fn
-    return d
-
-
-# ------------------------------------------------------------ building blocks
-
-def blank(sec): return np.zeros(int(sec * SR))
-
-
-def env(n, a, d):
-    """Fast attack, exponential fall to -60 dB after d seconds."""
-    t = np.arange(n) / SR
-    return (1 - np.exp(-t / max(a, 1e-5))) * np.exp(-6.91 * t / d)
-
-
-def burst(sec, seed, spec, a=.0005, d=None, tilt=0):
-    n = int(sec * SR)
-    x = eq(noise(n, seed, tilt), spec)
-    return x / (x.std() + 1e-9) * .3 * env(n, a, d or sec)
-
-
-def thump(f0, f1, sec, sweep=.03, a=.001):
-    """Body of a hit: a sine that drops in pitch."""
-    t = T(sec)
-    f = f1 + (f0 - f1) * np.exp(-t / sweep)
-    return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(len(t), a, sec)
-
-
-def grains(sec, count, seed, lo, hi, shape=1.6, size=(.001, .006), q=2.5):
-    """Grit: many tiny filtered ticks, dense at the start (shape > 1) and thinning out."""
-    r = rng(seed); y = blank(sec + .05)
-    for _ in range(count):
-        at = r.random() ** shape * sec
-        L = r.uniform(*size)
-        n = int(L * 5 * SR)
-        g = r.normal(size=n) * np.exp(-np.arange(n) / (L * SR))
-        g = eq(g, f'bp{np.exp(r.uniform(np.log(lo), np.log(hi)))}:{q}')
-        put(y, g, at * SR, r.uniform(.15, 1) ** 2 * (1 - .6 * at / sec))
-    return y
-
-
-def tine(notes, sec, seed, dec=1.0, spread=.0):
-    """A small tuned bell used for every 'good' sound, so they belong together."""
-    y = blank(sec); r = rng(seed)
-    for at, m, v in notes:
-        f = midi_hz(m)
-        p = [(1, 1, 1.6 * dec), (2.0, .32, 1.0 * dec), (3.01, .12, .5 * dec), (4.16, .1 * v, .28 * dec), (6.7, .06 * v, .12 * dec)]
-        b = modal(f, p, min(sec - at, 2.6 * dec), r.integers(1e9), strike=.0012)
-        b += .5 * modal(f * 1.0021, p[:2], min(sec - at, 2.6 * dec), r.integers(1e9), strike=.004)
-        put(y, b, at * SR, v)
-    return y
-
-
-def servo(f0, f1, sec, seed, bright=.5):
-    """Small electric motor: a whine that glides, with gear noise."""
-    t = T(sec); u = t / sec
-    f = f0 * (f1 / f0) ** (u * u * (3 - 2 * u))
-    ph = 2 * np.pi * np.cumsum(f) / SR
-    y = np.sin(ph) + .5 * np.sin(2 * ph + 1) + bright * .4 * np.sin(5 * ph) + bright * .25 * np.sin(7.02 * ph)
-    n = eq(noise(len(t), seed), f'bp{f0 * 6}:1.5')
-    y = y * (1 + .3 * np.sin(ph / 6)) + n * .5
-    return y * np.sin(np.pi * np.clip(u, 0, 1)) ** .6 * .3
-
-
-def tailed(x, rm, wet, extra=None):
-    """Add a mono room tail."""
-    w = verb_mono(x, rm)
-    y = w * wet
-    y[:len(x)] += x
-    return y if extra is None else y[:int(extra * SR)]
-
-
-def mixdown(sec, *layers):
-    """layers = (signal, start seconds, level)."""
-    y = blank(sec)
-    for x, at, g in layers:
-        put(y, x, at * SR, g)
-    return y
-
-
-# ------------------------------------------------------------ Burr's body
-
-@one('step_dirt', 5)
-def _(i, r):
-    p = r.uniform(.9, 1.12)
-    y = mixdown(.34, (thump(170 * p, 78 * p, .11, .014), 0, .8),
-                (burst(.07, r.integers(1e9), 'hp250 lp2600', .001, .05), 0, 1.0),
-                (grains(.16, 70, r.integers(1e9), 700, 5200), .004, .5),
-                (modal(1180 * p, IRON[:5], .06, i), .002, .05))
-    return tailed(sat(y, 1.4), 'small', .10)
-
-
-@one('step_metal', 5)
-def _(i, r):
-    p = r.uniform(.9, 1.13)
-    pl = [(a * r.uniform(.98, 1.02), b * r.uniform(.5, 1.2), c * .34) for a, b, c in IRON]
-    y = mixdown(.5, (thump(240 * p, 120 * p, .09, .01), 0, .75),
-                (modal(395 * p, pl, .45, i, .0003), .0005, .26),
-                (burst(.012, r.integers(1e9), 'hp1800 lp9000', .0002, .012), 0, .8),
-                (modal(1480 * p, IRON[:6], .12, i + 9), .011, .05))
-    return tailed(sat(y, 1.3), 'iron', .045)
-
-
-@one('step_wood', 5)
-def _(i, r):
-    p = r.uniform(.88, 1.14)
-    w = [(1, 1, .16), (2.35, .55, .09), (3.9, .4, .06), (5.8, .2, .04), (8.1, .1, .03)]
-    y = mixdown(.4, (modal(212 * p, w, .3, i), 0, .7), (thump(150 * p, 92 * p, .1, .012), 0, .6),
-                (burst(.03, r.integers(1e9), 'bp1300:0.8', .0004, .028), 0, .6),
-                (grains(.07, 14, r.integers(1e9), 1500, 5000), .008, .25))
-    return tailed(sat(y, 1.2), 'wood', .07)
-
-
-@one('jump', 3)
-def _(i, r):
-    p = [1, 1.09, .94][i]
-    y = mixdown(.62, (thump(120 * p, 210 * p, .16, .05), 0, .55),
-                (servo(230 * p, 640 * p, .2, r.integers(1e9)), .0, .42),
-                (modal(690 * p, [(1, 1, .22), (2.7, .5, .14), (5.1, .3, .08)], .25, i), .006, .3),
-                (burst(.26, r.integers(1e9), 'hp500 lp5200', .03, .24, -3), .02, .6),
-                (grains(.05, 14, r.integers(1e9), 1000, 5000), 0, .4))
-    return tailed(sat(y, 1.2), 'small', .12)
-
-
-@one('hop', 3)
-def _(i, r):
-    p = [1, 1.122, .944][i]
-    n = int(.42 * SR); u = np.arange(n) / n
-    air = noise(n, r.integers(1e9), -2)
-    bands = sum(eq(air, f'bp{f}:1.6') * np.exp(-((u - c) / .16) ** 2) for f, c in [(500, .16), (900, .26), (1500, .36), (2400, .47)])
-    t = T(.3); f = 440 * p * (1 + .5 * (t / .3) ** .6)
-    wh = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / .3) ** 2
-    y = mixdown(.8, (bands / np.abs(bands).max(), 0, .8), (wh, .0, .28), (tine([(0, 74 + 12, .5)], .5, i, .3), .03, .10 * p),
-                (thump(260, 170, .08, .01), 0, .4))
-    return tailed(y, 'wood', .14)
-
-
-@one('land', 3)
-def _(i, r):
-    p = [1, .92, 1.08][i]
-    y = mixdown(.6, (thump(190 * p, 62 * p, .2, .02), 0, 1), (burst(.1, r.integers(1e9), 'hp180 lp3000', .0008, .08), 0, .9),
-                (modal(330 * p, IRON[:7], .3, i), .003, .12), (servo(520 * p, 260 * p, .16, r.integers(1e9)), .03, .25),
-                (grains(.2, 60, r.integers(1e9), 700, 5000), .01, .4))
-    return tailed(sat(y, 1.6), 'small', .12)
-
-
-@one('land_hard', 2)
-def _(i, r):
-    p = [1, .9][i]
-    y = mixdown(1.2, (thump(230 * p, 44 * p, .5, .035), 0, 1.2), (burst(.2, r.integers(1e9), 'hp120 lp4200', .0005, .16), 0, 1.1),
-                (modal(214 * p, IRON, .8, i), .002, .3), (grains(.6, 190, r.integers(1e9), 500, 5200, 2), .01, .6),
-                (modal(1230 * p, IRON[:5], .2, 4), .13, .07), (modal(1610 * p, IRON[:5], .2, 5), .21, .04))
-    return tailed(sat(y, 2.0), 'iron', .14)
-
-
-def ratchet(times, f, seed, g=.5):
-    y = blank(max(times) + .12); r = rng(seed)
-    for k, at in enumerate(times):
-        put(y, mixdown(.1, (modal(f * r.uniform(.95, 1.05) * (1 + .05 * k), IRON[:8], .08, k), 0, .5), (burst(.08, r.integers(1e9), 'hp1200 lp8000', .0002, .012), 0, .8)),
-            at * SR, g)
-    return y
-
-
-@one('fold', 2)
-def _(i, r):
-    p = [1, 1.07][i]
-    y = mixdown(.7, (ratchet([0, .032, .06, .085, .106], 880 * p, r.integers(1e9)), 0, .6), (servo(300 * p, 900 * p, .15, 3), 0, .5),
-                (thump(260 * p, 95 * p, .16, .014), .125, 1.1), (modal(505 * p, IRON, .5, i, .0003), .125, .22),
-                (burst(.03, r.integers(1e9), 'hp700 lp7000', .0003, .025), .125, 1))
-    return tailed(sat(y, 1.5), 'iron', .10)
-
-
-@one('unfold', 2)
-def _(i, r):
-    p = [1, .95][i]
-    y = mixdown(.7, (burst(.02, 7 + i, 'hp900 lp7000', .0002, .018), 0, .8), (modal(610 * p, IRON, .4, i, .0003), 0, .2),
-                (servo(820 * p, 280 * p, .19, 4), .01, .5), (ratchet([0, .03, .066], 760 * p, r.integers(1e9)), .05, .45),
-                (thump(180 * p, 110 * p, .1, .012), .19, .75), (thump(170 * p, 100 * p, .1, .012), .235, .6),
-                (modal(900 * p, IRON[:6], .15, 3), .19, .08))
-    return tailed(sat(y, 1.4), 'iron', .10)
-
-
-@one('mag_on', 2)
-def _(i, r):
-    p = [1, .94][i]
-    t = T(.5)
-    hum = sum(np.sin(2 * np.pi * 73.4 * k * p * t + k) / k ** .8 for k in range(1, 9)) * env(len(t), .03, .42) * .4
-    y = mixdown(.8, (burst(.1, r.integers(1e9), 'hp200 lp2000', .06, .1), 0, .25), (thump(150 * p, 68 * p, .24, .02), .055, 1.1),
-                (modal(262 * p, IRON[:7], .3, i, .001), .055, .16), (hum, .05, .6))
-    return tailed(sat(y, 1.5), 'iron', .12)
-
-
-@one('mag_off', 1)
-def _(i, r):
-    t = T(.28); f = 146 * np.exp(-t * 2.6)
-    ph = 2 * np.pi * np.cumsum(f) / SR
-    hum = sum(np.sin(ph * k + k) / k for k in range(1, 9)) * env(len(t), .004, .28) * .5
-    y = mixdown(.6, (hum, 0, .8), (modal(420, IRON[:7], .25, 2, .0005), .015, .16), (thump(120, 85, .1, .01), .01, .6))
-    return tailed(sat(y, 1.3), 'iron', .12)
-
-
-@one('kick', 3)
-def _(i, r):
-    p = [1, 1.06, .94][i]
-    y = mixdown(1.0, (burst(.006, r.integers(1e9), 'hp2000 lp11000', .0001, .006), 0, 1.2),
-                (thump(420 * p, 58 * p, .28, .018), .002, 1.5), (burst(.16, r.integers(1e9), 'hp300 lp4500', .001, .11), .002, .9),
-                (modal(196 * p, IRON, .5, i, .0004), .003, .22),
-                (np.sin(2 * np.pi * 88 * p * T(.35) + 5 * np.exp(-T(.35) * 26)) * env(len(T(.35)), .001, .3), .03, .4),
-                (burst(.34, r.integers(1e9), 'hp1400 lp7000', .02, .3), .05, .2),
-                (ratchet([0, .05], 990 * p, 5), .3, .13))
-    return tailed(sat(y, 2.4), 'iron', .13)
-
-
-@one('ready', 1)
-def _(i, r):
-    y = mixdown(.45, (modal(1480, IRON[:4], .05, 1), 0, .25), (tine([(0, 81, .7), (.035, 86, .8)], .4, 3, .28), .008, .5))
-    return tailed(y, 'wood', .08)
-
-
-@one('clang', 4)
-def _(i, r):
-    p = [1, .89, 1.122, .8][i]
-    pl = [(a * r.uniform(.975, 1.025), b * r.uniform(.6, 1.3), c * 2.0) for a, b, c in IRON]
-    y = mixdown(2.2, (burst(.01, r.integers(1e9), 'hp1500 lp10000', .0001, .008), 0, 1.1), (thump(330 * p, 74 * p, .3, .015), 0, 1.0),
-                (modal(158 * p, pl, 2.1, i, .0003), 0, .42), (modal(158 * p * 1.007, pl[:5], 2.1, i + 3, .002), .0, .18),
-                (modal(1130 * p, [(a, b, c * .55) for a, b, c in pl], 1.2, i + 6, .0002), 0, .30),
-                (grains(.3, 30, r.integers(1e9), 1800, 6000), .01, .25))
-    return tailed(sat(y, 1.8), 'giant', .10, 3.2)
-
-
-@one('clamp_break', 2)
-def _(i, r):
-    p = [1, .9][i]
-    y = blank(4.0)
-    # it groans, gives, then the chain runs down
-    t = T(.42); f = 92 * p * (1 + .7 * t / .42 + .05 * np.sin(2 * np.pi * 23 * t))
-    groan = glide_tone(f, lambda k, fk: formant(fk, [(420, 1, 160), (1150, .5, 220), (2300, .2, 400)]) / k ** .3, i, 40, jitter=1) * np.sin(np.pi * t / .84) ** 2
-    put(y, groan, 0, .28)
-    at = .42 * SR
-    put(y, burst(.02, r.integers(1e9), 'hp1200 lp11000', .0001, .015), at, 1.5)
-    put(y, thump(360 * p, 38 * p, .8, .04), at, 1.7)
-    put(y, burst(.5, r.integers(1e9), 'hp90 lp3200', .001, .35), at, 1.1)
-    put(y, modal(118 * p, [(a, b, c * 2.6) for a, b, c in IRON], 2.4, i, .0004), at, .5)
-    k = 0; tt = .62
-    while tt < 2.7:
-        v = np.exp(-(tt - .62) * 1.0) * r.uniform(.4, 1)
-        put(y, mixdown(.25, (modal(r.uniform(620, 1500) * p, IRON[:7], .22, k), 0, .5), (burst(.03, r.integers(1e9), 'hp800 lp6000', .0003, .02), 0, .5)), tt * SR, .3 * v)
-        put(y, thump(200, 120, .05, .01), tt * SR, .25 * v)
-        tt += r.uniform(.03, .085) * (1 + .5 * (tt - .6)); k += 1
-    put(y, thump(120 * p, 42 * p, .5, .03), 1.45 * SR, .7); put(y, burst(.3, 5, 'hp100 lp1500', .002, .25), 1.45 * SR, .5)
-    return tailed(sat(y, 1.7), 'giant', .13, 4.6)
-
+from sound_parts import *
+import real_sounds
 
 # ------------------------------------------------------------ good things
 
@@ -328,64 +69,7 @@ def _(i, r):
     return tailed(y, 'wood', .16)
 
 
-@one('tether_out', 2)
-def _(i, r):
-    p = [1, 1.08][i]
-    n = int(.4 * SR); u = np.arange(n) / n
-    wz = sum(eq(noise(n, 40 + i, -1), f'bp{f}:2') * np.exp(-((u - c) / .2) ** 2) for f, c in [(2600, .1), (1900, .3), (1300, .5), (900, .7)])
-    y = mixdown(.8, (thump(480 * p, 130 * p, .12, .012), 0, 1.0), (burst(.02, 41 + i, 'hp900 lp8000', .0002, .018), 0, 1.0),
-                (pluck(196 * p, .5, i, .4, .7), .004, .45), (wz / np.abs(wz).max(), .01, .55), (servo(900 * p, 500 * p, .3, 6), .03, .16))
-    return tailed(sat(y, 1.4), 'wood', .10)
-
-
-@one('tether_hit', 2)
-def _(i, r):
-    p = [1, .92][i]
-    tw = pluck(147 * p, .9, 11 + i, .7, .75)
-    y = mixdown(1.2, (thump(280 * p, 90 * p, .16, .013), 0, 1.0), (modal(700 * p, IRON[:8], .4, i, .0002), 0, .24), (burst(.012, i + 60, 'hp1500 lp9000', .0001, .01), 0, 1),
-                (tw, .012, .5), (ratchet([0, .04], 1300 * p, 8), .02, .25))
-    return tailed(sat(y, 1.5), 'iron', .12)
-
-
-@one('tether_off', 1)
-def _(i, r):
-    n = int(.25 * SR); u = np.arange(n) / n
-    y = mixdown(.7, (modal(980, IRON[:6], .2, 1, .0002), 0, .24), (pluck(294, .4, 3, .25, .6), .004, .5), (thump(190, 120, .08, .01), 0, .6),
-                (eq(noise(n, 9, -2), 'bp1500:1') * np.sin(np.pi * u) ** 2, .01, .5))
-    return tailed(sat(y, 1.2), 'wood', .1)
-
-
 # ------------------------------------------------------------ trouble
-
-@one('mite_hit', 3)
-def _(i, r):
-    p = [1, 1.12, .9][i]
-    t = T(.13); f = 1500 * p * np.exp(-t * 7) * (1 + .12 * np.sign(np.sin(2 * np.pi * 61 * t)))
-    sq = np.sin(2 * np.pi * np.cumsum(f) / SR + 1.6 * np.sin(2 * np.pi * np.cumsum(f * .5) / SR)) * env(len(t), .002, .12)
-    y = mixdown(.5, (thump(340 * p, 110 * p, .12, .012), 0, 1.1), (modal(520 * p, IRON[:8], .22, i, .0003), 0, .3), (burst(.03, 80 + i, 'hp800 lp7000', .0002, .025), 0, .9),
-                (sq, .018, .32))
-    return tailed(sat(y, 1.6), 'small', .12)
-
-
-@one('mite_die', 3)
-def _(i, r):
-    p = [1, 1.1, .88][i]
-    t = T(.5); f = 1250 * p * np.exp(-t * 4.2) * (1 + .1 * np.sign(np.sin(2 * np.pi * (48 - 50 * t) * t)))
-    sq = np.sin(2 * np.pi * np.cumsum(f) / SR + 1.8 * np.sin(2 * np.pi * np.cumsum(f * .51) / SR)) * env(len(t), .003, .5)
-    y = mixdown(1.2, (thump(300 * p, 70 * p, .26, .02), 0, 1.1), (burst(.09, 90 + i, 'hp400 lp6000', .0003, .08), 0, 1), (sq, .015, .3),
-                (modal(430 * p, IRON, .4, i, .0003), 0, .25), (ratchet(sorted(r.uniform(.1, .7, 7)), 1250 * p, i, .4), 0, .4), (grains(.5, 50, 95 + i, 1500, 6500), .02, .4))
-    return tailed(sat(y, 1.6), 'small', .13)
-
-
-@one('hurt', 2)
-def _(i, r):
-    p = [1, .92][i]
-    t = T(.34); f = 620 * p * (1 - .42 * (t / .34)) * (1 + .03 * np.sin(2 * np.pi * 27 * t))
-    v = glide_tone(f, lambda k, fk: (1 if k % 2 else .3) / k ** 1.1, i, 14) * env(len(t), .008, .4)
-    y = mixdown(.9, (thump(260 * p, 62 * p, .3, .022), 0, 1.3), (modal(300 * p, IRON, .4, i, .0003), 0, .3), (burst(.06, 100 + i, 'hp300 lp5000', .0003, .05), 0, 1.1), (v, .03, .28),
-                (grains(.25, 30, 101 + i, 3000, 8000, 1.2, (.0004, .002)), .02, .3))
-    return tailed(sat(y, 1.8), 'small', .13)
-
 
 def chirp(pts, dur, seed, vib=0.0, breath=.05, growl=0.0, bright=1.0):
     """Burr's voice: between a clarinet and a whistle. pts = [(time, midi note), ...]"""
@@ -456,23 +140,6 @@ def _(i, r):
 
 
 # ------------------------------------------------------------ very big things
-
-@one('footfall', 4)
-def _(i, r):
-    p = [1, .92, 1.07, .85][i]
-    y = blank(3.2)
-    put(y, thump(120 * p, 31 * p, 1.5, .07, .003), 0, 1.6)
-    put(y, thump(210 * p, 58 * p, .6, .035, .002), .004 * SR, 1.0)
-    put(y, burst(.9, r.integers(1e9), 'hp45 lp700', .003, .7, -3), 0, 1.2)
-    put(y, burst(.12, r.integers(1e9), 'hp300 lp3200', .001, .1), 0, .7)
-    put(y, modal(83 * p, [(a, b, c * 1.7) for a, b, c in IRON[:9]], 1.8, i, .002), .012 * SR, .2)
-    put(y, grains(1.5, 420, r.integers(1e9), 250, 3600, 1.5, (.002, .012)), .03 * SR, .8)
-    # weight settling a moment later
-    put(y, thump(70 * p, 36 * p, .8, .06, .02), .27 * SR, .6)
-    t = T(.7); g = glide_tone(66 * p * (1 - .15 * t / .7), lambda k, fk: formant(fk, [(300, 1, 110), (820, .5, 160), (1500, .15, 300)]), i, 30, jitter=1.5)
-    put(y, g * np.sin(np.pi * t / .7) ** 2, .3 * SR, .07)
-    return tailed(sat(y, 1.7), 'giant', .10, 3.6)
-
 
 @one('thunder', 3)
 def _(i, r):
@@ -689,10 +356,6 @@ def _(i, r):
 
 # ------------------------------------------------------------ loops (all built circular, so there is no seam)
 
-def norm(x, rms_db):
-    return x * db(rms_db) / (np.sqrt((x ** 2).mean()) + 1e-12)
-
-
 def gusts(n, seed, bands, tilt, ch=2, rate=.25, depth=1.0):
     """Moving air: bands of noise that swell on their own; the high ones follow the low."""
     base = slow(n, seed, rate)
@@ -846,89 +509,6 @@ def _(n):
     return air * .6 + add_wet(cr, 'hall', .25) * .10 + ow * .16 + fr * .05
 
 
-@loop('roll_dirt', 4)
-def _(n):
-    t = np.arange(n) / n
-    x = norm(ceq(noise(n, 81, -4), 'hp45 lp420'), 0) * .8 + norm(ceq(noise(n, 82, -1), 'hp500 lp3200'), 0) * .28
-    rot = 28     # turns per loop
-    x *= 1 + .22 * np.sin(2 * np.pi * rot * t) + .12 * np.sin(2 * np.pi * rot * 2 * t + 1)
-    g = np.zeros(n); r = rng(83)
-    for _ in range(900):
-        L = r.uniform(.001, .006); m = int(L * 5 * SR)
-        put(g, eq(r.normal(size=m) * np.exp(-np.arange(m) / (L * SR)), f'bp{np.exp(r.uniform(6.2, 8.4))}:2'), r.integers(n), r.random() ** 3, True)
-    for k in range(18):
-        put(g, thump(190, 90, .06, .01), r.integers(n), r.uniform(.2, .7), True)
-    return x + norm(g, 0) * .45
-
-
-@loop('roll_metal', 4)
-def _(n):
-    t = np.arange(n) / n; rot = 28
-    x = norm(ceq(noise(n, 84, -4), 'hp60 lp500'), 0) * .55
-    ring = norm(ceq(noise(n, 85, 0), 'bp390:14') + .8 * ceq(noise(n, 86, 0), 'bp735:18') + .6 * ceq(noise(n, 87, 0), 'bp1240:20') + .4 * ceq(noise(n, 88, 0), 'bp2130:20'), 0) * .5
-    hum = sum(np.sin(2 * np.pi * rot * 4 * k * t + k) / k for k in range(1, 7)) * .22
-    x = (x + ring) * (1 + .25 * np.sin(2 * np.pi * rot * t)) + hum
-    g = np.zeros(n); r = rng(89)
-    for k in range(rot):   # tread blocks and the odd rivet
-        put(g, modal(620, IRON[:6], .06, k % 3), (k + r.normal() * .04) * n / rot, .5, True)
-        if r.random() < .3: put(g, modal(980, IRON[:7], .12, k), r.integers(n), .8, True)
-    return x + norm(g, 0) * .22
-
-
-@loop('roll_mag', 4)
-def _(n):
-    t = np.arange(n) / n
-    c = 294      # 73.5 Hz: D
-    y = np.zeros(n)
-    for k in range(1, 40):
-        f = c / 4 * k
-        a = 1 / k ** .9 * (1 + 2.2 * np.exp(-((f - 440) / 160) ** 2) + 1.2 * np.exp(-((f - 1300) / 300) ** 2)) / (1 + (f / 2600) ** 3)
-        y += a * np.sin(2 * np.pi * c * k * t + k * k * .7) * (1 + .3 * np.sin(2 * np.pi * (3 + k % 5) * t + k))
-    y += .35 * sum(np.sin(2 * np.pi * (c * 2 + 3) * k * t) / k for k in range(1, 5))
-    buzz = ceq(noise(n, 90, 0), 'hp1200 lp5000') * np.clip(np.sin(2 * np.pi * c * t), 0, 1) ** 6
-    y = norm(y, 0) + norm(buzz, 0) * .16 + norm(ceq(noise(n, 91, -4), 'hp60 lp400'), 0) * .22
-    return y * (1 + .10 * np.sin(2 * np.pi * 28 * t))
-
-
-@loop('glide', 8)
-def _(n):
-    x = gusts(n, 95, [(300, .8, .5), (700, 1.1, .5), (1500, 1, .28), (3200, .8, .10)], -2, rate=.8, depth=.55)
-    t = np.arange(n) / SR
-    fl = norm(ceq(noise(n, 97, -3, 2), 'hp90 lp600'), 0) * (.5 + .5 * np.sin(2 * np.pi * 11 * t + 1.5 * np.sin(2 * np.pi * .5 * t))) ** 3
-    hum = sum(pad_wave(midi_hz(m), 8, 'air', m, 30, .6)[:, :n] for m in (62, 69, 76))
-    return norm(x, 0) * .7 + fl * .35 + norm(hum, 0) * .28 * (.5 + .5 * slow(n, 98, .5))
-
-
-@loop('engine', 12)
-def _(n):
-    # one slow turn = 3 s: lift, hold, fall; wheels inside wheels. Mono, stands in the world
-    t = np.arange(n) / SR
-    low = norm(ceq(noise(n, 101, -5), 'hp38 lp170'), 0) * (.55 + .45 * np.sin(2 * np.pi * t / 3) ** 2)
-    f = 36.75     # deep D
-    drone = sum(np.sin(2 * np.pi * f * k * t + k) / k ** .75 / (1 + (f * k / 700) ** 2) for k in range(1, 24)) * (.7 + .3 * np.sin(2 * np.pi * t / 1.5 + 1))
-    whirr = np.sin(2 * np.pi * 220 * t + 26 * np.sin(2 * np.pi * t / 3)) + .4 * np.sin(2 * np.pi * 441 * t + 52 * np.sin(2 * np.pi * t / 3) + 1)
-    e = np.zeros(n); r = rng(102)
-    for c in range(4):
-        b = c * 3 * SR
-        v = r.uniform(.85, 1.1)
-        put(e, thump(120, 46, .8, .05, .006), b, 1.3 * v, True); put(e, modal(131 * v, [(a, g, d * 1.4) for a, g, d in IRON[:8]], 1.2, c), b, .16, True)
-        put(e, thump(100, 52, .5, .04, .006), b + 1.5 * SR, .8, True); put(e, modal(175 * v, IRON[:7], .9, c + 5), b + 1.5 * SR, .09, True)
-        h = int(.9 * SR); put(e, eq(noise(h, 103 + c), 'hp500 lp3800') * np.sin(np.pi * np.arange(h) / h) ** 2, b + 1.62 * SR, .11, True)
-        for q in range(12):
-            put(e, modal(900 + 60 * (q % 4), IRON[:5], .06, q), b + q * .25 * SR + r.normal() * 200, .05 * (1 + (q % 3 == 0)), True)
-    y = low * .3 + norm(drone, 0) * .42 + norm(whirr, 0) * .06 + e * .55
-    w = fold(verb_mono(y, 'iron'), n)
-    return y + w * .16
-
-
-@loop('steam', 6)
-def _(n):
-    x = norm(ceq(noise(n, 111, -1), 'hp500 lp8000 pk1700:4:.8 pk4000:-4:.8'), 0) * (.75 + .5 * slow(n, 112, 1.2))
-    x += norm(ceq(noise(n, 113, -4), 'hp90 lp400'), 0) * .3 * (.6 + .6 * slow(n, 114, 2))
-    fl = norm(ceq(noise(n, 115, 0), 'bp1150:5'), 0) * .22 * slow(n, 116, 6)
-    return x + fl
-
-
 @loop('fire_heart', 8)
 def _(n):
     t = np.arange(n) / SR
@@ -948,18 +528,9 @@ def _(n):
     return beat * .8 + norm(glow, 0) * .34 * (.45 + .8 * pulse) + fl * .13 + norm(g, 0) * .05
 
 
-@loop('tether_reel', 2)
-def _(n):
-    t = np.arange(n) / n; x = np.zeros(n); r = rng(131)
-    for k in range(48):
-        put(x, mixdown(.04, (modal(1250 * (1 + .02 * (k % 3)), IRON[:6], .03, k % 4), 0, .5), (burst(.012, 132 + k % 5, 'hp1200 lp7000', .0002, .008), 0, .6)), k * n / 48 + r.normal() * 25, r.uniform(.7, 1), True)
-    wh = np.sin(2 * np.pi * 640 * t + 3 * np.sin(2 * np.pi * 4 * t)) + .4 * np.sin(2 * np.pi * 1280 * t) + .5 * np.sin(2 * np.pi * 320 * t)
-    return norm(x, 0) * .5 + norm(wh, 0) * .28 + norm(ceq(noise(n, 133, -2), 'hp200 lp2500'), 0) * .3
-
-
 # loudness of each loop, LUFS: beds sit low, close things louder
 LEVEL = dict(wind=-24, wind_high=-23, rain=-24, river=-24, forest=-26, night=-29, roll_dirt=-21, roll_metal=-21, roll_mag=-21,
-             glide=-23, engine=-20, steam=-23, fire_heart=-20, tether_reel=-22)
+             glide=-17, engine=-20, steam=-23, fire_heart=-20, tether_reel=-22, brake=-19)
 
 
 def main(args):

@@ -14,7 +14,10 @@ void fragment() {
 	c *= mix(1.0, .72, smoothstep(.22, .0, abs(ax - .36)) * .8);         // the track of many wheels
 	float near = smoothstep(26.0, 2.0, distance(wp, g_player.xyz));
 	// chevrons down the middle and a thin line on each side
-	float ch = fract(u.y / 3.2 + ax * .34 - TIME * .35 * near); float v = smoothstep(.0, .03, ch) * smoothstep(.17, .13, ch) * step(ax, .3);
+	// they all move at one pace: a pace that changed along the road would squeeze them into lines, tighter every minute
+	float along = u.y / 3.2 + ax * .34, fw = clamp(fwidth(along), .012, .5); float ch = fract(along - fract(TIME * .35));
+	float v = smoothstep(-fw, fw, ch) * smoothstep(.16 + fw, .16 - fw, ch) + smoothstep(1.0 - fw, 1.0 + fw, ch);
+	v = mix(v, .16, smoothstep(.22, .5, fw)) * smoothstep(.31, .29 - fwidth(ax), ax);      // too fine to draw: their even glow
 	float ln = smoothstep(.035, .012, abs(ax - .80));
 	float m = max(v, ln); c = mix(c, vec3(.05, .045, .04), m * .85);
 	float e = (ln * .55 + v) * (.10 + near * 1.5 + awake * .5);

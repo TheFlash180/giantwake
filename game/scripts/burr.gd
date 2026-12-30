@@ -48,6 +48,7 @@ func _ready() -> void:
 	for i in 2:
 		var h := Node3D.new(); core.add_child(h); rims.append([h, _mesh(ms.rim, h, glow_rim)])
 		legs.append([_mesh(ms.thigh, self, glow_eye), _mesh(ms.shin, self, glow_eye), _mesh(ms.foot, self, glow_eye)])
+	add_child(Jets.new(p, core))
 	mast = _mesh(ms.mast, core, glow_back); mast.position = Vector3(.06, .28, .16)
 	p.landed.connect(func(v): squash_v -= clampf(v * .55, 0, 9))
 	p.hopped.connect(func(_a): squash_v += 4.5)
@@ -92,7 +93,7 @@ func _process(dt: float) -> void:
 	squash_v += (-squash * 260.0 - squash_v * 17.0) * dt; squash = clampf(squash + squash_v * dt, -.34, .3)
 	var lv := t.basis.inverse() * p.vel; var acc := (lv - last) / maxf(dt, .001); last = lv
 	var sp := p.vel.length(); var run := clampf(sp / p.RUN, 0, 1.4); var f := clampf(fold, 0, 1)
-	var want := Vector2(clampf(-acc.x * .006, -.3, .3), clampf(-lv.z * .018 - acc.z * .002, -.35, .42)) if p.grounded else Vector2(0, clampf(-lv.y * .012, -.3, .3))
+	var want := Vector2(clampf(-acc.x * .006, -.3, .3), clampf(-lv.z * .018 - acc.z * .002, -.35, .42)) if p.grounded else Vector2(0, clampf(-lv.y * .012, -.3, .3) if not p.gliding else clampf(-lv.z * .021, -.2, .42))      # it leans into the sail
 	lean = lean.lerp(want, 1.0 - exp(-9.0 * dt))
 	global_transform = t
 	var h := lerpf(.30 + squash * .9, 0.0, f); var bob := 0.0

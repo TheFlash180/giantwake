@@ -180,7 +180,7 @@ var _was_on := false
 
 ## the first sight of a giant: its name, and a slow look up at it
 func _meet(id: String, g: Giant) -> void:
-	Game.add("met", id); hud.title(id, Story.TITLES[id], 3.5)
+	Game.add("met", id); hud.title(id, Story.TITLES[id] + (", walking in its sleep" if g.rise > .5 and not Game.is_awake(id) else ""), 3.5)
 	if cam.auto > 0.0 and pl.ride == null: cam.glance = g.pos + Vector3.UP * lerpf(g.rest, g.stand, g.rise); cam.glance_t = 4.4
 	if Game.S.awake.is_empty(): get_tree().create_timer(6.0, false).timeout.connect(func(): if playing() and not hud.cine: hud.note(goal_text()))
 
@@ -190,6 +190,7 @@ func _teach() -> void:
 	if S.played > 14.0 or past > -7.0: hint("jump", 6.0)
 	if S.played > 26.0 or past > 1.5: hint("roll", 9.0)
 	if pl.wheel and pl.mag: hint("mag", 6.0)
+	elif pl.wheel and pl.grounded and pl.vel.length() > 12.0 and hud.hint_id != "roll": hint("speed", 7.0) if ctl.pad else hint("speed_keys", 5.0)
 	if pl.ride and not pl.grounded: fall_top = maxf(fall_top, o.y)
 	elif pl.ride: fall_top = o.y
 	elif pl.grounded:
@@ -226,7 +227,7 @@ func hold(s: float) -> void:
 
 # --- things that change ------------------------------------------------------------------
 func apply_play() -> void:
-	var o: Dictionary = Game.set_; cam.fov = o.fov; cam.sens = o.sens; cam.pad_sens = o.pad_sens; cam.invert = o.invert; cam.invert_x = o.invert_x; cam.rush = o.rush; cam.tilt = o.tilt; Game.world.env.adjustment_brightness = o.bright; cam.auto = o.assist; cam.shake_scale = o.shake
+	var o: Dictionary = Game.set_; cam.fov = o.fov; cam.sens = o.sens; cam.pad_sens = o.pad_sens; cam.invert = o.invert; cam.invert_x = o.invert_x; cam.rush = o.rush; cam.tilt = o.tilt; Game.world.env.adjustment_brightness = o.bright; cam.auto = o.assist; pl.steering = o.steer; cam.shake_scale = o.shake
 
 func apply_gifts() -> void:
 	pl.can_tether = Game.is_awake("marrow"); pl.strong = Game.is_awake("thresher"); pl.can_glide = Game.is_awake("heron"); pl.charge_max = 2.0 if Game.is_awake("wether") else 1.0
@@ -261,6 +262,7 @@ func after_wake(id: String) -> void:
 	apply_gifts(); var g: Array = Story.GIFT[id]; Sound.play("medal")
 	if id == "widow" and not finale.ready_to_go(): hud.title("The night", "The last road waits for all five", 5.5)
 	else: hud.title(g[0], "", 5.5, g[1])
+	if Game.S.awake.size() == 1: get_tree().create_timer(16.0, false).timeout.connect(func(): if playing() and not hud.cine and Game.S.awake.size() == 1: hud.note("The other four still sleep", "Two of them walk in their sleep. Only a lit heart wakes a giant."))
 	retune(); Game.save_game(); cam.snap()
 	if Story.TRY.has(id) and not finale.ready_to_go(): get_tree().create_timer(17.0, false).timeout.connect(func(): if playing() and not hud.cine and runs.on < 0: hud.note(Story.TRY[id][0], Story.TRY[id][1]))
 	if finale.ready_to_go(): finale.call_all()

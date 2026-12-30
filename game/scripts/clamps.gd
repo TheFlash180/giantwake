@@ -81,7 +81,7 @@ func kicked(p: Player) -> bool:
 	var hard := p.vel.length() > 22.0; var n := (3 if p.strong and hard else 2) if hard or p.strong else 1; var tells := kind == "kick" or open(); var away := (d - q.basis.y * d.dot(q.basis.y)).normalized()
 	if p.grip != self: p.vel = away * 7.5 + (p.up if p.mag else Vector3.UP) * (0.0 if p.mag else 5.0)
 	p.kick_t = 0.0; p.charge = maxf(p.charge, .45); cool = .5; var k := 1.0 if tells else .55
-	Sound.play("clang", o, 2.0 * k, 1.0 if tells else .72, 14); Fx.burst("sparks", p.global_position - away * .6, away + Vector3.UP * .5, 1.2 * k); _feel(.32 * k, .055 if tells else .03); p.ctl.rumble(.7 * k, k, .2)
+	Sound.play("clang", o, 4.0 + 2.5 * k, 1.0 if tells else .72, 14); Fx.burst("sparks", p.global_position - away * .6, away + Vector3.UP * .5, 1.2 * k); _feel(.32 * k, .055 if tells else .03); p.ctl.rumble(.7 * k, k, .2)
 	if tells:
 		for i in n: _out()
 	elif kind == "drive": w = minf(maxf(w, base) + .5, 3.0); base = w; _wound()
@@ -153,7 +153,7 @@ func _drive(dt: float, p: Player) -> void:
 		if fposmod(lv.clock, .16) < dt: Fx.burst("sparks", p.global_position + to * .5, at().basis.y - to * .7, .3)
 		if int(w) > int(was): Sound.play("clang", p.global_position, -3, .9 + .15 * int(w), 12); _feel(.16, .03); p.ctl.rumble(.6, .7, .15)
 	elif w > base: w = maxf(base, w - SLIP * dt); turn = -SLIP
-	if turn < 0.0 and fposmod(lv.clock, .22) < dt and l.length() < 25.0: Sound.play("step_metal", at().origin, -5, .7, 9)      # the ratchet lets go, tooth by tooth
+	if turn < 0.0 and fposmod(lv.clock, .22) < dt and l.length() < 25.0: Sound.play("ratchet", at().origin, 1, 1.0, 9)      # the ratchet lets go, tooth by tooth
 	if turn != 0.0: roller.rotation.x += -side * turn * dt * 7.0; _wound()
 	var pw := snappedf(1.5 if mine else .35 + .2 * sin(lv.clock * 3.0), .05); if get_meta("pw", -1.0) != pw: set_meta("pw", pw); gm.set_shader_parameter("power", pw)
 

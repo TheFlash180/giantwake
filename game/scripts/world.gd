@@ -77,6 +77,7 @@ func _make_terrain() -> void:
 	# rings of ever larger squares about the eye, each ring in twelve pieces, so what is behind the eye (or out of a shadow map) isn't drawn.
 	# The shader puts the corners in their place; the pieces themselves only go along so that the engine knows where they are
 	eye = Node3D.new(); eye.name = "Eye"; eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(eye); var cuts := [-96, -46, 0, 46, 96]; var known := {}
+	_make_spans(); rings = [[], [], [], []]
 	for level in 7:
 		var cell := pow(2.0, level)
 		for pz in 4: for px in 4:
@@ -95,7 +96,33 @@ func _make_terrain() -> void:
 			mi.custom_aabb = AABB(Vector3(x0 - 3, 0, z0 - 3) * cell + Vector3.UP * low, Vector3((w + 5) * cell, high - low, (h + 5) * cell))
 			mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 			if level > 2: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			eye.add_child(mi)
+			eye.add_child(mi); if level < 4: rings[level].append([mi, mi.custom_aabb])
+## how low and how high the ground is in squares of 64 metres: boxes that fit the ground closely can be left out when the eye looks up or down
+var lows: PackedFloat32Array = []
+var highs: PackedFloat32Array = []
+func _make_spans() -> void:
+	lows.resize(4096); highs.resize(4096)
+	for cz in 64: for cx in 64:
+		var a := 1e9; var b := -1e9
+		for j in 9:
+			var i := (cz * 32 + j * 4) * n + cx * 32
+			for k in 9: a = minf(a, heights[i]); b = maxf(b, heights[i]); i += 4
+		lows[cz * 64 + cx] = a - 8.0; highs[cz * 64 + cx] = b + 8.0
+func span(x0: float, x1: float, z0: float, z1: float) -> Vector2:
+	if x0 < -2048.0 or z0 < -2048.0 or x1 > 2047.0 or z1 > 2047.0: return Vector2(low, high)      # beyond the edge it is a mirror picture
+	var o := Vector2(1e9, -1e9)
+	for cz in range(int((z0 + 2048.0) / 64.0), int((z1 + 2048.0) / 64.0) + 1): for cx in range(int((x0 + 2048.0) / 64.0), int((x1 + 2048.0) / 64.0) + 1): var i := cz * 64 + cx; o = Vector2(minf(o.x, lows[i]), maxf(o.y, highs[i]))
+	return o
+
+## the four finest rings, now and then as the eye moves on
+var rings := []                # for each ring: [piece, its box]
+var ring_at := [Vector2.INF, Vector2.INF, Vector2.INF, Vector2.INF]
+func _fit(at: Vector3) -> void:
+	for l in 4:
+		var far := 4.0 * pow(2.0, l)
+		if absf(at.x - ring_at[l].x) < far and absf(at.z - ring_at[l].y) < far: continue
+		ring_at[l] = Vector2(at.x, at.z)
+		for q in rings[l]: var b: AABB = q[1]; var s := span(at.x + b.position.x - far, at.x + b.end.x + far, at.z + b.position.z - far, at.z + b.end.z + far); b.position.y = s.x; b.size.y = s.y - s.x; q[0].custom_aabb = b
 var eye: Node3D
 var low := 0.0
 var high := 0.0
@@ -188,7 +215,7 @@ func _process(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		var at := cam.get_global_transform_interpolated().origin; RenderingServer.global_shader_parameter_set("g_cam", at)
-		if eye: eye.position = Vector3(at.x, 0, at.z)
+		if eye: eye.position = Vector3(at.x, 0, at.z); _fit(at)
 		if flora: flora.follow(at)
 		if shade_n % 6 == 0:
 			var o := cam.global_position; var t := smoothstep(.15, .8, flora.canopy(o.x, o.z)) if flora and o.y < height(o.x, o.z) + 14.0 else 0.0

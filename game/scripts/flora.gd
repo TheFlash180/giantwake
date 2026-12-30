@@ -46,7 +46,7 @@ func _grass() -> void:
 		for i in g[1]: var x: float = rng.randf() * g[0]; var z: float = rng.randf() * g[0]; lots[mini(int(x / side), CUT - 1) + CUT * mini(int(z / side), CUT - 1)].append(Vector3(x, 0, z))
 		var m := w.ground_mat("res://shaders/grass.gdshader")
 		m.set_shader_parameter("tile", g[0]); m.set_shader_parameter("near", g[6]); m.set_shader_parameter("reach", g[7]); m.set_shader_parameter("tall", g[8])
-		var bed := {tile = g[0], near = g[6], from = g[6], reach = g[7], mat = m, lots = [], share = 1.0}; beds.append(bed)
+		var bed := {tile = g[0], near = g[6], from = g[6], reach = g[7], mat = m, lots = [], share = 1.0, at = Vector3.INF}; beds.append(bed)
 		for l: PackedVector3Array in lots:
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = l.size()
 			for i in l.size(): mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, l[i]))
@@ -62,20 +62,21 @@ func grass_amount(k: float) -> void: amount = k; seen_from = Vector3.INF
 ## The beds go along with the eye: the shader moves every tuft a whole bed on when it falls behind. Here each plot learns where its tufts are now.
 ## Seen from high up, on a giant's back, the finest blades are thinner than a dot of the screen: then the next bed takes their place, bit by bit
 func follow(at: Vector3) -> void:
-	if absf(at.x - seen_from.x) < .5 and absf(at.z - seen_from.z) < .5 and absf(at.y - seen_from.y) < 1.0: return
-	seen_from = at; var up := at.y - w.height(at.x, at.z)
+	var all := seen_from == Vector3.INF; var up := at.y - w.height(at.x, at.z); seen_from = at
 	for b in beds.size():
-		var q: Dictionary = beds[b]; var gone := 0.0 if b == 2 else smoothstep(24.0, 46.0, up) if b == 0 else smoothstep(62.0, 105.0, up); var share := amount * (1.0 - gone)
+		var q: Dictionary = beds[b]; var room: float = q.tile * .02      # nothing to do until the eye has gone this far
+		if not all and absf(at.x - q.at.x) < room and absf(at.z - q.at.z) < room and absf(up - q.at.y) < 1.0: continue
+		q.at = Vector3(at.x, up, at.z); var gone := 0.0 if b == 2 else smoothstep(24.0, 46.0, up) if b == 0 else smoothstep(62.0, 105.0, up); var share := amount * (1.0 - gone)
 		if share != q.share: q.share = share; for mi in q.lots: mi.multimesh.visible_instance_count = int(mi.multimesh.instance_count * share)
 		if b > 0: var before: float = beds[b - 1].share / maxf(amount, .001); if absf(q.near * before - q.from) > .01: q.from = q.near * before; q.mat.set_shader_parameter("near", q.from)
 		var t: float = q.tile; var s := t / CUT; var half := t * .5; var xs := []; var zs := []
 		for i in CUT:      # from where to where this row of plots is, or all the way when it is split over both ends
 			var x := at.x + fposmod(i * s - at.x + half, t) - half; var z := at.z + fposmod(i * s - at.z + half, t) - half
-			xs.append([x, x + s] if x + s <= at.x + half else [at.x - half, at.x + half]); zs.append([z, z + s] if z + s <= at.z + half else [at.z - half, at.z + half])
+			xs.append([x, x + s] if x + s <= at.x + half - room and x >= at.x - half + room else [at.x - half, at.x + half]); zs.append([z, z + s] if z + s <= at.z + half - room and z >= at.z - half + room else [at.z - half, at.z + half])
 		for i in CUT * CUT:
 			var x: Array = xs[i % CUT]; var z: Array = zs[i / CUT]; var dx := maxf(maxf(x[0] - at.x, at.x - x[1]), 0.0); var dz := maxf(maxf(z[0] - at.z, at.z - z[1]), 0.0); var fx := maxf(at.x - x[0], x[1] - at.x); var fz := maxf(at.z - z[0], z[1] - at.z); var mi: MultiMeshInstance3D = q.lots[i]
-			mi.visible = share > 0.0 and dx * dx + dz * dz < (q.reach + 1.0) * (q.reach + 1.0) and fx * fx + fz * fz > q.from * q.from * .55
-			if mi.visible: mi.custom_aabb = AABB(Vector3(x[0] - 3.0, w.low - 2.0, z[0] - 3.0), Vector3(x[1] - x[0] + 6.0, w.high - w.low + 6.0, z[1] - z[0] + 6.0))
+			mi.visible = share > 0.0 and dx * dx + dz * dz < (q.reach + room * 1.5) * (q.reach + room * 1.5) and fx * fx + fz * fz > q.from * q.from * .55
+			if mi.visible: var e := room + 2.0; var y := w.span(x[0] - e, x[1] + e, z[0] - e, z[1] + e); mi.custom_aabb = AABB(Vector3(x[0] - e, y.x, z[0] - e), Vector3(x[1] - x[0] + e * 2.0, y.y - y.x, z[1] - z[0] + e * 2.0))
 
 var tree_nodes := []
 func tree_reach(a: float, b: float) -> void:

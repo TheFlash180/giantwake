@@ -123,8 +123,8 @@ func _boarding(b: Dictionary, p: Player, dt: float) -> void:
 func _bounce(p: Player, at: Vector3) -> void: var away := (p.global_position - at).slide(Vector3.UP).normalized(); p.vel = away * 7.0 + Vector3.UP * 5.0; p.kick_t = 0.0
 
 func _throw(b: Dictionary, p: Player) -> void:
-	fly = {b = b, t = -.75, from = p.global_position}; p.rope = null; p.gliding = false; p.mag = false; p.ride = null; p.vel = Vector3.ZERO; p.frozen = true; p.grounded = false; p.face = b.f; Sound.play("unfold", b.at)
-	main.cam.glance = b.to; main.cam.glance_t = b.T + .6; main.runs.stop(false)
+	main.runs.stop(false); fly = {b = b, t = -.75, from = p.global_position}; p.let_go(); p.gliding = false; p.mag = false; p.ride = null; p.vel = Vector3.ZERO; p.frozen = true; p.grounded = false; p.face = b.f; Sound.play("unfold", b.at)
+	main.cam.glance = b.to; main.cam.glance_t = b.T + .6
 
 func _flying(p: Player, dt: float) -> void:
 	var b: Dictionary = fly.b; fly.t += dt; var t: float = fly.t; var seat := _arc(b, 0.0)

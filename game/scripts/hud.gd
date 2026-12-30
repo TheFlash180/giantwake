@@ -87,7 +87,7 @@ func _lesson(dt: float) -> void:
 		if ctl.held(DO[hint_id]) or (hint_id == "move" and ctl.move().length() > .3): hint_t = minf(hint_t, 1.6)
 		else: hint_t = maxf(hint_t, 1.7)
 	if hint_t <= -.6: hint_id = ""; if queue.size(): var q: Array = queue.pop_front(); say_hint(q[0], q[1])
-func _show_hint(id: String) -> void: hint_id = id; _fill(hint, Story.HINTS[id])
+func _show_hint(id: String) -> void: var t: String = Story.HINTS[id]; hint_id = id; _fill(hint, t if not Game.set_.roll_toggle else t.replace("Hold {roll}", "Press {roll}").replace("Keep {roll} held:", "Stay a wheel:"))
 
 func note(title: String, sub := "") -> void:
 	for c in note_box.get_children(): note_box.remove_child(c); c.queue_free()
@@ -125,7 +125,8 @@ func hush() -> void: _words().tween_property(words, "modulate:a", 0.0, .4)
 func sparks(n: int) -> void: count_l.text = str(n); count_t = 3.0
 
 func cinema(on: bool) -> void:
-	cine = on; if on: hint_t = 0.0; hint_age = 99.0; queue.clear()
+	cine = on; if on: hint_t = 0.0; hint_age = 99.0; for q in queue: main.hinted.erase(q[0])
+	if on: queue.clear()      # what nobody saw may be said again
 
 func fade(to: float, secs := .5) -> Tween:
 	if clearing: clearing.kill()       # only a fade to clear is ever cut short: others are waited for

@@ -51,7 +51,7 @@ func ready_to_go() -> bool: return Game.S.awake.size() == 5
 ## the fifth has woken
 func call_all() -> void:
 	await get_tree().create_timer(8.0, false).timeout
-	while main.going: await get_tree().process_frame
+	while main.going or main.yard.fly.size() or main.rest.sitting: await get_tree().process_frame
 	if not on and main.phase == "play" and ready_to_go(): begin()
 
 # --- the shape of the road ---------------------------------------------------------
@@ -160,7 +160,7 @@ func frame(d: float, s0: float) -> Transform3D:
 # --- begin ---------------------------------------------------------------------------
 func begin() -> void:
 	if on: return
-	main.runs.stop(false); on = true; ending = false; var p: Player = Game.player; p.frozen = true; main.hud.cinema(true); Sound.tune("", 2.0)
+	main.runs.stop(false); on = true; ending = false; var p: Player = Game.player; p.frozen = true; p.vel = Vector3.ZERO; main.hud.cinema(true); Sound.tune("", 2.0)
 	await main.hud.fade(1.0, 1.0).finished
 	main.hud.speak("All five are awake.\nThey are going round the lake together,\nthe way they used to.", "", 5.0)
 	_lay(); lead = 0.0; gate = 0; pd = 5.0; lamp = 5.0; t = 0.0
@@ -231,7 +231,7 @@ func _physics_process(dt: float) -> void:
 		if p.mag and pd > h[0] - .9 and pd < h[0] + 2.0 and p.vel.dot(-frame(pd, lead).basis.z) > 2.0: p.mag = false; p.lost_mag = 0.0; p.mag_off = .3; p.up = Vector3.UP; p.grounded = false
 	if absf(pd - (float(holes[0][0]) - 60.0)) < 10.0: main.hint("gap", 6.0)
 	if p.can_tether and absf(pd - (float(holes[1][0]) - 45.0)) < 10.0: main.hint("hook", 6.0)
-	off_t = off_t + dt if best > 12.0 * 12.0 or (p.ride == null and p.grounded) else 0.0
+	off_t = off_t + dt if best > 12.0 * 12.0 or (p.grounded and (p.ride == null or p.ride.giant)) else 0.0      # on the ground, or on a giant's back under the road
 	if off_t > 1.4: Game.S.falls += 1; _to_lamp(); return
 	if gate < gates.size() and pd > gates[gate].d and best < 100.0: _pass(gates[gate])
 	main.weather.force.mood = _sky(clampf(pd / (rows * STEP), 0, 1))
@@ -293,7 +293,7 @@ func _strip(m: ArrayMesh, d: float, e: float, s0: float) -> void:
 # --- the end --------------------------------------------------------------------------
 var end_t := 0.0
 func _end() -> void:
-	ending = true; end_t = 0.0; bead_mm.hide(); hooks[0].node.hide(); main.hud.note("The Round", "%d of %d lights gathered" % [got, beads.size()]); var p: Player = Game.player; var best: float = Game.S.times.get("round", 0.0)
+	ending = true; end_t = 0.0; bead_mm.hide(); hooks[0].node.hide(); hooks[0].node.remove_from_group("anchor"); main.hud.note("The Round", "%d of %d lights gathered" % [got, beads.size()]); var p: Player = Game.player; var best: float = Game.S.times.get("round", 0.0)
 	if best == 0.0 or t < best: Game.S.times["round"] = t
 	Game.S.ended = true; Game.save_game(); p.ctl.rumble(1, 1, .8); Sound.tune("end", 2.0); Sound.play("wake"); main.phase = "end"; main.hud.cinema(true); main.cam.held = _film
 	Fx.burst("boom", p.global_position, Vector3.UP, 2.5); await main.wait(1.6 if not Game.testing else .1); p.frozen = true; p.to_legs(); main.burr.mood = 1.0

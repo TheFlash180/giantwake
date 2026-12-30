@@ -118,7 +118,9 @@ func _ray(a: Vector3, b: Vector3, mask := L_SOLID) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
 func _physics_process(dt: float) -> void:
-	if frozen: _carry(); return
+	if frozen:      # a scene has Burr: nothing goes on by itself
+		if rope or grip: let_go()
+		gliding = false; aim = null; _carry(); return
 	var mv := ctl.move(); var wish := _wish(mv)
 	var want_wheel := ctl.strength("roll") > .25
 	if Game.set_.roll_toggle and ctl.fake.is_empty():

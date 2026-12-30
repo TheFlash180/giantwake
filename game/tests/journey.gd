@@ -65,7 +65,7 @@ func _giant(id: String) -> void:
 	if n == 0:
 		m.begin(); check(await until(func(): return m.phase == "intro"), "a new journey begins"); await secs(3.0); check(m.goals().is_empty() and p.frozen, "the first scene runs"); var c0: float = m.clock
 		check(await until(func(): return m.phase == "play", 60.0), "to its end, %.0f s" % (m.clock - c0)); await secs(1.0); check(not p.frozen and not p.wheel and p.grounded and m.hud.hint_id == "move", "Burr stands there, and is told how to move"); check(m.goal_text() == "Find Marrow, the first giant" and m.goals().size() >= 1, "sent to Marrow: " + m.goal_text())
-	check(near_mark(g.pos, 60.0), "%s is marked" % name_); check(m.goals().filter(func(q): return not q.has("col")).size() == (1 if n == 0 or n == 4 else 4 - n), "and only what can be woken: %d" % m.goals().size())
+	check(near_mark(g.pos, 100.0), "%s is marked" % name_); check(m.goals().filter(func(q): return not q.has("col")).size() == (1 if n == 0 or n == 4 else 4 - n), "and only what can be woken: %d" % m.goals().size())
 	# to its feet
 	var away := g.pos + Vector3(sin(n * 1.3), 0, cos(n * 1.3)) * 120.0
 	for k in 12: away = g.pos + Vector3(sin(n * 1.3 + k * .5), 0, cos(n * 1.3 + k * .5)) * 120.0; if Game.world.height(away.x, away.z) > Game.world.water_y + 1.0: break

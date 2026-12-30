@@ -3,6 +3,8 @@ extends "res://tests/base.gd"
 func run() -> void:
 	for id in m.levels: m.finale.name = "Finale"; Game.S.awake.append(id)
 	m.apply_gifts(); var f: Finale = m.finale; await f.begin(); await secs(.6); check(p.ride != null, "Burr stands on the road")
+	var wl: Level = m.levels[f._id_of(f.walkers[0])]; var wq: Dictionary = wl.perches[0]; for q in wl.perches: if wl.world_at(q.g, q.t).origin.y > wl.world_at(wq.g, wq.t).origin.y: wq = q
+	var wt := wl.world_at(wq.g, wq.t); f.pd = float(f.walkers[0].get_meta("round")); p.put(wt.origin + Vector3.UP, -wt.basis.z, wq.g.hull); await secs(.8); var on_back: bool = p.ride != null and p.ride.giant != null; await secs(1.8); check(on_back and p.ride != null and p.ride.giant == null and Game.S.falls == 1, "from a giant's back Burr comes back to the road"); Game.S.falls = 0
 	var total := f.rows * Finale.STEP; print("  road %.0f m, %d gates, highest %.0f m" % [total, f.gates.size(), Array(f.cy).max()]); var slow := 0.0; var steep := 0.0
 	for i in range(1, f.rows): steep = maxf(steep, absf(f.cy[i] - f.cy[i - 1]) / Finale.STEP)
 	check(steep < .75, "never too steep: %.2f" % steep); var last := 0.0; var t0 := Time.get_ticks_usec(); var n := 0; var wide := 0.0

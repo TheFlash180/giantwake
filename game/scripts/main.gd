@@ -139,7 +139,7 @@ func restart() -> void:
 	if phase == "leave": return
 	phase = "leave"; menu.close(); Game.save_game(); Sound.tune("", .5); get_tree().paused = false; await hud.fade(1.0, .5).finished; Sound.cut(); get_tree().reload_current_scene()
 ## a scene is running: no travelling away from it
-func busy() -> bool: return going or finale.on or (yard and yard.fly.size() > 0) or levels.values().any(func(l): return l.waking)
+func busy() -> bool: return going or finale.on or (rest and rest.sitting) or (yard and yard.fly.size() > 0) or levels.values().any(func(l): return l.waking)
 var going := false
 func pause_world(on: bool) -> void: get_tree().paused = on
 
@@ -224,7 +224,7 @@ func paint_view(on: bool) -> void:      # the paint page looks Burr in the face;
 	if phase != "play" or on == _posed: return
 	_posed = on; var c := cam.cam
 	if not on: c.global_transform = _pose; return
-	_pose = c.global_transform; burr.visible = true; var o := pl.global_position; var f := (pl.face - pl.up * pl.face.dot(pl.up)).normalized(); var s := f.cross(pl.up); var best := c.global_transform; var far := 0.0
+	_pose = c.global_transform; burr.show_by(1.0); var o := pl.global_position; var f := (pl.face - pl.up * pl.face.dot(pl.up)).normalized(); var s := f.cross(pl.up); var best := c.global_transform; var far := 0.0
 	for a in [.5, -.5, 1.1, -1.1, 0.0]:
 		var d: Vector3 = (f * cos(a) + s * sin(a)) * 3.3 + pl.up * .75; var h := pl._ray(o + pl.up * .3, o + d * 1.1); var room: float = o.distance_to(h.position) if h else 9.0
 		if room > far + .3: far = room; var at := o + d * minf(1.0, (room - .4) / 3.4); var r: Vector3 = (o - at).cross(pl.up).normalized(); best = Transform3D(Basis.IDENTITY, at).looking_at(o - r * .75 + pl.up * .1, pl.up)
@@ -270,6 +270,7 @@ func try_spark(d: Dictionary, o: Vector3) -> bool:
 ## what to do next, in a line
 func goal_text() -> String:
 	var S: Dictionary = Game.S
+	if finale.on: return "Ride the road to its end"
 	for id in levels:
 		if Game.is_awake(id) or not id in S.met: continue
 		var g: Giant = giants[id]; var on_it: bool = pl.ride != null and pl.ride.giant in levels[id].bodies

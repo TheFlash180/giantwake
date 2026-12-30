@@ -184,7 +184,13 @@ class Part:
             for (P,a,u) in ((l,i,0.),(r,i,1.),(r,i+1,1.),(l,i,0.),(r,i+1,1.),(l,i+1,0.)): T.append(P[a]);N.append(nrm[a]);U.append((u,L[a]))
         q=np.cross(T[1]-T[0],T[2]-T[0])@N[0]
         if q<0: T=[T[k+j] for k in range(0,len(T),3) for j in (0,2,1)];N=[N[k+j] for k in range(0,len(N),3) for j in (0,2,1)];U=[U[k+j] for k in range(0,len(U),3) for j in (0,2,1)]
-        s.tris(T,N,mat='mag',uv=U,layer=3); s.solid(T,True)
+        s.tris(T,N,mat='mag',uv=U,layer=3)
+        S=[]   # where a road twists, its two triangles lean apart and shake the wheel: more strips side by side there
+        for i in range(len(pts)-1):
+            a,b,c,d=l[i],r[i],r[i+1],l[i+1]; bend=math.degrees(math.acos(np.clip(unit(np.cross(b-a,c-a))@unit(np.cross(c-a,d-a)),-1,1))); k=1 if bend<5 else min(6,2+int(bend/8))
+            for j in range(k):
+                e,f,g,h=a+(b-a)*j/k,a+(b-a)*(j+1)/k,d+(c-d)*(j+1)/k,d+(c-d)*j/k; S+=[e,g,f,e,h,g] if q<0 else [e,f,g,e,g,h]
+        s.solid(S,True)
         lb,rb=l-nrm*thick,r-nrm*thick
         def strip(P,Q,nn,layer,wear=0.):
             for i in range(len(pts)-1):

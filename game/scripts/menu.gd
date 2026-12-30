@@ -141,6 +141,7 @@ func _p_title() -> void:
 	else: _b(v, "Begin", main.begin.bind(false), 38)
 	if range(1, Game.SLOTS + 1).any(func(i): return i != Game.set_.slot and Game.used(i)): _b(v, "Journeys", open.bind("journeys"))
 	_b(v, "Options", open.bind("options")); _b(v, "Credits", open.bind("credits")); _b(v, "Quit", main.quit); _update_line(v)
+	if Trouble.found: v.add_child(Ui.gap(10)); var tb := Ui.button("The game stopped by itself last time", open.bind("trouble"), 26); tb.set_meta("n", 91); v.add_child(tb)
 	var ver := Ui.label("Version " + str(ProjectSettings.get_setting("application/config/version")), 20, Color(Ui.PALE, .7)); ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); ver.position += Vector2(-40, -30); ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN; body.add_child(ver)
 
 ## a new journey goes where nothing is lost; only when all three are in use must one make room
@@ -171,6 +172,12 @@ func _p_pause() -> void:
 func _update_line(v: Container) -> void:
 	var u := Updates; if not u.state in [u.FOUND, u.LOADING, u.READY, u.STUCK]: return
 	v.add_child(Ui.gap(10)); var b := Ui.button("Update to %s" % u.new_.version, open.bind("update"), 30); b.add_theme_color_override("font_color", Ui.AMBER); b.set_meta("n", 90); v.add_child(b)
+
+func _p_trouble() -> void:
+	var v := _col(110, _hh() * .2, 860); _head(v, "Sorry about last time")
+	v.add_child(Ui.label("The game did not close in the usual way. Your journey is kept.\n\nA small file, trouble.txt, says what it was doing.\nSend it to whoever gave you the game, and it can be repaired.\nYour name is not in it, and it never goes anywhere by itself.", 27, Color(Ui.PALE, .88))); v.add_child(Ui.gap(22))
+	if Trouble.early >= 2: v.add_child(Ui.label("It had trouble starting, so it now uses the lightest picture.\nOptions, Picture has the others.", 26, Ui.AMBER)); v.add_child(Ui.gap(14))
+	_b(v, "Open the folder", func(): Trouble.found = false; if main.trouble: main.trouble.show_folder(), 34); _b(v, "Not now", func(): Trouble.found = false; back())
 
 func _p_update() -> void:
 	if is_instance_valid(Updates.toast): Updates.toast.queue_free()

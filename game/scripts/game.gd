@@ -27,7 +27,9 @@ func _enter_tree() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1); opts[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	testing = has("test") or has("shot") or has("bake") or has("film") or has("fetch")
 	S = FRESH.duplicate(true); first_ = set_.duplicate(true)
-	if not testing: load_options(); load_game()
+	if not testing:
+		load_options(); load_game(); Trouble.start()
+		if Trouble.early >= 2: set_.quality = 0      # twice in a row it never got to the first screen: the lightest picture
 	if has("awake"): for id in opt("awake").split(","): S.awake.append(id)
 
 func opt(k: String, d := "") -> String: return opts.get(k, d)
@@ -36,6 +38,9 @@ func is_awake(id: String) -> bool: return id in S.awake
 func gift(k: String) -> bool:
 	for g in GIFTS: if g[1] == k: return S.sparks.size() >= g[0]
 	return false
+
+func _exit_tree() -> void:
+	if not testing: Trouble.done()
 
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_CLOSE_REQUEST or w == NOTIFICATION_APPLICATION_FOCUS_OUT: save_game()

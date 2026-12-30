@@ -70,6 +70,7 @@ There is nothing to install. To update, unpack the newest download over the old 
 ## Something is wrong
 
 - **The game does not start, or the picture is black:** update the driver of your graphics card, from NVIDIA, AMD or Intel.
+- **The game stopped by itself:** start it again. The first screen then offers a small file, `trouble.txt`, which you can send to whoever gave you the game. If the game can't start at all, the file is in `%APPDATA%\Godot\app_userdata\Giantwake`.
 - **It is not smooth:** *Options, Picture*, and choose a lower quality.
 - **The controller does nothing:** connect it again while the game is open. If you have Steam open, close it, because Steam can take over the controller.
 

@@ -18,7 +18,7 @@ func walk(what: String) -> void:
 func run() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; m.title(); await secs(.3)
 	check(m.menu.page == "title" and at() != null, "title, on: " + name_of()); await walk("title")
-	for pg in ["options", "credits", "journeys", "room", "sure"]:
+	for pg in ["options", "credits", "journeys", "room", "sure", "trouble"]:
 		m.menu.open(pg); await secs(.3)
 		if pg == "options":
 			for i in m.menu.TABS.options.size(): await walk("options %d" % i); await press(JOY_BUTTON_RIGHT_SHOULDER); await secs(.1)

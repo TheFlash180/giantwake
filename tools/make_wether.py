@@ -34,7 +34,7 @@ for z in (-18,-8,2,11,21):
 # waist belt with studs
 B=even([body(-1,f)+norm(body(-1,f))*.55 for f in np.linspace(0,360,140)],2.0); sweep(hull,B,[norm(b*A([1,0,1])+A([0,CY,0])) for b in B],[(.95,.36)]*len(B),seg=8,layer=6,tint=BR)
 # --- the fleece: rows of overlapping shingles
-e=6.; row=0
+e=6.; row=0; FLEECE=[]
 el=np.linspace(0,89,300); Lm=np.r_[0,np.cumsum(np.linalg.norm(np.diff(A([body(a,0) for a in el]),axis=0),axis=1))]
 for row,l in enumerate(np.arange(2.0,Lm[-1]-1.5,1.95)):
     e=np.interp(l,Lm,el); ring_=A([body(e,f) for f in np.linspace(0,360,500)]); pl=np.r_[0,np.cumsum(np.linalg.norm(np.diff(ring_,axis=0),axis=1))]; n=max(8,int(round(pl[-1]/2.75)))
@@ -44,7 +44,7 @@ for row,l in enumerate(np.arange(2.0,Lm[-1]-1.5,1.95)):
         if z<-21 and abs(x)<5 and y<14.5: continue                # the neck
         N=norm(q); dn=body(max(e-4,0),0); dn=A([0,-1.,0]) if N[1]<.93 else unit(q-A([0,40,CZ]))*A([1,1,1]); 
         tint=1 if row%5==2 else (2 if (row%5==4 and k%2) else (3 if g.random()<.05 else 0)); hull_l=1 if tint in (1,2) else 0
-        scale(hull,q+N*.12,N,dn,pl[-1]/n*1.04,2.9*g.uniform(.96,1.05),th=.22,lift=.62,layer=hull_l,tint=tint,point=.4)
+        FLEECE.append((q+N*.12,N,dn,pl[-1]/n*1.04,2.9*g.uniform(.96,1.05),dict(th=.22,lift=.62,layer=hull_l,tint=tint,point=.4)))      # laid once the roads are there
 hull.solid([y for i in range(18) for j in range(40) for q in [[body(a,f)+norm(body(a,f))*.55 for a,f in ((i*4.8,j*9),(i*4.8,j*9+9),(i*4.8+4.8,j*9+9),(i*4.8+4.8,j*9))]] for y in (q[0],q[1],q[2],q[0],q[2],q[3])])
 # --- shoulders
 for (x,_,z) in HIPS:
@@ -324,6 +324,29 @@ bar(hull,(18.2,1.6,7.0),(18.2,1.6,9.8),.4,.3)
 # censers that breathe steam, on the balcony and the rump
 for nm,p_ in (('jet_a',(-16.0,F0,11.6)),('jet_b',(4.0,RC,33.0)),('jet_c',(18.2,2.2,8.4))):
     p_=A(p_,float); turn(hull,p_-A([0,.8,0]),(0,1,0),[(0,-.6),(.5,-.4),(.9,.2),(.75,.8),(.45,1.1),(.55,1.35),(.3,1.4),(.28,1.0),(0,1.0)],seg=14,layer=6,tint=BR,solid=True); M(nm,p_+A([0,.6,0]),(0,0,-1),(0,1,0))
+# the fleece, cut back beside the roads: a shingle that would lie over one is made narrower from that side, or left out
+RS=[(A(r['p'],float),A(r['n'],float)) for r in ROADS.values() if r['on']=='hull']; cut=left=0
+def over(P):
+    for p,n in RS:
+        i=int(np.argmin(((p-P)**2).sum(1))); t=unit(p[min(i+1,len(p)-1)]-p[max(i-1,0)]); v=P-p[i]
+        if abs(v@t)<1.6 and abs(v@np.cross(t,n[i]))<2.95 and -.4<v@n[i]<3.4: return True
+    return False
+for at,N,dn,w,l,kw in FLEECE:
+    n_=unit(N); d_=unit(A(dn,float)-n_*(A(dn,float)@n_)); s_=np.cross(n_,d_); xs=np.linspace(-.5,.5,13)
+    ok=[not any(over(at+s_*x*w+d_*y*l+n_*(.2+kw['lift']*y)) for y in (0,.35,.7,1)) for x in xs]
+    if all(ok): scale(hull,at,N,dn,w,l,**kw); continue
+    best=(0,0); i=0                                                           # the longest free stretch
+    while i<13:
+        if ok[i]:
+            j=i
+            while j<12 and ok[j+1]: j+=1
+            if j-i>best[1]-best[0]: best=(i,j)
+            i=j
+        i+=1
+    a_,b_=xs[best[0]],xs[best[1]]
+    if (b_-a_)*w<.55: left+=1; continue
+    cut+=1; scale(hull,at+s_*(a_+b_)/2*w,N,dn,(b_-a_)*w,l,**kw)
+print('fleece: %d cut, %d left out of %d'%(cut,left,len(FLEECE)))
 # --- marks ------------------------------------------------------------------------------------------
 for i,h in enumerate(HIPS): M(f'hip{i}',h,(np.sign(h[0]),0,0))
 lx=HE[-1]; M('clamp_a',(lx[0]-.4,lx[1]-.08,lx[2]+5.6),(0,0,1)); M('clamp_b',(0,F2+.1,TZ-1.5),(0,0,-1)); M('clamp_c',P3+A([-2.2,.02,.6]),(-1,0,0))

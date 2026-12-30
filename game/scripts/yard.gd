@@ -53,7 +53,7 @@ func _line(li: int) -> void:
 		var g := Props.glow(Color(.4, .85, 1.0), .12); var k := _add("hook", t * Transform3D(Basis.IDENTITY, Vector3(3.4, HOOK + .55, 0)), 500.0); k.add_child(Props.make("hook_glow", g)); k.set_meta("glow", g); k.add_to_group("anchor")
 		posts.append({at = o, hook = k, m = m, line = li, i = i})
 
-## Awake, Marrow trails a line with three hooks from her stern: whoever runs up behind her goes up it in a few swings
+## Awake, Marrow trails a line with three hooks from its stern: whoever runs up behind goes up it in a few swings
 const TAIL := [-22.0, -3.0, 17.0]
 const TAIL_Z := 46.0
 var tail: Node3D

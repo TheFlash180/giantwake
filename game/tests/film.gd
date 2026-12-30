@@ -56,7 +56,7 @@ func _do(k: String, v: String) -> void:
 				Game.S.awake.append(id); if not id in Game.S.met: Game.S.met.append(id)
 				if m.levels.has(id):
 					m.levels[id].first.rise = 1.0; m.levels[id].first.speed = m.levels[id].first.top_speed; m.levels[id]._open(false)
-					for g3 in m.levels[id].bodies: g3.turning = 1.0; g3.place(g3.s)
+					for g3 in m.levels[id].bodies: g3.turning = 1.0; g3.kindle(1.0, Level.LAMPS); g3.place(g3.s)
 			m.apply_gifts(); m.weather.fast = true
 		"roll": p.ctl.fake["roll"] = float(v)
 		"wish":

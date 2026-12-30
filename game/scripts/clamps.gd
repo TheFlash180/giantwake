@@ -23,6 +23,7 @@ var solid: CollisionShape3D
 var bolts := []                # [lamp, its glow, which]
 var spent := []               # their glow outlives them by a frame
 var hits := 0                  # lamps out: three and it is off
+var missed := 0                #  kicks that did not tell
 var half := 0.0
 var pins := []                 # pull
 var w := 0.0                   # drive: how far wound, in lamps
@@ -88,7 +89,7 @@ func kicked(p: Player) -> bool:
 		half += .5
 		if half >= 1.0: half = 0.0; _out()
 		else: _dim(.35)
-	if not tells: lv.main.hinted.erase(lesson()); lv.main.hint(lesson(), 8.0)      # there is a better way
+	if not tells: missed += 1; lv.main.hinted.erase(lesson()); lv.main.hint(lesson(), 8.0)      # there is a better way
 	if hits >= 3 and kind != "drive": lv._snap(self, o)
 	return true
 

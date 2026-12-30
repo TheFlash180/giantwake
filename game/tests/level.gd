@@ -51,4 +51,5 @@ func _free(l: Level, c: Clamp, way: String) -> void:
 					p.ctl.fake["wish"] = (c.at().basis.z * s).normalized()
 				check(p.global_position.distance_to(c.at().origin) < 7.0, "      still beside it")
 		p.ctl.fake = {}
+	if way != "kick": check(c.missed == 0, "      never by a kick that did not tell: %d" % c.missed)
 	check(c.hits >= 3, "%s freed by %s in %d tries, %.1f s" % [c.key, way, tries, (Engine.get_physics_frames() - t0) / 60.0]); if c.lv.left() != gate - 1: check(false, "counted once")

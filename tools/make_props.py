@@ -3,6 +3,11 @@ from kit import *
 OUT=__file__.rsplit('/',1)[0]+'/../game/assets/models/props.glb'
 X,Y,Z=(1,0,0),(0,1,0),(0,0,1); P=[]
 def new(n,seed): p=Part(n,seed=seed); P.append(p); return p
+def stay(c,a,b):
+    # a chain from an eye on the clamp to a stake driven into the deck: nothing hangs in the air, on a curved tank either
+    c.chain(a,b,.05,link=.34); b=A(b,float); a=A(a,float)
+    c.box((b[0],.03,b[2]),(.46,.10,.46),layer=2,bevel=.03,solid=False); c.cyl((b[0],-.7,b[2]),(b[0],.20,b[2]),.085,layer=2,seg=10,solid=False)
+    c.ring((b[0],.20,b[2]),(0,0,1),.13,.05,.05,layer=6,seg=12,solid=False); c.box(a,(.26,.26,.26),layer=2,bevel=.05,solid=False)
 # --- a clamp: a rusted yoke bitten into the plates, a screw through it, three lit bolts
 c=new('clamp',21)
 c.box((0,.16,0),(3.0,.32,2.2),layer=2,bevel=.1)
@@ -15,14 +20,14 @@ for i in range(7): c.ring((0,.55+i*.13,0),Y,.42,.1,.06,seg=20,layer=6,solid=Fals
 c.lathe((0,2.45,0),Y,[(0,0),(.62,0),(.7,.08),(.7,.3),(.6,.4),(0,.4)],seg=6,layer=6,smooth=False)
 c.box((0,2.62,0),(2.6,.2,.26),layer=2,bevel=.06); 
 for s in (-1,1): c.lathe((s*1.25,2.5,0),Y,[(0,0),(.16,.05),(.2,.2),(.12,.32),(0,.34)],seg=14,layer=6)
-for s in (-1,1): c.chain((s*1.4,1.9,.3),(s*2.0,.1,1.3),.1,link=.34); c.chain((s*1.4,1.9,-.3),(s*2.0,.1,-1.3),.1,link=.34)
+for s in (-1,1): stay(c,(s*1.4,1.9,.3),(s*2.0,.2,1.3)); stay(c,(s*1.4,1.9,-.3),(s*2.0,.2,-1.3))
 b=new('bolt',22)      # one of the three lit bolts on a clamp's face, looks along +z
 b.lathe((0,0,0),Z,[(0,0),(.27,0),(.3,.05),(.3,.16),(.22,.2)],seg=16,layer=6); b.lathe((0,0,.14),Z,[(.21,0),(.2,.08),(.12,.13),(0,.14)],seg=16,mat='glow',solid=False)
 # --- the other clamps: the same rusted feet and lamps, but each shows what opens it
 def feet(c,depth=2.2,jaws=True):
     c.box((0,.16,0),(3.0,.32,depth),layer=2,bevel=.1)
     for s in (-1,1):
-        c.bolts((s*1.0,.32,-depth*.41),(s*1.0,.32,depth*.41),3,Y,r=.13,h=.12); c.chain((s*1.4,1.7,.3),(s*2.0,.1,.5+depth*.36),.1,link=.34); c.chain((s*1.4,1.7,-.3),(s*2.0,.1,-.5-depth*.36),.1,link=.34)
+        c.bolts((s*1.0,.32,-depth*.41),(s*1.0,.32,depth*.41),3,Y,r=.13,h=.12); stay(c,(s*1.4,1.7,.3),(s*2.0,.2,.5+depth*.36)); stay(c,(s*1.4,1.7,-.3),(s*2.0,.2,-.5-depth*.36))
         if jaws: c.box((s*1.12,.95,0),(.62,1.5,1.5),layer=0,tint=1,bevel=.14,taper=(.8,.8)); c.box((s*1.36,.55,0),(.3,.9,1.9),layer=2,bevel=.08); c.piston((s*1.55,.2,.8),(s*1.25,1.5,.35),.12); c.piston((s*1.55,.2,-.8),(s*1.25,1.5,-.35),.12)
 # pull: three pins with rings, standing out of the bar like nails in a crate
 c=new('clamp_pull',42); feet(c); c.box((0,1.7,0),(3.2,.62,1.25),layer=0,tint=1,bevel=.16); c.box((0,.95,0),(1.5,1.1,.9),layer=2,bevel=.1)

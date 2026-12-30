@@ -25,7 +25,8 @@ void fragment() {
 	vec2 s = slope_at(wp.xz) * mix(1.0, .25, smoothstep(60.0, 700.0, d0)) + drops(wp.xz) * rain * .35 * smoothstep(60.0, 10.0, d0);
 	vec3 n = normalize(vec3(-s.x, 1.0, -s.y));
 	vec3 vn = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	vec2 uv = SCREEN_UV + vn.xy * .035 / max(1.0, -VERTEX.z * .06);
+	vec2 rim = smoothstep(vec2(0.0), vec2(.07), min(SCREEN_UV, 1.0 - SCREEN_UV));      // no smears at the edge of the picture
+	vec2 uv = SCREEN_UV + vn.xy * (.035 * rim.x * rim.y) / max(1.0, -VERTEX.z * .06);
 	vec4 q = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, textureLod(depth, uv, 0.0).r, 1.0);
 	float th = VERTEX.z - q.z / q.w;
 	if (th < 0.0) { uv = SCREEN_UV; q = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, textureLod(depth, uv, 0.0).r, 1.0); th = max(VERTEX.z - q.z / q.w, 0.0); }

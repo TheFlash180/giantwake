@@ -76,6 +76,7 @@ func _do(k: String, v: String) -> void:
 			if not m.finale.on: Game.S.ended = false; m.finale.begin(); await _t(8.0)
 			var f: Finale = m.finale; get_viewport().disable_3d = true
 			while f.pd < float(v): var a: Transform3D = f.frame(f.pd + 7.0, f.lead); p.ctl.fake = {"roll": 1.0, "wish": (a.origin + a.basis.y * .5 - p.global_position).normalized()}; _gaps(f); await get_tree().physics_frame
+		"rain": m.weather.rain_t = float(v); m.weather.fast = true
 		"day": m.weather.day = float(v); m.weather.fast = true
 		"probe":
 			for q in ["none", "hud", "cam", "burr", "weather", "fx", "runs", "valley", "levels", "pl", "main"]:

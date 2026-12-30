@@ -78,7 +78,7 @@ func _physics_process(dt: float) -> void:
 	if climb != "": _climbing(dt, p)
 	if on < 0:
 		for i in list.size():
-			var o: Vector3 = list[i].pts[0]; var d := p.global_position.distance_to(o + Vector3.UP * 1.2); start_nodes[i].visible = d < 700.0
+			var o: Vector3 = list[i].pts[0]; var d := p.global_position.distance_to(o + Vector3.UP * 1.2); start_nodes[i].visible = d < 700.0 and not main.levels.values().any(func(l): return l.waking)
 			if d < 5.0 and p.grounded and not main.busy(): main.prompt("use", "Run: " + list[i].name); if p.ctl.hit("use"): begin(i)
 		return
 	if count > 0.0:

@@ -46,7 +46,7 @@ void vertex() {
 	} else if (kind == 2 || kind == 4) {
 		if (kind == 4) {
 			float open = come * (1.0 - night * .85) * (.86 + .14 * sin(t * .4 + ph));
-			if (UV.x >= .99) { float a = (UV.x - 1.0) / .99 * 6.2832, up = (1.0 - open) * 1.32; vec3 d = vec3(cos(a), 0, sin(a)); v += (d * (cos(up) - 1.0) + vec3(0, 1, 0) * sin(up)) * at; n = normalize(mix(n, vec3(0, 1, 0) - d * (1.0 - open), .7)); }
+			if (UV.x >= .99) { float a = (UV.x - 1.0) / .99 * 6.2832, up = .22 + (1.0 - open) * 1.12; vec3 d = vec3(cos(a), 0, sin(a)); v += (d * (cos(up) - 1.0) + vec3(0, 1, 0) * sin(up)) * at; n = normalize(mix(n, vec3(0, 1, 0) - d * (1.0 - open), .7)); }
 			come = smoothstep(0.0, .5, alive * 1.5 - q.x);
 		}
 		vec3 w = wind_at(o.xz, t); float h = max(v.y, 0.0), tall = kind == 2 ? .16 : .3; vec3 d = o - g_player.xyz; float l = length(d); vec3 push = vec3(d.x, 0, d.z) / max(l, .1) * smoothstep(1.9, .3, l) * .8;
@@ -82,7 +82,7 @@ void fragment() {
 	if (layer == 2) { c = vec3(.085, .08, .078); m = .7; r = .5; } else if (layer == 3) { c = vec3(.42, .41, .39); m = .85; r = .34; } else if (layer == 5) { c = vec3(.17, .105, .055); m = 0.0; r = .8; } else if (layer == 6) { c = vec3(.58, .33, .15); m = .85; r = .33; }
 	c *= .82 + fine * .3;
 	if (kind != 2 && kind != 4 && kind != 5) { float rust = smoothstep(.62, .86, wide * .75 + fine * .35 + (1.0 - ao) * .25); c = mix(c, vec3(.17, .07, .028), rust * .75); r = mix(r, .85, rust); m *= 1.0 - rust * .6; float bare = COLOR.g * smoothstep(.3, .6, fine); c = mix(c, vec3(.5, .47, .43), bare * .7); m = mix(m, .8, bare); }
-	if (kind == 2 || kind == 4) { c *= mix(.6, 1.1, smoothstep(0.0, .5, lp.y)); BACKLIGHT = c * .5; r = .45; m = layer == 6 ? .8 : .15; }
+	if (kind == 2 || kind == 4) { c *= mix(.6, 1.1, smoothstep(0.0, .5, lp.y)); if (layer == 6) c *= vec3(.42, .36, .34); BACKLIGHT = c * .5; r = .45; m = layer == 6 ? .8 : .15; }
 	if (kind == 5) BACKLIGHT = c * .5;
 	c *= mix(.45, 1.0, smoothstep(0.0, .8, ao)); r = mix(r, .2, g_wet * .6);
 	if (lit > 0.0) { ALBEDO = vec3(.05, .03, .01); EMISSION = vec3(1.0, .56, .16) * lit * (1.0 + night); ROUGHNESS = .1; }

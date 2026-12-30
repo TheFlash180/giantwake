@@ -8,6 +8,7 @@ All tests: `tools/test.sh <name> [--giants=heron,...] [--bare]`; `tools/check.sh
 - The Round (last road over all of them, then the open road with gaps, a swing and lights) and the ending: `round`.
 - Ten runs, sparks and waystones can all be reached: `runs`, `runs --stones`, `runs --sparks`.
 - Every screen with a controller alone: `pad`. Old faults stay mended: `bugs`. Saving and loading: `again`. Random buttons: `monkey`. Script cost: `cost`.
+- Small life that comes with each giant, and the keepers' village (`life.gd`, `tools/make_life.py`): `life`, and `life --awake=marrow,wether` for a loaded save.
 - Pictures of any moment: `tools/film.sh` (`ARGS=--quality=2` for the High preset).
 
 ## Release

@@ -60,6 +60,10 @@ func _do(k: String, v: String) -> void:
 		"free": p.ctl.fake.erase(v)
 		"run": m.runs.begin(int(v))
 		"look": var y := v.split_floats(","); m.cam.yaw = y[0]; m.cam.pitch = y[1]; m.cam.idle = 0.0; m.cam._view()
+		"eye":      # a free camera: from x,z,up to x,z,up (metres over the ground or the water), and how wide
+			var y2 := v.split_floats(","); var w2 := Game.world; var a2 := Vector3(y2[0], maxf(w2.height(y2[0], y2[1]), w2.lake_y) + y2[2], y2[1]); var b2 := Vector3(y2[3], maxf(w2.height(y2[3], y2[4]), w2.lake_y) + y2[5], y2[4])
+			m.hud.visible = false; m.cam.held = func(c: Camera3D, _d: float): c.fov = y2[6] if y2.size() > 6 else 50.0; c.look_at_from_position(a2, b2)
+			await _t(.3)
 		"round":
 			if not m.finale.on: Game.S.ended = false; m.finale.begin(); await _t(8.0)
 			var f: Finale = m.finale; get_viewport().disable_3d = true

@@ -160,8 +160,8 @@ h=new('house_b',22)      # the tall one, an outside stair and a balcony
 h.box((0,1.4,0),(5.6,3.4,5.6),layer=4,tint=0,bevel=.08,cell=1.6); h.box((0,-1.1,0),(5.9,2.8,5.9),layer=4,bevel=.08,cell=9)
 gable(h,6.4,6.4,3.1,6.0,2.6,wall=0,wt=7,rt=3); h.box((0,3.05,0),(6.8,.25,6.8),layer=5,bevel=.04)
 door(h,(-1.3,.35,2.8),Z,1); window(h,(1.4,1.75,2.8),Z); window(h,(-1.5,4.6,3.2),Z); window(h,(1.5,4.6,3.2),Z); window(h,(-3.2,4.6,0),(-1,0,0),1.2); window(h,(0,4.6,-3.2),(0,0,-1),1.2); window(h,(0,6.9,3.2),Z,.7,.7,False); window(h,(-2.8,1.75,0),(-1,0,0))
-for i in range(9): h.box((3.75,.25+i*.36,3.4-i*.62),(1.4,.12,.66),layer=5,bevel=.02,cell=9)
-for s in (3.1,4.4): beam(h,(s,.1,3.6),(s,3.2,-2.0),.16)
+for i in range(9): h.box((4.15,.25+i*.36,3.4-i*.62),(1.4,.12,.66),layer=5,bevel=.02,cell=9)
+for s in (3.5,4.8): beam(h,(s,.1,3.6),(s,3.2,-2.0),.16)
 h.box((4.0,3.1,-2.9),(2.0,.16,2.2),layer=5,bevel=.03); 
 for x,z in ((4.85,-1.9),(4.85,-3.9)): beam(h,(x,-1.4,z),(x,4.3,z),.18)
 beam(h,(4.85,4.2,-1.9),(4.85,4.2,-3.9),.1); door(h,(3.2,3.2,-2.4),X,3)
@@ -186,11 +186,13 @@ for sx in (-1,1):
 for y0,y1 in ((.4,3.6),(3.6,7.0),(7.0,10.6)):
     k=lambda y:1.9-.9*(y-.3)/10.7
     for sx,sz,tx,tz in ((1,1,-1,1),(-1,1,-1,-1),(-1,-1,1,-1),(1,-1,1,1)): beam(h,(sx*k(y0),y0,sz*k(y0)),(tx*k(y1),y1,tz*k(y1)),.12,layer=2); beam(h,(sx*k(y1),y1,sz*k(y1)),(tx*k(y1),y1,tz*k(y1)),.2)
+h.box((0,.0,4.5),(1.9,.84,1.3),layer=4,bevel=.06)      # the first step, from the grass
 n=30
 for i in range(n):
-    a=math.radians(90+i*21); R=rot(Y,-(90+i*21)); y=.75+i*.36; h.box((math.cos(a)*2.55,y,math.sin(a)*2.55),(1.7,.12,1.15),R=R,layer=5,bevel=.02,cell=9)
-    if i%2==0: beam(h,(math.cos(a)*3.35,y,math.sin(a)*3.35),(math.cos(a)*3.35,y+1.0,math.sin(a)*3.35),.07,layer=2)
-h.tube([(math.cos(math.radians(90+i*21))*3.35,1.75+i*.36,math.sin(math.radians(90+i*21))*3.35) for i in range(n-1)],.05,seg=6,layer=6)
+    a=math.radians(90+i*21); R=rot(Y,-(90+i*21)); y=.75+i*.36; h.box((math.cos(a)*3.3,y,math.sin(a)*3.3),(1.7,.12,1.5),R=R,layer=5,bevel=.02,cell=9)
+    beam(h,(math.cos(a)*1.2,y-.5,math.sin(a)*1.2),(math.cos(a)*4.05,y-.1,math.sin(a)*4.05),.1,layer=2)
+    if i%2==0: beam(h,(math.cos(a)*4.1,y,math.sin(a)*4.1),(math.cos(a)*4.1,y+1.0,math.sin(a)*4.1),.07,layer=2)
+h.tube([(math.cos(math.radians(90+i*21))*4.1,1.75+i*.36,math.sin(math.radians(90+i*21))*4.1) for i in range(n-1)],.05,seg=6,layer=6)
 h.lathe((0,.4,0),Y,[(0,0),(.3,0),(.22,10.8),(0,10.8)],seg=8,layer=2)
 h.lathe((0,11.35,0),Y,[(0,-.2),(2.3,-.2),(2.4,-.1),(2.3,0),(0,0)],seg=16,layer=5)      # the look-out floor, a step up from the last stair
 for i in range(12):

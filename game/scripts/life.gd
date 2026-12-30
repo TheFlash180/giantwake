@@ -28,6 +28,7 @@ var flocks := []
 var finds := 0
 var smoke: Array[GPUParticles3D] = []
 var lamps: Array[OmniLight3D] = []
+var homes := []                   # [model, where] of each house
 var window_mat: ShaderMaterial
 var fly_mat: ShaderMaterial
 var wheel: Node3D
@@ -94,12 +95,12 @@ func _shore() -> void:
 		if h > 29.0 and h < 30.35:
 			var patch := sin(x * .021 + 1.3) + sin(z * .027) + sin((x + z) * .043)       # they stand in beds, not everywhere
 			if patch > .35 and not _taken(x, z): for k in 3: var px := x + r.randf_range(-2.6, 2.6); var pz := z + r.randf_range(-2.6, 2.6); var ph := w.height(px, pz); if ph > 28.8 and ph < 30.5: reeds.append([_spin(px, ph - .05, pz, r.randf_range(.8, 1.25)), _own()])
-			if h > 29.75 and r.randf() < .30 and not _taken(x, z):
+			if h > 29.75 and r.randf() < .55 and not _taken(x, z):
 				var n := w.normal(x, z); var f := Vector3(n.x, 0, n.z).normalized(); if f.length() < .5: continue
 				var t := Transform3D(Basis.looking_at(f, Vector3.UP).scaled(Vector3.ONE * r.randf_range(1.1, 1.6)), Vector3(x, h, z)); fr.append([t, _own()])
 				var k2 := Vector2i(int(floor(x / 16.0)), int(floor(z / 16.0))); if not frogs.has(k2): frogs[k2] = []
 				frogs[k2].append([Vector3(x, h, z), f])
-		elif h < 28.4 and r.randf() < .022:
+		elif h < 28.4 and r.randf() < .05:
 			var way := r.randf(); for k in r.randi_range(2, 5): ducks.append([_spin(x + r.randf_range(-3, 3), 30.0, z + r.randf_range(-3, 3), r.randf_range(1.1, 1.45)), Color(r.randf(), r.randf(), way, 0)])
 	_scatter("duck", ducks, 96.0, 11.0); _scatter("frog", fr, 64.0, 5.0); _scatter("reed", reeds, 64.0, 3.0)
 
@@ -142,11 +143,11 @@ func _village() -> void:
 	_stand("well", Transform3D(Basis(Vector3.UP, .5), centre), mat, 260.0)
 	for i in HOUSES.size():
 		var q: Array = HOUSES[i]; var at: Vector3 = main.ground(VILLAGE.x + q[1], VILLAGE.y + q[2]); var low := at.y; for k in 8: low = minf(low, Game.world.height(at.x + cos(k * TAU / 8) * 4.0, at.z + sin(k * TAU / 8) * 4.0))
-		at.y = lerpf(at.y, low, .5); var f := Vector3(centre.x - at.x, 0, centre.z - at.z).normalized(); var t := Transform3D(Basis(Vector3.UP, atan2(f.x, f.z) + deg_to_rad(q[3])), at); _stand(q[0], t, mat, 900.0)
+		at.y = lerpf(at.y, low, .5); var f := Vector3(centre.x - at.x, 0, centre.z - at.z).normalized(); var t := Transform3D(Basis(Vector3.UP, atan2(f.x, f.z) + deg_to_rad(q[3])), at); _stand(q[0], t, mat, 900.0); homes.append([q[0], t])
 		if q[0] == "mill": wheel = Props.make("mill_sails", null, mat); add_child(wheel); wheel.transform = t * Transform3D(Basis.IDENTITY, Vector3(0, 15.3, -1.15)); wheel.visibility_range_end = 900.0; _find(t * Vector3(0, 12.4, 0))
 		else:
 			var top: Vector3 = {"house_a": Vector3(1.7, 7.3, -2.7), "house_b": Vector3(-1.8, 10.5, -1.6), "house_c": Vector3(0, 8.4, 0)}[q[0]]
-			var p := Fx.it._burst(26, 7.0, Fx.it.puff, Color(.60, .60, .64, .20), Vector2(.5, 2.6), Vector2(1.1, 1.7), 9.0, Vector3(.28, .10, .16), .12, false); p.one_shot = false; p.explosiveness = 0.0; p.emitting = false; p.preprocess = 6.0; p.visibility_aabb = AABB(Vector3(-6, -1, -6), Vector3(26, 20, 22)); p.visibility_range_end = 420.0; add_child(p); p.global_position = t * top; smoke.append(p)
+			var p := Fx.it._burst(26, 7.0, Fx.it.puff, Color(.66, .66, .70, .36), Vector2(.5, 2.6), Vector2(1.1, 1.7), 9.0, Vector3(.28, .10, .16), .12, false); p.one_shot = false; p.explosiveness = 0.0; p.emitting = false; p.preprocess = 6.0; p.visibility_aabb = AABB(Vector3(-6, -1, -6), Vector3(26, 20, 22)); p.visibility_range_end = 420.0; add_child(p); p.global_position = t * top; smoke.append(p)
 			if q[0] == "house_b": _find(t * Vector3(0, 9.9, 1.4))
 	for q in [[-5.0, -9.0], [9.5, -9.5], [3.5, 7.0], [-6.5, 5.0]]:
 		var at: Vector3 = main.ground(VILLAGE.x + q[0], VILLAGE.y + q[1]); var t := Transform3D(Basis(Vector3.UP, atan2(q[1], -q[0])), at); _stand("lamp", t, mat, 220.0, false)

@@ -36,7 +36,11 @@ func _ready() -> void:
 	var gm := Props.make("spark", Props.glow(Color(.5, .85, 1.0), 1.2)); ghost_node.add_child(gm)
 
 func _hoop(r: int, i: int, g: ShaderMaterial) -> Node3D:
-	var n := Props.make("hoop"); n.add_child(Props.make("hoop_glow", g)); var p: Vector3 = list[r].pts[i]; add_child(n); n.look_at_from_position(p, p + list[r].dirs[i]); return n
+	var n := Props.make("hoop"); n.add_child(Props.make("hoop_glow", g)); var p: Vector3 = list[r].pts[i]; add_child(n); 
+	# both legs on the ground: it leans with the slope, and what is too steep for that goes into the earth on the high side
+	var f: Vector3 = list[r].dirs[i]; var sd := f.cross(Vector3.UP).normalized() * 3.7; var w := Game.world; var a := w.height(p.x + sd.x, p.z + sd.z); var b := w.height(p.x - sd.x, p.z - sd.z)
+	var lean := clampf(atan2(a - b, 7.4), -.21, .21); p.y = minf(a - sin(lean) * 3.7, b + sin(lean) * 3.7)
+	n.look_at_from_position(p, p + f, Vector3.UP.rotated(f, -lean)); return n
 
 func starts() -> Array: return list.map(func(r): return r.pts[0])
 ## Medals: ROBOT is what tests/runs.gd needs for each run, rolling clean but without tricks (the same in every try). Gold is just behind it, silver a quarter slower,
@@ -62,7 +66,7 @@ func golds() -> int:
 ## a ghost from before this run was laid somewhere else (Dry river, 1.5.0) would ride through the rocks
 func _moved(i: int) -> bool: var g: Array = Game.S.ghosts.get("run%d" % i, []); return g.size() > 2 and Vector2(g[0], g[2]).distance_to(Vector2(list[i].pts[0].x, list[i].pts[0].z)) > 40.0
 func begin(i: int) -> void:
-	stop(false); on = i; next = 1; t = 0.0; count = 3.0; rec.clear(); var p: Player = Game.player; var r: Dictionary = list[i]
+	stop(false); on = i; start_nodes[i].visible = true; next = 1; t = 0.0; count = 3.0; rec.clear(); var p: Player = Game.player; var r: Dictionary = list[i]
 	p.put(r.pts[0] - r.dirs[0] * 5.0 + Vector3.UP * 1.0, r.dirs[0]); p.frozen = true
 	for k in range(1, r.pts.size()): var g := Props.glow(Color(1.0, .62, .2), .25); var h := _hoop(i, k, g); h.set_meta("glow", g); hoops.append(h)
 	ghost = PackedFloat32Array(Game.S.ghosts.get("run%d" % i, [])); if _moved(i): ghost.clear()

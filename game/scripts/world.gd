@@ -234,7 +234,9 @@ func set_mood(m: Dictionary) -> void:
 	env.volumetric_fog_albedo = Color(.9, .92, .95)
 	# shade is lit by the open sky and a little by the ground, straight from the mood, so it never lags behind or differs between computers
 	var hz: Color = m.horizon; var zn: Color = m.zenith; var am := hz.lerp(zn, .4); var gy := am.get_luminance(); am = am.lerp(Color(gy, gy, gy), .45).lerp(Color(m.color) * gy, .25)
-	env.ambient_light_color = am; env.ambient_light_sky_contribution = .3; env.ambient_light_energy = m.amb * 1.75; env.tonemap_exposure = m.exp * (1.0 + shade * .75 + wood * .22); env.adjustment_saturation = m.sat
+	# the northern lights are violet high overhead: the sky's own share turned every shadow at night wine red. So by night the shade is the mood's alone, a little stronger
+	var dark := smoothstep(.2, 1.0, float(m.stars)); am = am.lerp(Color(.095, .14, .185), dark)
+	env.ambient_light_color = am; env.ambient_light_sky_contribution = .3 * (1.0 - dark); env.ambient_light_energy = m.amb * 1.75; env.tonemap_exposure = m.exp * (1.0 + shade * .75 + wood * .22); env.adjustment_saturation = m.sat
 
 static func _lin(c: Color) -> Vector3: var l := c.srgb_to_linear(); return Vector3(l.r, l.g, l.b)
 

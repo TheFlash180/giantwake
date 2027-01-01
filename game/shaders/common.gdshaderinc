@@ -1,5 +1,8 @@
 // Shared by everything that stands on the ground, so grass and earth always agree.
 global uniform float g_grow;
+global uniform float g_was;        // how green it was before the wave of a waking giant came by
+global uniform vec4 g_wave;        // that wave: x, z, how far it has come, how strong
+global uniform vec3 g_wave_c;
 global uniform float g_wet;
 global uniform float g_wind;
 global uniform float g_snow;
@@ -32,7 +35,13 @@ float noise2(vec2 p) {
 }
 float fbm2(vec2 p) { return noise2(p) * .53 + noise2(p * 2.03 + 7.1) * .27 + noise2(p * 4.1 + 3.7) * .2; }
 // how green a place has become: the green spreads in patches as g_grow rises
-float green_at(vec2 p) { return smoothstep(-.12, .22, g_grow * 1.35 - fbm2(p * .011) ); }
+float green_at(vec2 p) { float g = g_wave.w > 0.0 ? mix(g_was, g_grow, smoothstep(0.0, 70.0, g_wave.z - distance(p, g_wave.xy))) : g_grow; return smoothstep(-.12, .22, g * 1.35 - fbm2(p * .011) ); }
+// the front of the wave: steep before, long behind
+float wave_at(vec2 p) {
+	if (g_wave.w <= 0.0) return 0.0;
+	float d = g_wave.z - distance(p, g_wave.xy); return g_wave.w * smoothstep(-7.0, 0.0, d) * smoothstep(20.0 + g_wave.z * .07, 0.0, d);
+}
+vec3 wave_light(vec2 p) { float k = wave_at(p); return k > 0.0 ? g_wave_c * k * k * (.45 + .9 * noise2(p * .35)) : vec3(0.0); }
 vec3 turf(vec2 p, float dryness) {
 	float m = fbm2(p * .021 + 4.0), k = noise2(p * .13);
 	vec3 dead = mix(vec3(.235, .185, .098), vec3(.30, .245, .145), m) * mix(.82, 1.12, k);
@@ -48,7 +57,8 @@ vec3 wind_at(vec2 p, float t) {
 	vec2 d = vec2(.86, .5);
 	float a = noise2(p * .018 - d * t * .55), b = noise2(p * .11 - d * t * 1.7);
 	float s = g_wind * (.25 + a * 1.3) + g_wind * (b - .5) * .7;
-	return vec3(d.x * s, 0.0, d.y * s);
+	vec2 o = vec2(d * s); float k = wave_at(p); if (k > 0.0) o += normalize(p - g_wave.xy + 1e-4) * k * 1.9;
+	return vec3(o.x, 0.0, o.y);
 }
 // past the reach of the shadow maps the light on a far thing is worked out from the shape of the land: a mountain throws its shadow, clouds drift over
 vec3 far_light(sampler2D hm, vec2 p, float y, int steps, float t) {

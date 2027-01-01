@@ -1,3 +1,11 @@
+**Giantwake 1.8.0**
+
+New in 1.8.0:
+
+- **Waking a giant changes the valley before your eyes:** its light runs out over the land and up the mountains, trees and grass bend as it passes, and what it brings grows behind it. Heron, Wether and Widow each have a moment of their own now, too.
+- **Help when you are stuck:** after about two minutes without getting further, the game tells you again what fits where you are. Options, Comfort, Hints and marks turns it off.
+- **For who helps test:** speed.txt ends with a diary of the journey: what was reached when, and where it took long. It has no names in it and is never sent by itself.
+
 **Giantwake 1.7.0**
 
 New in 1.7.0:

@@ -100,7 +100,7 @@ void fragment() {
 		float shade = clamp(1.0 - hollow * .11, .45, 1.35);
 		vec3 k = mix(vec3(1.0), shade * far_light(height_map, p, hh, far_shade, TIME), away); ALBEDO *= k;
 	}
-	{ vec4 q = air(wp); ALBEDO *= 1.0 - q.a; EMISSION = q.rgb * q.a; dim = 1.0 - q.a; }
+	{ vec4 q = air(wp); ALBEDO *= 1.0 - q.a; EMISSION = q.rgb * q.a + wave_light(p) * (1.0 - q.a); dim = 1.0 - q.a; }
 	ROUGHNESS = mix(max(s.r, .62), .44 + s.r * .22, wet);
 	SPECULAR = mix(.14, .2, wet) * dim;
 	AO = mix(1.0, s.ao, .8); AO_LIGHT_AFFECT = .25;

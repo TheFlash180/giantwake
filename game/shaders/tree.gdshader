@@ -48,5 +48,5 @@ void fragment() {
 	ALBEDO *= lit; ROUGHNESS = .82; SPECULAR = .2 * smoothstep(120.0, 25.0, distance(wp, g_cam));
 	AO = mix(.68, 1.0, shade); AO_LIGHT_AFFECT = .3;
 	BACKLIGHT = ALBEDO * .55 * shade * smoothstep(420.0, 90.0, distance(wp, g_cam));      // far woods stand dark against the light
-	{ vec4 q9 = baking > .5 ? vec4(0.0) : air(wp); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; BACKLIGHT *= 1.0 - q9.a; if (baking < .5) EMISSION = q9.rgb * q9.a; }
+	{ vec4 q9 = baking > .5 ? vec4(0.0) : air(wp); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; BACKLIGHT *= 1.0 - q9.a; if (baking < .5) EMISSION = q9.rgb * q9.a + wave_light(wp.xz) * .5 * shade * (1.0 - q9.a); }
 }

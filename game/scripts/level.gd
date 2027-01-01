@@ -194,12 +194,22 @@ const OWN_END := 19.4
 var own_at := Vector3.ZERO
 var own: Node                  # rain on the lens, or seeds on the wind
 ## the shot that belongs to this giant alone: where the camera stands, and what is in the air
-func _own(dt: float) -> void:
+func _air(s: GPUParticles3D, box: Vector3) -> void:
+	s.one_shot = false; s.explosiveness = 0.0; s.preprocess = 3.0; s.visibility_aabb = AABB(Vector3.ONE * -120, Vector3.ONE * 240); var m: ParticleProcessMaterial = s.process_material; m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = box
+func _own(was: float, dt: float) -> void:
 	if wt < OWN or wt >= OWN_END:
 		if own: own.queue_free(); own = null
 		return
 	if own_at == Vector3.ZERO: var at := first.hull.now * (Vector3(9, 0, -108) if id == "marrow" else Vector3(15, 0, -58)); own_at = main.ground(at.x, at.z, 2.0)
 	if own == null and id == "marrow": own = Lens.new(); main.add_child(own)
+	if own == null and id == "heron":      # the first wind takes what was loose
+		var s := Fx.it._burst(420, 5.0, Fx.it.soft, Color(.93, .95, .97, .95), Vector2(1, 1), Vector2(13, 21), 9.0, Vector3(0, -.5, 0), 0.0, false); _air(s, Vector3(30, 26, 30)); var q: QuadMesh = s.draw_pass_1; q.size = Vector2(1.7, .40)
+		var pm: ParticleProcessMaterial = s.process_material; pm.angular_velocity_min = -160.0; pm.angular_velocity_max = 160.0; pm.direction = Vector3(.86, .05, .5); main.add_child(s); s.emitting = true; own = s
+	if own == null and id == "widow":      # lights come loose and rise with the lamps
+		var s := Fx.it._burst(320, 5.0, Fx.it.soft, Color(.45, 1.0, .92, .9), Vector2(.25, .7), Vector2(5, 11), 8.0, Vector3(0, .6, 0), 0.0, true); _air(s, Vector3(34, 6, 34)); main.add_child(s); s.emitting = true; own = s
+	if own and id == "heron": own.global_position = first.hull.now * Vector3(14, lerpf(6.0, 62.0, smoothstep(OWN, OWN_END, wt)), -46)
+	if own and id == "widow": own.global_position = first.hull.now * Vector3(-6, -22, -10)
+	if id == "wether": for i in 3: var at := OWN + .35 + i * 1.6; if was < at and wt >= at: var bl := first.hull.now * Vector3(0, -16.6, 4); Fx.shock(bl, Vector3.UP, 30.0, Color(.52, .29, .10), 1.5); Sound.play("gong", bl, 2.0, .62, 120.0)
 	if own is Lens: own.rain(smoothstep(OWN, OWN + 1.6, wt), dt)
 	if own == null and id == "thresher":
 		var out := (first.hull.now * Vector3(0, 6, -8) - own_at).normalized(); var from := own_at + out * 15.0; var to := (out.cross(Vector3.UP) - out * .7 + Vector3.UP * .15).normalized()      # near the camera and past it, or nobody sees them
@@ -222,8 +232,9 @@ func _waking(dt: float, p: Player) -> void:
 		done_wake = true; Game.add("awake", id); Game.woke.emit(id); for g in bodies: g.turning = 1.0
 		main.cam.shake = .7; p.ctl.rumble(1, 1, 1.0); weather.flash = 1.0 if id == "marrow" else 0.0; Sound.play("voice/" + id, first.hull.global_position, 4, 1.0, VOICE_SIZE * 3); Fx.burst("boom", world_at(heart.g, heart.t).origin, Vector3.UP, 3.0); Game.save_game()
 		if id == "marrow": Sound.play("thunder")
+		weather.roll(first.pos, {"marrow": Color(.20, .42, .75), "thresher": Color(.42, .75, .12), "heron": Color(.30, .42, .52), "wether": Color(.78, .36, .07), "widow": Color(.10, .55, .48)}[id])
 	for g in bodies: g.kindle(clampf((wt - 14.6) / 4.0, 0.0, 1.0) if id == "widow" else clampf((wt - 11.0) / 3.0, 0.0, 1.0), LAMPS)
-	_own(dt)
+	_own(was, dt)
 	if wt > 13.0: first.speed = move_toward(first.speed, first.top_speed, dt * .8)
 	if wt > 24.0:
 		if own: own.queue_free(); own = null
@@ -257,7 +268,7 @@ func _film(cam: Camera3D, _dt: float) -> void:
 		# [how far off, how high (of its height, and more), looks how high, how far ahead]
 		var q: Array = {"widow": [105.0, .3, 6.0, 1.15, -60.0], "heron": [150.0, 1.0, 40.0, 1.45, -20.0], "thresher": [125.0, 1.0, 34.0, .7, 10.0]}.get(id, [105.0, 1.0, 34.0, .8, -60.0])
 		var a3 := (wt - OWN_END) * .03; c = o + b * Vector3(-sin(2.5 + a3) * q[0], size * q[1] + q[2] + (wt - OWN_END) * 2.0, -cos(2.5 + a3) * q[0]); l = o + b * Vector3(0, size * q[3], q[4]); fv = 58.0
-	c.y = maxf(c.y, Game.world.height(c.x, c.z) + 1.6)
+	c.y = maxf(c.y, Game.world.height(c.x, c.z) + (26.0 if wt >= OWN_END else 1.6))      # over the trees at the end, or a branch hangs before the lens
 	var s: float = main.cam.shake * main.cam.shake * main.cam.shake_scale; main.cam.shake = maxf(0.0, main.cam.shake - _dt * .5)
 	c += Vector3(sin(clock * 43.0), sin(clock * 51.0), cos(clock * 47.0)) * s * .5
 	cam.fov = fv; cam.look_at_from_position(c, l)

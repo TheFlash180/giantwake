@@ -10,6 +10,7 @@ uniform float tall = .55;
 uniform float wide = 1.0;
 varying vec3 col;
 varying float tip;
+varying vec3 glow;
 float ht(vec2 p) { return textureLod(height_map, map_uv(p), 0.0).r; }
 void vertex() {
 	vec2 o = MODEL_MATRIX[3].xz;
@@ -41,7 +42,7 @@ void vertex() {
 	v += (wi * .75 + push) * bend * hgt * 1.35 + vec3(0, hgt * k * (1.0 - .35 * min(dot(wi, wi) + dot(push, push), 1.4) * k), 0);
 	col = turf(w, c.a) * mix(.62, 1.35, k) * (.85 + r2 * .3);
 	col = mix(col, col * vec3(1.25, 1.1, .75), step(.86, r) * k);
-	tip = k;
+	tip = k; glow = wave_light(w) * 1.3;
 	VERTEX = (VIEW_MATRIX * vec4(v, 1.0)).xyz;
 	vec3 bn = normalize(n * 1.4 + vec3(rot[0].x, 0.0, rot[0].y) * .35 * sign(UV.x - .5) + wi * .4);
 	NORMAL = normalize((VIEW_MATRIX * vec4(bn, 0.0)).xyz);
@@ -52,5 +53,5 @@ void fragment() {
 	AO = mix(.45, 1.0, tip); AO_LIGHT_AFFECT = .5;
 	BACKLIGHT = col * 1.3 * tip;
 	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);
-	{ vec4 q9 = air((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; BACKLIGHT *= 1.0 - q9.a; EMISSION = q9.rgb * q9.a; }
+	{ vec4 q9 = air((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; BACKLIGHT *= 1.0 - q9.a; EMISSION = q9.rgb * q9.a + glow * tip * (1.0 - q9.a); }
 }

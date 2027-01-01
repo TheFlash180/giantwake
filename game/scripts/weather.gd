@@ -21,6 +21,9 @@ const RAINS := 250.0               # so long it rains round Marrow, then the sun
 const CLEARS := 80.0
 var rain_t := 0.0
 var dry := 0.0
+var wave_t := -1.0                 # seconds since a giant woke: its light runs out over the valley, and what it changes changes behind it
+var wave_o := Vector2.ZERO
+var greening := false
 var bow_now := 0.0
 const DUSK := {elev = 7.0, azim = 238.0, energy = .55, color = Color(.75, .72, .95), zenith = Color(.10, .13, .24), horizon = Color(.42, .38, .46), glow = Color(.55, .36, .42), lit = Color(.46, .44, .54), dark = Color(.17, .18, .26), cover = .5, fog = .0009, fogc = Color(.28, .29, .38), vol = .002, stars = .45, aurora = .12, amb = 2.0, exp = 1.55, sat = .95, bright = 1.0}
 
@@ -36,6 +39,15 @@ func let_go() -> void: letting = create_tween(); letting.tween_property(self, "f
 func take(m: Dictionary) -> void:
 	if letting: letting.kill()
 	force = m
+
+func roll(at: Vector3, c: Color) -> void:
+	wave_t = 0.0; wave_o = Vector2(at.x, at.z); greening = true; var k := lerpf(.3, 1.0, Game.set_.flashes)
+	RenderingServer.global_shader_parameter_set("g_was", grow); RenderingServer.global_shader_parameter_set("g_wave_c", Vector3(c.r, c.g, c.b) * k)
+func _roll(dt: float) -> void:
+	if wave_t < 0.0: return
+	wave_t += dt; var r := wave_t * 30.0 + wave_t * wave_t * 14.0
+	if r > 4400.0: wave_t = -1.0
+	RenderingServer.global_shader_parameter_set("g_wave", Vector4(wave_o.x, wave_o.y, r, lerpf(1.0, .4, minf(r / 900.0, 1.0)) if wave_t >= 0.0 else 0.0))
 
 func _has(id: String) -> bool: return Game.is_awake(id)
 
@@ -54,6 +66,7 @@ func base() -> Dictionary:
 	return World.mix_mood(m, World.MOODS.gold, .35) if _has("wether") else m
 
 func _process(dt: float) -> void:
+	_roll(dt)
 	if _has("widow"): day = fposmod(day + dt / 1100.0, 1.0)
 	flash = maxf(0.0, flash - dt * 3.0)
 	tick -= dt
@@ -85,7 +98,7 @@ func _process(dt: float) -> void:
 	if shown.is_empty(): shown = m.duplicate()
 	shown = World.mix_mood(shown, m, a)
 	var g2 := .0 + (.32 if _has("marrow") else 0.0) + (.68 if _has("thresher") else 0.0)
-	grow = move_toward(grow, g2, step * .035) if not fast else g2
+	grow = move_toward(grow, g2, step * .035) if not fast and not greening else g2; greening = false
 	wet = move_toward(wet, clampf(rainy * .95 + (.12 if _has("marrow") else 0.0), 0, 1), step * .05) if not fast else rainy
 	wind = move_toward(wind, windy, step * .08) if not fast else windy
 	snow = move_toward(snow, 1.0 if _has("widow") else 0.0, step * .03) if not fast else (1.0 if _has("widow") else 0.0)

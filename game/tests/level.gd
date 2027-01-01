@@ -21,8 +21,8 @@ func run() -> void:
 	for i in 400:
 		ht = l.world_at(l.heart.g, l.heart.t); var d := ht.origin - p.global_position; d.y = 0; if d.length() < 3.0: break
 		p.ctl.fake = {"wish": d.normalized()}; await tick()
-	check(p.global_position.distance_to(ht.origin) < 3.9, "walks through the gate to the heart %s" % (l.heart.g.hull.now.affine_inverse() * p.global_position)); p.ctl.fake = {"use!": true}; await secs(.3); check(l.waking, "the waking begins"); await secs(25.0)
-	check(not l.waking and g.rise == 1.0, "it stands"); check(Game.is_awake(id), "it is awake"); await secs(6.0)
+	check(p.global_position.distance_to(ht.origin) < 3.9, "walks through the gate to the heart %s" % (l.heart.g.hull.now.affine_inverse() * p.global_position)); p.ctl.fake = {"use!": true}; await secs(.3); check(l.waking, "the waking begins"); await secs(15.0); check(m.weather.wave_t > 1.0, "its wave runs over the valley (%.1f s)" % m.weather.wave_t); await secs(10.0)
+	check(not l.waking and g.rise == 1.0, "it stands"); check(Game.is_awake(id), "it is awake"); await secs(6.0); check(m.weather.wave_t < 0.0, "and is over")
 	check(g.speed > g.top_speed * .9, "and walks: %.1f m/s" % g.speed); check(p.ride and p.ride.giant in l.bodies, "with Burr still on it"); if id == "marrow": check(Game.world.lake_y > 18.0, "the lake is filling: %.1f" % Game.world.lake_y)
 
 ## one clamp, by its own way or by kicking alone

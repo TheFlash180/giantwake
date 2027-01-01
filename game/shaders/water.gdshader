@@ -41,5 +41,5 @@ void fragment() {
 	EMISSION *= 1.0 - fres;
 	ROUGHNESS = .06 + smoothstep(100.0, 1500.0, d0) * .14; SPECULAR = .5; METALLIC = 0.0;
 	NORMAL = vn;
-	{ vec4 q9 = air(wp); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; EMISSION = EMISSION * (1.0 - q9.a) + q9.rgb * q9.a; }
+	{ vec4 q9 = air(wp); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; EMISSION = (EMISSION + wave_light(wp.xz) * .6) * (1.0 - q9.a) + q9.rgb * q9.a; }
 }

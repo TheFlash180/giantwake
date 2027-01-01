@@ -98,9 +98,9 @@ void fragment() {
 	wet = max(wet, smoothstep(31.4, 30.2, wp.y) * step(.5, g_wet) );
 	pool *= 1.0 - sn; s.c *= mix(1.0, .62, wet) * mix(1.0, .5, pool); 
 	if (pool > .01) {	// drops ring on the water while it rains
-		vec2 cell = p * 2.2, id = floor(cell); float ph = fract(TIME * 1.3 + hash12(id)), rr = length(fract(cell) - .5 - (vec2(hash12(id + 7.0), hash12(id + 19.0)) - .5) * .4);
+		vec2 sq = p * 2.2, id = floor(sq); float ph = fract(TIME * 1.3 + hash12(id)), rr = length(fract(sq) - .5 - (vec2(hash12(id + 7.0), hash12(id + 19.0)) - .5) * .4);
 		float ring = sin((rr - ph * .42) * 46.0) * smoothstep(.09, .0, abs(rr - ph * .42)) * (1.0 - ph) * smoothstep(.75, .95, g_wet) * smoothstep(38.0, 12.0, dist);
-		s.n = normalize(mix(s.n, normalize(vec3(normalize(fract(cell) - .5 + 1e-4) * ring * .22, 1.0)), smoothstep(.0, .5, pool)));
+		s.n = normalize(mix(s.n, normalize(vec3(normalize(fract(sq) - .5 + 1e-4) * ring * .22, 1.0)), smoothstep(.0, .5, pool)));
 	}
 	ALBEDO = s.c * mix(.82, 1.12, mac2);
 	{	// the earth is dark under branches; and past the real shadows every tree still throws one

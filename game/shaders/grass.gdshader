@@ -18,7 +18,7 @@ void vertex() {
 	float r = hash12(o * 3.1), r2 = hash12(o * 7.7 + 2.0);
 	float d = distance(w, g_cam.xz);
 	vec4 c = textureLod(control_map, map_uv(w), 0.0);
-	float h = ht(w);
+	c.r = worn(w, c.r); float h = ht(w);
 	float hx = ht(w + vec2(1.5, 0)), hz = ht(w + vec2(0, 1.5));
 	vec3 n = normalize(vec3(h - hx, 1.5, h - hz));
 	float gr = green_at(w);

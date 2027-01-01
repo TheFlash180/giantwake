@@ -44,7 +44,7 @@ void fragment() {
 	vec2 p = wp.xz; float dim = 1.0;
 	float e = mix(2.0, 5.0, smoothstep(500.0, 1800.0, length(wp - g_cam)));
 	vec3 N = normalize(vec3(ht(p - vec2(e, 0)) - ht(p + vec2(e, 0)), 2.0 * e, ht(p - vec2(0, e)) - ht(p + vec2(0, e))));
-	vec4 ctl = texture(control_map, map_mir(p));
+	vec4 ctl = texture(control_map, map_mir(p)); ctl.r = worn(p, ctl.r); float pool = 0.0;
 	float dist = length(wp - g_cam);
 	float far = smoothstep(60.0, 420.0, dist); float mid = max(far, smoothstep(12.0, 130.0, dist));
 	float mac = fbm2(p * .035), mac2 = fbm2(p * .006 + 9.0);
@@ -64,7 +64,12 @@ void fragment() {
 	float edge = (mac - .5) * .16; float rag = (noise2(p * .8) + noise2(p * 2.3) * .6 - .8) * .15 * (1.0 - far);      // a ragged line between turf, moss and rock, not a ruled one
 	float mossy = smoothstep(.90, .82, up + edge + rag * .3);
 	if (mossy > .01) { S t = melt(rd(q / 6.5, 7.0, dx / 6.5, dy / 6.5), 7.0, mid, p); t.c *= vec3(.62, .64, .6); over(s, t, mossy * .85); }
-	if (ctl.r > .02) { S t = melt(rd(q / 4.0, 4.0, dx / 4.0, dy / 4.0), 4.0, mid, p); t.c *= 1.25; over(s, t, min(ctl.r * 1.9, 1.0) * (.75 + mac * .5)); }      // begins where moss and blades end, or a pale strip of bare turf runs along the path
+	if (ctl.r > .02) { S t = melt(rd(q / 4.0, 4.0, dx / 4.0, dy / 4.0), 4.0, mid, p);
+		// stony here, trodden to smooth earth there, and hollows that hold the rain
+		float trod = smoothstep(.40, .64, noise2(p * .09 + 21.0) * .6 + noise2(p * .037 + 5.0) * .4); vec3 av = textureLod(tex_a, vec3(.5, .5, 4.0), 12.0).rgb;
+		t.c = mix(t.c, av * vec3(1.12, .96, .78) * (.80 + .4 * t.h), trod * .72) * mix(1.3, .92, trod); t.n = normalize(mix(t.n, vec3(0.0, 0.0, 1.0), trod * .5));
+		pool = smoothstep(.60, .66, noise2(p * .13 + 3.0) * .72 + noise2(p * .47) * .28 - t.h * .06) * smoothstep(.5, .8, ctl.r) * smoothstep(.45, .8, g_wet) * smoothstep(.975, .99, N.y) * smoothstep(260.0, 160.0, dist);
+		over(s, t, min(ctl.r * 1.9, 1.0) * (.75 + mac * .5)); }      // begins where moss and blades end, or a pale strip of bare turf runs along the path
 	float shore = smoothstep(36.0, 30.5, wp.y + mac * 4.0);
 	if (shore > .01) { S t = melt(rd(q / 3.2, 6.0, dx / 3.2, dy / 3.2), 6.0, mid, p); t.c *= vec3(.36, .33, .28); over(s, t, shore); }
 	float cliff = smoothstep(.80, .66, up + edge + rag);
@@ -91,7 +96,7 @@ void fragment() {
 	if (sn > .01) { S t = melt(rd(q / 7.0, 5.0, dx / 7.0, dy / 7.0), 5.0, mid, p); t.c = vec3(.74, .78, .84) * (.86 + t.h * .16); t.r = .72; over(s, t, sn); }
 	float wet = g_wet * (.55 + .45 * smoothstep(.45, .7, mac)) * (1.0 - sn);
 	wet = max(wet, smoothstep(31.4, 30.2, wp.y) * step(.5, g_wet) );
-	s.c *= mix(1.0, .62, wet);
+	pool *= 1.0 - sn; s.c *= mix(1.0, .62, wet) * mix(1.0, .5, pool); s.n = normalize(mix(s.n, vec3(0.0, 0.0, 1.0), pool));
 	ALBEDO = s.c * mix(.82, 1.12, mac2);
 	{	// the earth is dark under branches; and past the real shadows every tree still throws one
 		float lod = log2(max(max(length(dx), length(dy)) / 1.5, 1.0)), k = smoothstep(wood_from * .78, wood_from, dist);
@@ -113,8 +118,8 @@ void fragment() {
 		vec3 k = mix(vec3(1.0), shade * far_light(height_map, p, hh, far_shade, TIME), away); ALBEDO *= k;
 	}
 	{ vec4 q = air(wp); ALBEDO *= 1.0 - q.a; EMISSION = q.rgb * q.a + wave_light(p) * (1.0 - q.a); dim = 1.0 - q.a; }
-	ROUGHNESS = mix(max(s.r, .62), .44 + s.r * .22, wet);
-	SPECULAR = mix(.14, .2, wet) * dim;
+	ROUGHNESS = mix(mix(max(s.r, .62), .44 + s.r * .22, wet), .07, pool);
+	SPECULAR = mix(mix(.14, .2, wet), .5, pool) * dim;
 	AO = mix(1.0, s.ao, .8); AO_LIGHT_AFFECT = .25;
 	float str = mix(1.0, .35, far);
 	vec3 n = normalize(N * s.n.z + ((vec3(1, 0, 0) - N * N.x) * s.n.x - (vec3(0, 0, 1) - N * N.z) * s.n.y) * str);

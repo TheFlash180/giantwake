@@ -48,6 +48,12 @@ vec3 turf(vec2 p, float dryness) {
 	vec3 live = mix(vec3(.040, .078, .018), vec3(.092, .112, .030), m) * mix(.85, 1.15, k);
 	return mix(dead, live, green_at(p) * (1.0 - dryness * .55));
 }
+// how bare the ground is where giants and wheels go (r from the control map): grass holds on in islands, more of it once the land is green
+float worn(vec2 p, float r) {
+	if (r < .04) return r;
+	float i = fbm2(p * .061 + 11.0) * .72 + noise2(p * .31 + 4.0) * .28;
+	return r * (1.0 - smoothstep(.56, .68, i + (1.0 - r) * .12 + green_at(p) * .05) * .97);
+}
 // how far the ground's own cover climbs the foot of what stands on it, 0 to 1: x in turf, y in snow. None on a cliff, none far away
 vec2 footing(sampler2D hm, vec3 p, float high) {
 	float near = smoothstep(90.0, 55.0, distance(p, g_cam)); if (near <= 0.0) return vec2(0.0);

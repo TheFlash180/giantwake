@@ -28,7 +28,7 @@ func run() -> void:
 	# the speed test, all of it, and stopped half way
 	m.menu.open("options"); m.menu.tab = 0; m.menu._build(); await secs(.2); m.menu.open("bench"); await secs(.3); await walk("bench"); var q0: int = m.gfx.level; var near := func() -> int: return 1 if Game.world.flora == null else Game.world.flora.grass.filter(func(n): return n.visible).size()
 	m.speed_test(); await secs(.1); check(m.bench != null and at() != null, "the speed test runs, and can be stopped"); while m.bench: await get_tree().process_frame
-	await secs(.3); check(m.benched.size() == 4 and m.menu.page == "bench", "it has four results"); await walk("bench, done"); check(m.gfx.level == q0 and Game.world.sun.shadow_enabled and Game.world.water.visible and m.giants.values().all(func(g): return g.visible) and near.call() > 0, "everything is back as it was")
+	await secs(.3); check(m.benched.size() == 4 and m.menu.page == "bench", "it has four results"); check(Bench.PARTS.all(func(q): return Array(m.bench_text.split("\n")).any(func(l: String): return l.begins_with(q) and l.substr(26).split(" ", false).size() == 4)) and m.gfx.own_scale, "its report tells what every part costs, by a giant and in the forest"); print(m.bench_text); await walk("bench, done"); check(m.gfx.level == q0 and Game.world.sun.shadow_enabled and Game.world.water.visible and m.giants.values().all(func(g): return g.visible) and near.call() > 0, "everything is back as it was")
 	m.speed_test(); await secs(.3); await press(JOY_BUTTON_B); while m.bench: await get_tree().process_frame
 	check(m.menu.page == "options" and m.gfx.level == q0 and Game.world.sun.shadow_enabled, "B stops it"); m.menu.open("title", true); await secs(.2)
 	# a new version: the line in the menu, and its page in every state

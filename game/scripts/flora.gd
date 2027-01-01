@@ -160,7 +160,7 @@ func tree_meshes(lod: int) -> Array:
 	var out := []
 	for i in 3:
 		var h: float = tree_h[i]
-		var bark := ShaderMaterial.new(); bark.shader = load("res://shaders/bark.gdshader"); bark.set_shader_parameter("height", h); bark.set_shader_parameter("bark_a", load("res://assets/tex/bark_a.jpg")); bark.set_shader_parameter("bark_n", load("res://assets/tex/bark_n.jpg"))
+		var bark := ShaderMaterial.new(); bark.shader = load("res://shaders/bark.gdshader"); bark.set_shader_parameter("height", h); bark.set_shader_parameter("bark_a", load("res://assets/tex/bark_a.jpg")); bark.set_shader_parameter("bark_n", load("res://assets/tex/bark_n.jpg")); bark.set_shader_parameter("ground_a", load("res://assets/tex/ground_a.webp"))
 		var cards := _card_mat(h, "res://assets/tex/fir_a.webp", "res://assets/tex/fir_n.webp", false)
 		if lod == 0: out.append(_fir(40 + i, h, [30, 26, 34][i], [8, 9, 7][i], cards, bark))
 		elif lod == 1: out.append(_fir(40 + i, h, [17, 15, 19][i], [6, 6, 5][i], cards, bark))

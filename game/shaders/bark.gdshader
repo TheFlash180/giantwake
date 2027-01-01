@@ -4,6 +4,8 @@ render_mode world_vertex_coords;
 uniform float height = 18.0;
 uniform sampler2D bark_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bark_n : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D height_map : filter_linear, repeat_disable;
+uniform sampler2DArray ground_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 band = vec4(-2.0, -1.0, 1e7, 2e7);
 varying flat vec2 there;
 varying float gr;
@@ -22,5 +24,19 @@ void fragment() {
 	ALBEDO = mix(c * .62, c.g * vec3(.55, .78, .22), moss * .7) * mix(1.0, .6, g_wet);
 	ROUGHNESS = .92; SPECULAR = .25;
 	NORMAL = normalize(NORMAL * max(n.z, .2) + (TANGENT * n.x + BINORMAL * n.y) * 1.2);
+	float ds = distance(wp, g_cam), near = smoothstep(90.0, 55.0, ds);
+	vec3 wn = mat3(INV_VIEW_MATRIX) * NORMAL; float snows = snow_line(wp, .95);
+	if (UV.y < 3.0 && near > 0.0) {      // the earth and its moss, or the snow, climb a little way up the foot: no ruled line where tree and ground meet
+		float gh = wp.y - textureLod(height_map, map_uv(wp.xz), 0.0).r, rag = noise2(vec2(UV.x * 9.0, UV.y * 1.3) + wp.xz * .7) * .6 + noise2(wp.xz * 5.0 + wp.y * 4.0) * .4;
+		float foot = smoothstep(mix(.10, .62, rag) + snows * .22, 0.0, gh) * near;
+		vec3 g = texture(ground_a, vec3((wp.xz + wn.xz * gh) / 4.0, 2.0)).rgb * mix(vec3(1.0, .86, .62), vec3(.75, 1.0, .6), gr) * 1.1 * mix(1.0, .62, g_wet);
+		g = mix(g, vec3(.70, .75, .82), snows); ALBEDO = mix(ALBEDO, g, smoothstep(.15, .7, foot));
+		NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, foot * .75));
+		ALBEDO *= mix(1.0, .72, smoothstep(.9, .0, gh) * (1.0 - foot) * near);      // little light comes between the roots
+	}
+	if (snows > .01) {      // and the wind drives it against one side
+		float drift = smoothstep(.35, .95, dot(wn, normalize(vec3(.8, .1, .5))) + (noise2(UV * vec2(14.0, 1.6)) - .5) * .9 + (n.z - .9) * .8);
+		ALBEDO = mix(ALBEDO, vec3(.70, .75, .82), drift * snows * .85);
+	}
 	{ vec4 q9 = air((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; EMISSION = q9.rgb * q9.a; }
 }

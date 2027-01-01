@@ -3,7 +3,7 @@ render_mode skip_vertex_transform, cull_disabled, diffuse_burley, specular_schli
 #include "res://shaders/common.gdshaderinc"
 // Small tin creatures and plants. All they do happens here, from the clock, the ground and where Burr is:
 // the game only says how much of it has come back (alive). Written by tools/make_life.py: UV.x which piece, UV.y where its joint sits.
-uniform int kind = 0;          // 0 duck, 1 frog, 2 reed, 3 beetle, 4 flower, 5 bird, 6 sheep
+uniform int kind = 0;          // 0 duck, 1 frog, 2 reed, 3 beetle, 4 flower, 5 bird, 6 sheep, 7 butterfly, 8 mushrooms
 uniform float alive = 1.0;
 uniform float water = 30.0;
 uniform float night = 0.0;
@@ -12,6 +12,7 @@ uniform float lit = 0.0;       // the glass: eyes
 uniform vec3 paints[8] : source_color;
 uniform sampler2D height_map : filter_linear, repeat_disable;
 varying vec3 lp;
+varying flat float pick;        // which of four colours this one has
 float ht(vec2 p) { return textureLod(height_map, map_uv(p), 0.0).r; }
 mat3 rx(float a) { float c = cos(a), s = sin(a); return mat3(vec3(1, 0, 0), vec3(0, c, s), vec3(0, -s, c)); }
 mat3 rz(float a) { float c = cos(a), s = sin(a); return mat3(vec3(c, s, 0), vec3(-s, c, 0), vec3(0, 0, 1)); }
@@ -19,7 +20,7 @@ void turn(inout vec3 v, inout vec3 n, vec3 at, mat3 m) { v = at + m * (v - at); 
 // looking along f, standing on up
 mat3 stand(vec3 f, vec3 up) { vec3 x = normalize(cross(f, up)); return mat3(x, up, -normalize(cross(up, x))); }
 void vertex() {
-	vec3 v = VERTEX, n = NORMAL; lp = VERTEX; vec4 q = INSTANCE_CUSTOM; float t = TIME, ph = q.x * 6.283; int part = int(floor(UV.x + .01)); float at = UV.y;
+	vec3 v = VERTEX, n = NORMAL; lp = VERTEX; vec4 q = INSTANCE_CUSTOM; pick = q.w; float t = TIME, ph = q.x * 6.283; int part = int(floor(UV.x + .01)); float at = UV.y;
 	vec3 o = MODEL_MATRIX[3].xyz; mat3 B = mat3(MODEL_MATRIX); float big = length(B[0]); B /= big;
 	float come = smoothstep(0.0, .25, alive * 1.25 - q.x);          // one after another
 	vec2 away = o.xz; float side = part == 1 ? 1.0 : -1.0;
@@ -72,21 +73,30 @@ void vertex() {
 		else v.y += abs(sin(g)) * .07 * amp;
 		if (part == 5) { float down = min(q.z, 1.0), munch = down * sin(t * 5.0 + ph) * .05; turn(v, n, vec3(0, .98, -.46), rx(-down * 1.05 + munch + sin(g * 2.0) * .06 * amp)); v.y -= down * .1; }
 	}
+	else if (kind == 7) {      // from one resting place to another, resting with slow wings; up and away from Burr; gone at night and in the wet
+		float T = t / (5.0 + q.y * 5.0) + q.x * 9.0, i = floor(T), k = smoothstep(.42, 1.0, fract(T));
+		vec2 a = vec2(hash12(vec2(i, ph)), hash12(vec2(i + 7.0, ph))) - .5, b = vec2(hash12(vec2(i + 1.0, ph)), hash12(vec2(i + 8.0, ph))) - .5; float go = sin(k * 3.1416);
+		vec2 p = o.xz + mix(a, b, k) * 6.5 + vec2(sin(t * 2.3 + ph), cos(t * 1.9 + ph * 2.0)) * .45 * go, f = normalize(b - a + .001); vec2 d = p - g_player.xz; float dl = length(d), fl = smoothstep(3.6, 1.2, dl);
+		p += d / max(dl, .1) * fl * 1.8; f = normalize(mix(f, d / max(dl, .1), fl * .7)); float air = max(go, fl), beat = mix(.75 + .55 * sin(t * 1.3 + ph), sin(t * 21.0 + ph) * 1.05 + .2, smoothstep(0.0, .15, air));
+		if (part == 1 || part == 2) turn(v, n, vec3(0), rz(side * beat));
+		B = stand(vec3(f.x, 0, f.y), vec3(0, 1, 0)); o = vec3(p.x, ht(p) + .34 + go * (.5 + q.y * .7) + fl * 1.3 + sin(t * 3.1 + ph) * .12 * air, p.y); away = p; come *= (1.0 - smoothstep(.2, .6, night)) * (1.0 - smoothstep(.45, .8, g_wet));
+	} else if (kind == 8) { float l = distance(o, g_player.xyz), duck = smoothstep(2.1, .9, l); v.y *= 1.0 - duck * .45; v.xz *= 1.0 + duck * .12; }
 	float far = kind == 5 ? 1.0 : smoothstep(reach, reach * .82, distance(away, g_cam.xz)); come *= far;
-	if (come < .004) { VERTEX = vec3(0.0); } else { v = o + B * (v * big * (kind == 2 || kind == 4 ? come : min(come * 1.4, 1.0))); VERTEX = (VIEW_MATRIX * vec4(v, 1.0)).xyz; }
+	if (come < .004) { VERTEX = vec3(0.0); } else { v = o + B * (v * big * (kind == 2 || kind == 4 || kind == 8 ? come : min(come * 1.4, 1.0))); VERTEX = (VIEW_MATRIX * vec4(v, 1.0)).xyz; }
 	NORMAL = normalize((VIEW_MATRIX * vec4(B * n, 0.0)).xyz);
 }
 void fragment() {
 	int layer = int(floor(COLOR.b * 8.0)), paint = int(floor(COLOR.a * 16.0)) & 7; float ao = COLOR.r, fine = noise2(lp.xy * 34.0 + lp.z * 27.0), wide = noise2(lp.zx * 7.0 + lp.y * 9.0);
+	if (kind > 6 && paint == 1) paint = pick < .25 ? 1 : pick < .5 ? 2 : pick < .75 ? 4 : 5;
 	vec3 c = paints[paint]; float m = .1, r = .5;
 	if (layer == 2) { c = vec3(.085, .08, .078); m = .7; r = .5; } else if (layer == 3) { c = vec3(.42, .41, .39); m = .85; r = .34; } else if (layer == 5) { c = vec3(.17, .105, .055); m = 0.0; r = .8; } else if (layer == 6) { c = vec3(.58, .33, .15); m = .85; r = .33; }
 	c *= .82 + fine * .3;
-	if (kind != 2 && kind != 4 && kind != 5) { float rust = smoothstep(.62, .86, wide * .75 + fine * .35 + (1.0 - ao) * .25); c = mix(c, vec3(.17, .07, .028), rust * .75); r = mix(r, .85, rust); m *= 1.0 - rust * .6; float bare = COLOR.g * smoothstep(.3, .6, fine); c = mix(c, vec3(.5, .47, .43), bare * .7); m = mix(m, .8, bare); }
+	if (kind != 2 && kind != 4 && kind != 5 && kind != 7) { float rust = smoothstep(.62, .86, wide * .75 + fine * .35 + (1.0 - ao) * .25); c = mix(c, vec3(.17, .07, .028), rust * .75); r = mix(r, .85, rust); m *= 1.0 - rust * .6; float bare = COLOR.g * smoothstep(.3, .6, fine); c = mix(c, vec3(.5, .47, .43), bare * .7); m = mix(m, .8, bare); }
 	if (kind == 2 || kind == 4) { c *= mix(.6, 1.1, smoothstep(0.0, .5, lp.y)); if (layer == 6) c *= vec3(.42, .36, .34); BACKLIGHT = c * .5; r = .45; m = layer == 6 ? .8 : .15; }
-	if (kind == 5) BACKLIGHT = c * .5;
+	if (kind == 5 || kind == 7) BACKLIGHT = c * .5;
 	c *= mix(.45, 1.0, smoothstep(0.0, .8, ao)); r = mix(r, .2, g_wet * .6);
 	if (lit > 0.0) { ALBEDO = vec3(.05, .03, .01); EMISSION = vec3(1.0, .56, .16) * lit * (1.0 + night); ROUGHNESS = .1; }
-	else { ALBEDO = c; ROUGHNESS = r; METALLIC = m; SPECULAR = .45; AO = ao; AO_LIGHT_AFFECT = .25; }
+	else { ALBEDO = c; ROUGHNESS = r; METALLIC = m; SPECULAR = .45; AO = ao; AO_LIGHT_AFFECT = .25; if (kind == 8 && paint == 3) EMISSION = vec3(.25, .85, .62) * smoothstep(.3, .9, night) * .55; }
 	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 	{ vec4 q9 = air((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; EMISSION = EMISSION * (1.0 - q9.a * .5) + q9.rgb * q9.a; }
 }

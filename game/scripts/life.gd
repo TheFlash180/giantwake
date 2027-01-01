@@ -1,17 +1,18 @@
 class_name Life
 extends Node3D
-## Small life that comes back with each giant. Marrow: ducks, frogs and reeds at the lake. Thresher: seed beetles and flowers.
+## Small life that comes back with each giant. Marrow: ducks, frogs and reeds at the lake. Thresher: seed beetles, flowers, butterflies, and mushrooms in the woods.
 ## Heron: birds. Wether: bell sheep. Widow: lights, smoke and fireflies in the keepers' village.
 ## Nearly all of it moves in shaders/life.gdshader. Here: where it stands, how much has come back, the sheep nearest Burr, and splashes.
 
 const VILLAGE := Vector2(-240, 888)
 const KINDS := {  # name: [giant, kind in the shader, seen to, shadows]
 	"duck": ["marrow", 0, 170.0, true], "frog": ["marrow", 1, 60.0, false], "reed": ["marrow", 2, 110.0, false],
-	"beetle": ["thresher", 3, 80.0, true], "flower_a": ["thresher", 4, 85.0, false], "flower_b": ["thresher", 4, 85.0, false], "flower_c": ["thresher", 4, 85.0, false],
+	"beetle": ["thresher", 3, 80.0, true], "flower_a": ["thresher", 4, 85.0, false], "flower_b": ["thresher", 4, 85.0, false], "flower_c": ["thresher", 4, 85.0, false], "fly": ["thresher", 7, 55.0, false], "caps": ["thresher", 8, 48.0, false],
 	"bird": ["heron", 5, 0.0, false], "sheep": ["wether", 6, 200.0, true]}
 const PAINTS := {
 	"duck": ["2f6f78", "d9792b", "7a5b38", "2c5a45", "8a8a80", "c9a24b", "3a4a52", "e6dcc2"], "frog": ["5a8a3a", "c8702c", "8aa04a", "4f8f3c", "8a8a80", "c9a24b", "3c5a34", "e6dcc2"],
 	"beetle": ["7a2f24", "b5442c", "8a5a2c", "33503a", "8a8a80", "c9a24b", "2c2a2c", "e6dcc2"], "bird": ["dcd6c4", "c4502e", "8aa0a8", "5a6a70", "a8a498", "b9c4c4", "3a4448", "efe9d8"],
+	"fly": ["8a8a80", "d9792b", "6fa7b0", "4a5a50", "e6c04a", "c8503c", "2c2a2c", "e6dcc2"], "caps": ["d8ccae", "b5442c", "c98a3a", "8fb8a0", "9a5a38", "d8c9a0", "3a342c", "e6dcc2"],
 	"sheep": ["cfc7b2", "a83a2a", "8a7a5c", "4a5a50", "9a927e", "c9a24b", "34302f", "e4dcc6"], "plant": ["6a8a3a", "d2503a", "e8e0c8", "4c6e2a", "9a8a5a", "e9b93c", "6a4a8a", "8c6cc0"]}
 const FLOCKS := [[-250, 900, 52.0], [-120, 110, 58.0], [820, 60, 60.0], [120, -760, 70.0], [-900, 120, 62.0], [240, 1060, 66.0]]      # where the birds wheel, and how high
 const HOMES := [[-72, 1044, 9], [-324, 948, 6]]             # where sheep graze, and how many
@@ -45,7 +46,7 @@ func _init(m: Node) -> void: main = m; name = "Life"
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; r.seed = 41
 	for id in Game.ORDER: alive[id] = 1.0 if Game.is_awake(id) else 0.0
-	_village(); _shore(); _fields(); _birds(); _sheep(); _fireflies()
+	_village(); _shore(); _fields(); _birds(); _sheep(); _fireflies(); _small()
 	for id in alive: _come(id)
 	_slow()
 
@@ -113,6 +114,7 @@ func _fields() -> void:
 		var h := w.height(x, z)
 		if h < 32.5 or h > 190.0 or w.normal(x, z).y < .92 or w.control(x, z).b > .35: continue
 		var kind: String = names[r.randi() % 3]; var long := r.randf_range(7.0, 17.0); var a := r.randf() * TAU; var d := Vector2(cos(a), sin(a))
+		drifts.append(Vector3(x, long, z))
 		for k in int(long * 4.5):
 			var u := (r.randf() + r.randf() - 1.0) * long; var v := (r.randf() + r.randf() - 1.0) * long * .38; var px := x + d.x * u - d.y * v; var pz := z + d.y * u + d.x * v; var c := w.control(px, pz)
 			if c.r > .25 or _taken(px, pz) or w.normal(px, pz).y < .86: continue
@@ -121,6 +123,55 @@ func _fields() -> void:
 			var way := r.randf(); if not _taken(x, z) and not _taken(x + 9, z) and not _taken(x - 9, z) and not _taken(x, z + 9) and not _taken(x, z - 9): for k in r.randi_range(2, 4): be.append([_spin(x + r.randf_range(-2, 2), h, z + r.randf_range(-2, 2), r.randf_range(.85, 1.25)), Color(r.randf(), r.randf(), way, 0)])
 	for n in fl: _scatter(n, fl[n], 110.0, 2.0)
 	_scatter("beetle", be, 96.0, 14.0)
+
+var drifts := []                  # where flowers stand: x, how long, z
+## the very small, made here: a butterfly of tin, 34 cm over its wings, and three mushrooms together
+func _paint(st: SurfaceTool, part: float, layer: int, paint: int, ao := 1.0) -> void: st.set_uv(Vector2(part + .005, 0.0)); st.set_color(Color(ao, 0.0, (layer + .5) / 8.0, (paint + .5) / 16.0))
+func _make_fly() -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [1.0, -1.0]:
+		for w in [[[.0, -.05], [.06, -.13], [.14, -.16], [.17, -.11], [.13, -.03], [.0, .01]], [[.0, .0], [.11, -.01], [.13, .05], [.09, .11], [.04, .12], [.0, .05]]]:      # fore wing and hind wing
+			var mid := Vector2.ZERO; for p in w: mid += Vector2(p[0], p[1]) / w.size()
+			for ring in [[1.0, 2, 6, 0.0], [.74, 0, 1, .003]]:      # a dark rim, and the colour on both faces of it
+				for face in [1.0, -1.0] if ring[3] > 0.0 else [1.0]:
+					for i in w.size():
+						for c in [mid, Vector2(w[i][0], w[i][1]), Vector2(w[(i + 1) % w.size()][0], w[(i + 1) % w.size()][1])]:
+							var q: Vector2 = mid + (c - mid) * ring[0]; _paint(st, 1.0 if side > 0.0 else 2.0, ring[1], ring[2]); st.set_normal(Vector3(0, face, 0)); st.add_vertex(Vector3(q.x * side, ring[3] * face, q.y))
+	var along := [[-.11, .0], [-.085, .014], [-.02, .012], [.09, .006], [.11, .0]]
+	for i in 4: for k in 5:
+		var a := k * TAU / 5; var b := (k + 1) * TAU / 5; var l: Array = along[i]; var m: Array = along[i + 1]
+		for q in [[l, a], [m, a], [m, b], [l, a], [m, b], [l, b]]: _paint(st, 0.0, 2, 6); var n := Vector3(cos(q[1]), sin(q[1]), 0); st.set_normal(n); st.add_vertex(n * q[0][1] + Vector3(0, 0, q[0][0]))
+	return st.commit()
+func _make_caps() -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for c in [[0.0, 0.0, .24, .105, .0], [.15, .06, .15, .07, .25], [-.07, .14, .105, .052, -.2]]:      # where, how high, how wide, how it leans
+		var h: float = c[2]; var w: float = c[3]; var foot := Vector3(c[0], -.03, c[1]); var top := foot + Vector3(c[4] * h * .6, h + .03, 0.0)
+		#            along the stem, out, layer, paint, shade
+		var rows := [[0.0, w * .26, 0, 0, .5], [.5, w * .17, 0, 0, .8], [1.0, w * .2, 0, 0, .5], [1.0 - w * .25 / h, w * .95, 0, 3, .7], [1.0 - w * .12 / h, w, 0, 1, .9], [1.0 + w * .35 / h, w * .78, 0, 1, 1.0], [1.0 + w * .62 / h, w * .4, 0, 1, 1.0], [1.0 + w * .7 / h, 0.0, 0, 1, 1.0]]
+		for i in rows.size() - 1:
+			var l: Array = rows[i]; var m: Array = rows[i + 1]; var up := Vector2((m[0] - l[0]) * h, l[1] - m[1]); if up.length() < .0001: up = Vector2(0, -1)
+			if i == 2: up = Vector2(.2, -1.0)
+			up = up.normalized()
+			for k in 9:
+				for q in [[l, k], [m, k], [m, k + 1], [l, k], [m, k + 1], [l, k + 1]]:
+					var a: float = q[1] * TAU / 9; var o := Vector3(cos(a), 0, sin(a)); _paint(st, 0.0, 0, m[3], q[0][4]); st.set_normal(Vector3(o.x * up.x, up.y, o.z * up.x).normalized()); st.add_vertex(foot.lerp(top, q[0][0]) + o * q[0][1])
+	return st.commit()
+
+func _small() -> void:
+	if Props.meshes.is_empty(): Props._load()
+	Props.meshes.fly = _make_fly(); Props.meshes.caps = _make_caps(); var w := Game.world; var fl := []; var ca := []
+	for i in drifts.size():      # over the flowers
+		var d: Vector3 = drifts[i]; if i % 2 and i > 40: continue
+		for k in r.randi_range(2, 5): var x := d.x + r.randf_range(-.5, .5) * d.y; var z := d.z + r.randf_range(-.5, .5) * d.y; if not _taken(x, z): fl.append([_spin(x, w.height(x, z), z, r.randf_range(.8, 1.25)), _own()])
+	if w.flora: for t: Vector3 in w.flora.tree_spots:      # at the foot of a tree in the woods, one in four
+		if r.randf() > .25 or w.control(t.x, t.y).b < .4: continue
+		for k in r.randi_range(1, 3):
+			var a := r.randf() * TAU; var far := r.randf_range(.75, 2.2); var x := t.x + cos(a) * far; var z := t.y + sin(a) * far
+			if _taken(x, z) or w.control(x, z).r > .06 or w.normal(x, z).y < .8 or w.flora.is_built(x, z): continue
+			ca.append([_spin(x, w.height(x, z), z, r.randf_range(.9, 1.9)), _own()])
+		if r.randf() < .05: fl.append([_spin(t.x + 3.0, w.height(t.x + 3.0, t.y), t.y, r.randf_range(.8, 1.2)), _own()])
+	if Game.testing: print("butterflies ", fl.size(), ", mushrooms ", ca.size())
+	_scatter("fly", fl, 96.0, 7.0); _scatter("caps", ca, 64.0, 1.0)
 
 func _birds() -> void:
 	for q in FLOCKS:

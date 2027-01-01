@@ -21,6 +21,7 @@ void fragment() {
 	vec4 a = texture(tex_a, UV); ALPHA = a.a * (1.0 + max(textureQueryLod(tex_a, UV).x, 0.0) * .3); ALPHA_SCISSOR_THRESHOLD = .45;
 	if (veil(wp, FRAGCOORD.xy) < .5) discard;
 	ALBEDO = mix(vec3(dot(a.rgb, vec3(.35, .55, .1))), a.rgb, .82) * tint * mix(.45, 1.1, high) * mix(1.0, .8, g_wet);
+	{ float up = abs((INV_VIEW_MATRIX * vec4(normalize(NORMAL), 0.0)).y), sn = snow_line(wp, .95); ALBEDO = mix(ALBEDO * mix(vec3(1.0), vec3(.9, .72, .55), sn), vec3(.74, .78, .84), sn * smoothstep(.35, .75, up + (noise2(wp.xz * 9.0) - .5) * .5) * smoothstep(.1, .5, high)); }      // it lies on the leaves, and the rest is brown with frost
 	vec3 n = texture(tex_n, UV).xyz * 2.0 - 1.0; vec3 s = FRONT_FACING ? NORMAL : -NORMAL;
 	NORMAL = normalize(s * max(n.z, .3) + (TANGENT * n.x + BINORMAL * n.y) * .8);
 	ROUGHNESS = mix(.75, .45, g_wet); SPECULAR = .22; AO = mix(.45, 1.0, high); AO_LIGHT_AFFECT = .4;

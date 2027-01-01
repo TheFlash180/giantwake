@@ -1,3 +1,11 @@
+**Giantwake 1.8.4**
+
+New in 1.8.4:
+- **The giants' track** is worn, not painted: ragged edges, islands of grass, stony and trodden earth, and puddles when it rains, with drops ringing on them.
+- **Cliffs and bare rock** have cracks and grain when you stand in front of them, where they were a blur.
+- **Lamp posts in the lake** stand on stone piers. They seemed to float.
+- **Goal marks** that lie the same way no longer stand on top of each other, so the distance can be read.
+
 **Giantwake 1.8.3**
 
 New in 1.8.3:

@@ -33,6 +33,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - **Gate:** testers can say in one sentence how each giant differs, and most finish the game.
 6. **Character and picture.** Gestures for Burr (hurt, proud, cold, curious), blended trees, light on the forest floor, small life close up.
    - Done in 1.8.1: one picture of the woods from above (`flora.gd` `_wood`) darkens the earth under trees, and past the reach of the real shadows gives every tree a shadow on the ground and on its neighbours. Low gains most: its trees cast real shadows only to 30 m. Ferns (`fern.gdshader`) stand in beds, as tall as real ones; they sway, part before Burr, are brown where the land is dry, and grow in with distance instead of popping up.
+   - Built, for the version after 1.8.1: stones, boulders and fallen trunks grow in the same way (`reach` in `rock.gdshader` and `crag.gdshader`); before, whole groups of them appeared at once.
    - **Gate:** side by side with three admired games of its size, in stills and moving, no area is clearly the weak one.
 7. **Sound and music.** Mix on real speakers and headphones; music that follows what happens; each giant recognised with eyes closed.
    - **Gate:** testers score both 4 of 5 or better.

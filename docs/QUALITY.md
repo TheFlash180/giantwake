@@ -2,10 +2,10 @@
 Nothing of `ONLINE.md` is built until every **gate** here is passed. A gate is passed by a measurement or by people playing, never by an opinion.
 What this can't be: a game with a big studio's cast, film scenes and hundred hours. What it can be: a short game where nothing that is there feels cheaper than in one.
 
-## Where it stands (1 January 2027, version 1.8.0)
+## Where it stands (1 January 2027, version 1.8.1)
 | Area | Known | Not known, or not good enough |
 |---|---|---|
-| Speed | On an RTX 4070 Ti SUPER at 2560x1440 (1.8.0, four views, all at 100% 3D resolution): Low 301 to 328 pictures a second, Medium 215 to 240, High 147 to 183, Ultra 93 to 139. Slowest 1 in 100: 8.1 ms on High, 12.4 on Ultra. Against 1.3.1 the forest is faster (High 134 to 147, Ultra 80 to 93) though more is drawn; Low and Medium can't be compared, 1.3.1 ran them at 50 and 58%. Dearest on Ultra by a giant: sun shadows 2.5 ms, dark corners 1.5, ground 1.4, giants 1.1 | One very fast card only. The woods and ferns after 1.8.0 are not measured |
+| Speed | On an RTX 4070 Ti SUPER at 2560x1440 (1.8.0, four views, all at 100% 3D resolution): Low 301 to 328 pictures a second, Medium 215 to 240, High 147 to 183, Ultra 93 to 139. Slowest 1 in 100: 8.1 ms on High, 12.4 on Ultra. Against 1.3.1 the forest is faster (High 134 to 147, Ultra 80 to 93) though more is drawn; Low and Medium can't be compared, 1.3.1 ran them at 50 and 58%. Dearest on Ultra by a giant: sun shadows 2.5 ms, dark corners 1.5, ground 1.4, giants 1.1 | One very fast card only. The woods and ferns of 1.8.1 are not measured |
 | Steadiness | No hitch over 50 ms in the last report (1.3.1); robots play the whole game with a clean log and nothing piling up | No reports from other computers |
 | Driving | Every road can be driven at any speed; a swinging knee no longer throws the wheel | No person has judged 1.1.0 yet |
 | Gameplay | The owner finished it and called it fun overall. Five giants, each freed its own way; 10 runs, 80 sparks; a friend's best runs can ride along | No new player has been watched. Unknown: where they get lost, what bores them, how long it lasts, whether the five feel different enough |
@@ -32,7 +32,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - Done in 1.8.0: each waking sends its light over the valley, what it changes changes behind it, and every giant has a moment of its own in the air (rain on the lens, seeds, a gust of feathers, tolling rings, rising lights).
    - **Gate:** testers can say in one sentence how each giant differs, and most finish the game.
 6. **Character and picture.** Gestures for Burr (hurt, proud, cold, curious), blended trees, light on the forest floor, small life close up.
-   - Built, for the version after 1.8.0: one picture of the woods from above (`flora.gd` `_wood`) darkens the earth under trees, and past the reach of the real shadows gives every tree a shadow on the ground and on its neighbours. Low gains most: its trees cast real shadows only to 30 m. Ferns (`fern.gdshader`) stand in beds, as tall as real ones; they sway, part before Burr, are brown where the land is dry, and grow in with distance instead of popping up.
+   - Done in 1.8.1: one picture of the woods from above (`flora.gd` `_wood`) darkens the earth under trees, and past the reach of the real shadows gives every tree a shadow on the ground and on its neighbours. Low gains most: its trees cast real shadows only to 30 m. Ferns (`fern.gdshader`) stand in beds, as tall as real ones; they sway, part before Burr, are brown where the land is dry, and grow in with distance instead of popping up.
    - **Gate:** side by side with three admired games of its size, in stills and moving, no area is clearly the weak one.
 7. **Sound and music.** Mix on real speakers and headphones; music that follows what happens; each giant recognised with eyes closed.
    - **Gate:** testers score both 4 of 5 or better.

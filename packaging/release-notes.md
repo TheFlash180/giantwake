@@ -1,3 +1,11 @@
+**Giantwake 1.8.1**
+
+New in 1.8.1:
+
+- **The map takes you to your rides:** choose a ride against the clock that you have ridden before, press A, and you stand before its arch. Before, A only set another mark there. Marks now have their own button alone: X, or a right click.
+- **Deeper woods:** the ground is dark under the trees, every tree throws a shadow however far away it stands, and ferns grow in beds between the trunks. They sway, make room for Burr, and turn from brown to green when the land wakes.
+- **Speed test:** it gives every quality its own 3D resolution, whatever you chose in Options, so two reports can be compared. It looks at the forest more closely, too, and takes about two minutes.
+
 **Giantwake 1.8.0**
 
 New in 1.8.0:

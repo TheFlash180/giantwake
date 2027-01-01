@@ -20,6 +20,11 @@ func run() -> void:
 				if (await to_point(s.at + s.f * 2.5 + Vector3.UP * .6, 2.6, 12.0)) >= 0.0: ok = true; break
 			check(ok, "waystone %d %s" % [i + 1, s.at])
 		return
+	if Game.has("starts"):      # from the map to every ride: on its feet before the arch, and the ride can begin
+		for i in m.runs.list.size():
+			Game.S.times["run%d" % i] = 99.0; await m.travel({"run": i}); await secs(1.5); var r: Dictionary = m.runs.list[i]; var d: float = p.global_position.distance_to(r.pts[0]); var high: float = p.global_position.y - Game.world.height(p.global_position.x, p.global_position.z)
+			check(p.grounded and not p.frozen and d < 5.0 and absf(high) < 1.5, "%s: %.1f m from its arch, %.2f m up" % [r.name, d, high])
+		return
 	for i in range(int(Game.opt("from", "0")), mini(int(Game.opt("to", "10")), 10)):
 		var r: Dictionary = m.runs.list[i]
 		if m.runs.WAS.has(i):      # a gold from the old route stays gold, and gives way to a ride of the new one that is as good

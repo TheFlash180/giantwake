@@ -71,6 +71,11 @@ func _do(k: String, v: String) -> void:
 		"begin": m.begin(); await _t(2.0)
 		"skipintro": Game.S.played = 60.0; m.begin(); await _t(3.0)
 		"page": m.menu.open(v); await _t(.5)
+		"spot":      # the map with a place chosen by its name, _ for a space: spot:Bell_round   with + it was ridden before
+			if v.ends_with("+"): for i in 10: Game.S.times["run%d" % i] = 64.0
+			m.menu.open("map"); await _t(.4); var mv: MapView = m.menu.body.get_child(0)
+			for q in mv.spots: if q.name == v.trim_suffix("+").replace("_", " "): (q.b as Button).grab_focus()
+			await _t(.6)
 		"tab": m.menu._tab(int(v)); await _t(.5)
 		"back": m.menu.back(); await _t(.5)
 		"close": m.menu.close(); await _t(.2)

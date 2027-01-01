@@ -329,7 +329,7 @@ func rock_mat(mesh: Mesh, grey: float, moss: float, tint := Color.WHITE) -> Shad
 
 func _stones() -> void:
 	var M := "res://assets/models/"
-	var rocks := {}; var root: Node = load(M + "crags.glb").instantiate(); for c in root.find_children("crag_*", "MeshInstance3D", true, false): rocks[str(c.name)] = c.mesh
+	beds_of.seed = 9; beds_of.frequency = .022; beds_of.fractal_octaves = 2; var rocks := {}; var root: Node = load(M + "crags.glb").instantiate(); for c in root.find_children("crag_*", "MeshInstance3D", true, false): rocks[str(c.name)] = c.mesh
 	root.free(); var skin := ShaderMaterial.new(); skin.shader = load("res://shaders/crag.gdshader"); skin.set_shader_parameter("tex_a", load("res://assets/tex/ground_a.webp")); skin.set_shader_parameter("tex_n", load("res://assets/tex/ground_n.webp"))
 	# file, spacing, smallest, largest, seen to, solid, where (0 open ground, 1 slopes, 2 forest floor), chance, grey, moss, sunk
 	for k in [["namaqualand_boulder_02", 46.0, .5, 1.9, 420.0, true, 0, .34, .75, .5, .25], ["stones", 34.0, .4, 1.7, 300.0, true, 0, .3, .5, .7, .2], ["rock_moss_set_01", 15.0, .35, 1.1, 170.0, false, 0, .28, .3, .3, .2],
@@ -363,16 +363,27 @@ func _stones() -> void:
 				var tf := Transform3D(b, Vector3(x, y, z) - up * s * k[10] * 1.5); var low: bool = not k[5] and not fern      # small stones and fallen trunks: solid too, all but the smallest, and none where giants and runs go
 				if low and is_open(x, z) or not fern and is_built(x, z, s): continue
 				cells[key][v].append(tf); if not low or s > .85: solid.append([v, tf])
+				if fern: for n in int(smoothstep(-.1, .45, beds_of.get_noise_2d(x, z)) * 3.9):      # where they like it they stand in beds
+					var a := rng.randf() * TAU; var q := Vector3(cos(a), 0, sin(a)) * rng.randf_range(.7, 1.9); var cv := rng.randi() % ms.size(); q += Vector3(x, 0, z); if w.control(q.x, q.z).r > .06: continue
+					q.y = w.height(q.x, q.z) - .03; if not cells[key].has(cv): cells[key][cv] = []
+					cells[key][cv].append(Transform3D((b * Basis(Vector3.UP, a * 3.0)).scaled(Vector3.ONE * rng.randf_range(.75, 1.25)), q))
 		var mats := []
-		for m in ms: mats.append(null if fern else (skin if own else rock_mat(m, k[8], k[9])))
+		for m in ms: mats.append(_fern_mat(m) if fern else (skin if own else rock_mat(m, k[8], k[9])))
 		for key in cells:
 			for v in cells[key]: if cells[key][v].size(): stone_nodes.append([_multi(ms[v], cells[key][v], [0.0, k[4]], not fern, mats[v]), k[4], k[5]])
 		if not fern: _solid(names, ms, solid)
 
+var fern_mats: Array[ShaderMaterial] = []
+var beds_of := FastNoiseLite.new()
+func _fern_mat(m: Mesh) -> ShaderMaterial:
+	var o: StandardMaterial3D = m.surface_get_material(0); var f := ShaderMaterial.new(); f.shader = load("res://shaders/fern.gdshader")
+	f.set_shader_parameter("tex_a", o.albedo_texture); f.set_shader_parameter("tex_n", o.normal_texture); fern_mats.append(f); return f
+const FERNS := 46.0                # how far a fern is seen; its group stays as long as one of them may be
 var stone_nodes := []
 ## how fine the stones are, and how far the small ones and the ferns are seen
 func stone_detail(bias: float, far: float) -> void:
-	for q in stone_nodes: q[0].lod_bias = bias; q[0].visibility_range_end = q[1] if q[2] else q[1] * far
+	for m in fern_mats: m.set_shader_parameter("reach", FERNS * far)
+	for q in stone_nodes: q[0].lod_bias = bias; q[0].visibility_range_end = FERNS * far + CELL * .6 if q[1] == FERNS else q[1] if q[2] else q[1] * far
 
 func _solid(names: Array, ms: Array, list: Array) -> void:
 	var shapes := []

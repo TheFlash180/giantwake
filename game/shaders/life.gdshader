@@ -95,7 +95,7 @@ void fragment() {
 	if (kind == 2 || kind == 4) { c *= mix(.6, 1.1, smoothstep(0.0, .5, lp.y)); if (layer == 6) c *= vec3(.42, .36, .34); BACKLIGHT = c * .5; r = layer == 6 ? .45 : .72; m = layer == 6 ? .8 : 0.0; }
 	if (kind == 5 || kind == 7) BACKLIGHT = c * .5;
 	if (kind == 8) {      // dull skin with pale flecks on the cap, earth at the foot, snow on top where there is snow
-		vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn = mat3(INV_VIEW_MATRIX) * normalize(NORMAL); m = 0.0; r = .78;
+		vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn = mat3(INV_VIEW_MATRIX) * normalize(FRONT_FACING ? NORMAL : -NORMAL); m = 0.0; r = .78;
 		if (paint != 0 && paint != 3) { float fleck = smoothstep(.70, .78, noise2(vec2(atan(lp.z, lp.x) * 7.0 + pick * 30.0, lp.y * 62.0) + lp.xz * 26.0)); c = mix(c * mix(.72, 1.08, wide), vec3(.72, .66, .52), fleck * .8); BACKLIGHT = c * .25; }
 		else c *= mix(vec3(.38, .30, .20), vec3(.86, .80, .68), smoothstep(0.0, .1, lp.y)) * (.75 + fine * .35);
 		c = mix(c, vec3(.74, .78, .84), snow_line(wp, abs(wn.y)) * step(ao, 1.01) * smoothstep(.45, .7, wn.y));

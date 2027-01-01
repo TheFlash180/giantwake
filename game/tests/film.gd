@@ -150,6 +150,7 @@ func _do(k: String, v: String) -> void:
 				if c9.multimesh.mesh != Props.meshes[sv[0]]: continue
 				if n9 == int(sv[1]): ms = c9.multimesh; so = c9.position + ms.get_instance_transform(0).origin; break
 				n9 += 1
+			for g9 in m.life.alive: if Game.is_awake(g9): m.life.alive[g9] = 1.0; m.life._come(g9)      # else it takes its 22 seconds to come back
 			var sd := float(sv[2]); p.put(m.ground(so.x + sd * 1.5 + 4.0, so.z + 5.0, .7), Vector3.FORWARD); await _do("eye", "%f,%f,%f,%f,%f,.25,48" % [so.x + sd * .8, so.z + sd * .6, .35 + sd * .2, so.x, so.z]); await _t(3.0)
 		"mist": m.weather.mist(v == "1")
 		"rain": m.weather.rain_t = float(v); m.weather.fast = true

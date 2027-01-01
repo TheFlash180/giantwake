@@ -12,6 +12,7 @@ const P := [
 ]
 var main: Node
 var level := 2                 # the preset in use
+var own_scale := true          # false during the speed test: every quality with the dots that belong to it, or two reports can't be compared
 var auto_scale := 1.0          # lowered a notch when the graphics card cannot keep up
 var slow := 0.0
 var fast := 0.0
@@ -100,7 +101,7 @@ func _notification(what: int) -> void:
 static func share(l: int, screen: Vector2) -> float: return clampf(sqrt(P[l].dots * 1e6 / maxf(screen.x * screen.y, 1.0)), .4, 1.0)
 
 func _scale() -> void:
-	var vp := get_viewport(); var s: float = clampf((share(level, vp.get_visible_rect().size if not vp is Window else Vector2((vp as Window).size)) if Game.set_.scale <= 0.0 else Game.set_.scale) * auto_scale, .34, 1.0)
+	var vp := get_viewport(); var s: float = clampf((share(level, vp.get_visible_rect().size if not vp is Window else Vector2((vp as Window).size)) if Game.set_.scale <= 0.0 or not own_scale else Game.set_.scale) * auto_scale, .34, 1.0)
 	if Game.testing: vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = 1.0; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA; return
 	if get_window().mode == Window.MODE_MINIMIZED: return
 	if s > .97: s = 1.0

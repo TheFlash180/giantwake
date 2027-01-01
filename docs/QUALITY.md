@@ -5,7 +5,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
 ## Where it stands (1 January 2027, version 1.8.0)
 | Area | Known | Not known, or not good enough |
 |---|---|---|
-| Speed | On an RTX 4070 Ti SUPER at 2560x1440 (1.3.1, four views): Low 381 to 409 pictures a second, Medium 262 to 306, High 134 to 175, Ultra 80 to 150. Dearest on High: sun shadows 1.3 ms, giants 1.1, dark corners .95 | One very fast card only. 1.5.0 and 1.6.0 draw finer mountains and more trees and bushes on High and Ultra: not measured since |
+| Speed | On an RTX 4070 Ti SUPER at 2560x1440 (1.8.0, four views, all at 100% 3D resolution): Low 301 to 328 pictures a second, Medium 215 to 240, High 147 to 183, Ultra 93 to 139. Slowest 1 in 100: 8.1 ms on High, 12.4 on Ultra. Against 1.3.1 the forest is faster (High 134 to 147, Ultra 80 to 93) though more is drawn; Low and Medium can't be compared, 1.3.1 ran them at 50 and 58%. Dearest on Ultra by a giant: sun shadows 2.5 ms, dark corners 1.5, ground 1.4, giants 1.1 | One very fast card only. The woods and ferns after 1.8.0 are not measured |
 | Steadiness | No hitch over 50 ms in the last report (1.3.1); robots play the whole game with a clean log and nothing piling up | No reports from other computers |
 | Driving | Every road can be driven at any speed; a swinging knee no longer throws the wheel | No person has judged 1.1.0 yet |
 | Gameplay | The owner finished it and called it fun overall. Five giants, each freed its own way; 10 runs, 80 sparks; a friend's best runs can ride along | No new player has been watched. Unknown: where they get lost, what bores them, how long it lasts, whether the five feel different enough |

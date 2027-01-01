@@ -84,18 +84,22 @@ func _gather() -> void:
 		var g: Giant = main.giants[id]; var met: bool = id in S.met or Game.is_awake(id)
 		if met: spots.append({name = id.capitalize(), at = g.pos, kind = "giant", id = id})
 		elif Game.is_awake("marrow") and (id != "widow" or S.awake.size() == 4) or id == "marrow": spots.append({name = "Something large", at = g.pos, kind = "unmet", id = id})
+	var rides := {}
 	for q in main.travel_spots():
+		if q.has("run"): rides[q.run] = q; continue
 		var it := {name = q.name, at = q.at, kind = "round" if q.has("round") else "stone", go = q}
 		if q.has("stone"): it.stone = q.stone
 		if q.has("giant"):      # the heart belongs to the giant that is there already
 			for s in spots: if s.get("id", "") == q.giant: s.go = q
 		else: spots.append(it)
 	for i in main.runs.starts().size(): spots.append({name = Story.RUNS[i][0], at = main.runs.starts()[i], kind = "run", run = i})
+	for s in spots: if s.kind == "run" and rides.has(s.run): s.go = rides[s.run]
 	for s in spots: s.at = Vector3(s.at)
 
 ## what is known about it, in words
 func _tell(i: int) -> void:
 	for c in words.get_children(): words.remove_child(c); c.queue_free()
+	menu.map_go = i >= 0 and spots[i].has("go"); menu._foot()
 	if i < 0: return
 	var q: Dictionary = spots[i]; var S: Dictionary = Game.S; var lines := []; var sub := ""; var act := ""
 	match q.kind:
@@ -113,7 +117,7 @@ func _tell(i: int) -> void:
 			sub = "A ride against the clock"; var k := "run%d" % q.run; var par: Array = main.runs.held_par(q.run)
 			if S.times.has(k): var t: float = S.times[k]; lines.append(["Your best", Ui.clock(t)]); lines.append(["Medal", "Gold" if t <= par[0] else "Silver" if t <= par[1] else "Bronze" if t <= par[2] else "None yet"])
 			else: lines.append(["", "Not ridden yet"])
-			lines.append(["Gold", Ui.clock(main.runs.par(q.run)[0])])
+			lines.append(["Gold", Ui.clock(main.runs.par(q.run)[0])]); act = "Go to its start"
 	var w := words.get_parent_control().size.x if words.get_parent_control() else 400.0
 	words.add_child(Ui.label(q.name, 40, Ui.PALE, 1)); var sl := Ui.label(sub, 24, Color(Ui.PALE, .82)); sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; sl.custom_minimum_size.x = minf(w, size.x * .3); words.add_child(sl); words.add_child(Ui.gap(10))
 	if q.kind != "burr": lines.append(["From here", "%d m" % (int(_flat(q.at).distance_to(_flat(Game.player.global_position)) / 10.0) * 10)])
@@ -124,7 +128,8 @@ func _tell(i: int) -> void:
 	words.add_child(Ui.gap(14))
 	if q.has("go"): var h2 := HBoxContainer.new(); h2.add_theme_constant_override("separation", 12); h2.add_child(Ui.Glyph.new("ok_", menu.ctl, 34)); h2.add_child(Ui.label(act, 26, Ui.AMBER, 2)); words.add_child(h2)
 	if q.kind != "burr": var h3 := HBoxContainer.new(); h3.add_theme_constant_override("separation", 12); h3.add_child(Ui.Glyph.new("mark_", menu.ctl, 34)); h3.add_child(Ui.label("Take the mark away" if main.way.find(_what(i), 6.0) >= 0 else "Mark it, to follow", 26, Way.PINK, 2)); words.add_child(h3)
-	if not spots.any(func(s): return s.has("go")): var t2 := Ui.label("Read a waystone and you can travel back to it from here.", 22, Ui.DIM); t2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t2.custom_minimum_size.x = sl.custom_minimum_size.x; words.add_child(t2)
+	if q.kind == "run" and not q.has("go") and not S.times.has("run%d" % q.run): var t3 := Ui.label("Ride it once, and you can come back to it from here.", 22, Ui.DIM); t3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t3.custom_minimum_size.x = sl.custom_minimum_size.x; words.add_child(t3)
+	elif not spots.any(func(s): return s.has("go")): var t2 := Ui.label("Read a waystone and you can travel back to it from here.", 22, Ui.DIM); t2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t2.custom_minimum_size.x = sl.custom_minimum_size.x; words.add_child(t2)
 
 func _all_sparks(l: Level) -> int:
 	var n := 0
@@ -139,8 +144,7 @@ func _choose(i: int) -> void:
 	marks.queue_redraw()
 func _seen(at_: Vector3) -> bool: var p := _to(_flat(at_), to_mid, to_zoom); return Rect2(Vector2.ONE * 90, view.size - Vector2.ONE * 180).has_point(p)
 func _go(i: int) -> void:
-	if not spots[i].has("go"): if spots[i].kind != "burr": _mark_spot(i)
-	if not spots[i].has("go"): return
+	if not spots[i].has("go"): Sound.play("ui_back", Vector3.INF, -8); return      # a mark is set with its own button, never by this one
 	Sound.play("ui_ok"); var q: Dictionary = spots[i].go; menu.close(); main.travel(q)
 
 # --- the player's own marks --------------------------------------------------------------

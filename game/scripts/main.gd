@@ -349,6 +349,7 @@ func travel_spots() -> Array:
 	var out := []; if busy(): return out
 	for i in valley.stones.size(): var s: Dictionary = valley.stones[i]; if s.read: out.append({name = "Waystone %d" % (i + 1), at = s.at, stone = i})
 	for id in levels: if Game.is_awake(id): out.append({name = id.capitalize() + "'s heart", at = giants[id].pos, giant = id})
+	for i in runs.list.size(): if Game.S.times.has("run%d" % i): out.append({name = runs.list[i].name, at = runs.list[i].pts[0], run = i})      # a ride that was ridden once
 	if finale.ready_to_go(): out.append({name = "The Round", at = Vector3(-60, 0, 180), round = true})
 	return out
 
@@ -357,6 +358,7 @@ func travel(q: Dictionary) -> void:
 	if q.has("round"): finale.begin(); return
 	going = true; runs.stop(false); pl.frozen = true; await hud.fade(1.0, .35).finished
 	if q.has("stone"): var s: Dictionary = valley.stones[q.stone]; pl.put(s.at + s.f * 2.6 + Vector3.UP, -s.f)
+	elif q.has("run"): var r: Dictionary = runs.list[q.run]; var b: Vector3 = r.pts[0] - r.dirs[0] * 3.5; pl.put(ground(b.x, b.z, 1.0), r.dirs[0])      # right before its arch
 	else: var l: Level = levels[q.giant]; var t: Transform3D = l.world_at(l.gate.g, l.gate.t); pl.put(t.origin + t.basis.z * 3.5 + Vector3.UP, -t.basis.z, l.gate.g.hull); _was_on = true
 	pl.set_perch(pl.global_transform, pl.ride); weather.fast = true; pl.frozen = false; going = false; await get_tree().create_timer(.2).timeout; hud.fade(0.0, .5)
 

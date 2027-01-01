@@ -21,7 +21,7 @@ All tests: `tools/test.sh <name> [--giants=heron,...] [--bare]`; `tools/check.sh
 ## Release
 The "Build" action (`.github/workflows/build.yml`) makes the installer, then installs, plays, saves and removes it on a real Windows machine. With release = yes it publishes. 0.x versions are marked as early copies.
 
-- `scripts/bench.gd` is the speed test (Options, Picture, from the title): four views in four qualities, then what each thing costs; writes `speed_test.txt`. `tools/film.sh x title wait:1 bench:all snap:a` runs it here (slow), `bench:forest,.5,2` shows one view.
+- `scripts/bench.gd` is the speed test (Options, Picture, from the title): four views in four qualities, then what each thing costs by a giant and in the forest. Every quality runs with its own 3D resolution whatever Options says (up to 1.8.0 it did not: compare reports only where the % is the same); writes `speed_test.txt`. `tools/film.sh x title wait:1 bench:all snap:a` runs it here (slow), `bench:forest,.5,2` shows one view.
 - The action "Try the update" tries only the update on Windows, with the installer of a finished Build run: minutes, with a log of each step.
 - Burr's feet on slopes, steps and decks, standing and running, measured: `soles`.
 - Pressing once instead of holding (Options, Play): `taps`.

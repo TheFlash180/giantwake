@@ -1,6 +1,6 @@
 class_name Bench
 extends Node
-## The speed test: about a minute and a half, the same for everybody. Four views in all four qualities, then one view with one
+## The speed test: about two minutes, the same for everybody. Four views in all four qualities, then two views with one
 ## thing left out at a time, which shows what each costs on this card. Written beside speed.txt; it never leaves the computer by itself.
 
 const FILE := "user://speed_test.txt"
@@ -34,10 +34,10 @@ func _find_trees() -> void:
 	for i in 400: var x := -1000.0 + (i % 20) * 100.0; var z := -1000.0 + (i / 20) * 100.0; var n: float = Game.world.flora.canopy(x, z) + Game.world.flora.canopy(x + 30, z + 12) + Game.world.flora.canopy(x + 60, z + 24) if Game.world.flora else 0.0; if n > best and Game.world.normal(x, z).y > .8: best = n; trees = Vector3(x, 0, z)
 
 func run() -> bool:
-	var g: Gfx = main.gfx; mine = g.level; var was_scale := g.auto_scale; var was_wait := g.wait; g.wait = 1e9; g.auto_scale = 1.0; _find_trees()
+	var g: Gfx = main.gfx; mine = g.level; var was_scale := g.auto_scale; var was_wait := g.wait; g.wait = 1e9; g.auto_scale = 1.0; g.own_scale = false; _find_trees()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0
 	main.weather.take({"mood": World.MOODS.fair, "rain": 0.0, "snow": 0.0}); main.weather.force_k = 1.0; main.weather.fast = true
-	var rows := ""; var all := 16.0 * LOOK + PART * (PARTS.size() + 2); var at := 0.0
+	var rows := ""; var all := 16.0 * LOOK + PART * (PARTS.size() + 2) * 2.0; var at := 0.0
 	for q in 4:
 		g.level = q; g.apply(); _free(); await _calm("giant"); var qs := PackedFloat32Array(); var cards := []; var line := ""
 		for v in ["giant", "back", "forest", "wide"]:
@@ -48,27 +48,33 @@ func run() -> bool:
 		var s := stats(qs); short.append([Gfx.NAMES[q], roundi(1000.0 / s.avg), s.low]); rows += "%-7s %3d%%%s\n" % [Gfx.NAMES[q], roundi(get_viewport().scaling_3d_scale * 100.0), line]
 	var costs := ""; var lines := []
 	if not stop:
-		g.level = mine; g.apply(); _free(); await _calm("mixed"); var base := await _measure(PART, func(_k): _mixed(), at / all); at += PART
-		for part in PARTS:
+		for part in PARTS: lines.append("%-26s" % part)
+		var whole := "%-26s" % "The whole picture"; var after := "%-26s" % "The same, at the end"
+		for v in ["giant", "forest"]:      # by a giant, and where a picture costs most
+			var look := func(_k: float) -> void: _view(v, .3)
+			g.level = mine; g.apply(); _free(); await _calm(v); var base := await _measure(PART, look, at / all); at += PART; done = at / all; var got := []
+			for part in PARTS:
+				if stop: break
+				var undo := _without(part); await get_tree().process_frame; var r := await _measure(PART, look, at / all); at += PART; done = at / all; undo.call()
+				got.append([base.gpu - r.gpu, base.cpu - r.cpu])
 			if stop: break
-			var undo := _without(part); await get_tree().process_frame; var r := await _measure(PART, func(_k): _mixed(), at / all); at += PART; undo.call()
-			lines.append([part, base.gpu - r.gpu, base.cpu - r.cpu])
-		var again := await _measure(PART, func(_k): _mixed(), at / all)
-		var dg: float = (again.gpu - base.gpu) * .5; var dc: float = (again.cpu - base.cpu) * .5      # a card gets warm, or wakes up: the middle of before and after
-		costs = "" ; for r in lines: costs += "%-26s %6.2f ms   %6.2f ms\n" % [r[0], r[1] + dg, r[2] + dc]
-		costs = "The whole picture           %6.2f ms   %6.2f ms   (and at the end %.2f, %.2f)\n" % [base.gpu, base.cpu, again.gpu, again.cpu] + costs
-	g.level = mine; g.auto_scale = was_scale; g.wait = maxf(was_wait, 5.0); g.apply(); main.weather.mist(not Game.started()); main.cam.held = main._title_cam; done = 1.0
+			var again := await _measure(PART, look, at / all); at += PART; done = at / all
+			var dg: float = (again.gpu - base.gpu) * .5; var dc: float = (again.cpu - base.cpu) * .5      # a card gets warm, or wakes up: the middle of before and after
+			for i in got.size(): lines[i] += "   %7.2f %9.2f  " % [got[i][0] + dg, got[i][1] + dc]
+			whole += "   %7.2f %9.2f  " % [base.gpu, base.cpu]; after += "   %7.2f %9.2f  " % [again.gpu, again.cpu]
+		costs = "\n".join([whole, after] + lines) + "\n"
+	g.level = mine; g.auto_scale = was_scale; g.own_scale = true; g.wait = maxf(was_wait, 5.0); g.apply(); main.weather.mist(not Game.started()); main.cam.held = main._title_cam; done = 1.0
 	if stop: return false
 	var z := get_viewport().get_visible_rect().size; if get_viewport() is Window: z = Vector2(get_window().size)
-	out = "Giantwake %s, speed test\n%s (%s), %s, %d threads, %s\nWindow %d x %d, V-Sync off for the test\n\n" % [ProjectSettings.get_setting("application/config/version"), RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_driver_name(), OS.get_processor_name(), OS.get_processor_count(), OS.get_name(), z.x, z.y]
+	out = "Giantwake %s, speed test\n%s (%s), %s, %d threads, %s\nWindow %d x %d, V-Sync off for the test, every quality with its own 3D resolution\n\n" % [ProjectSettings.get_setting("application/config/version"), RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_driver_name(), OS.get_processor_name(), OS.get_processor_count(), OS.get_name(), z.x, z.y]
 	out += "For each view: pictures a second, slowest 1 in 100 (ms), graphics card (ms)\n%-12s   %-20s   %-20s   %-20s   %-20s\n" % ["", "By a giant", "On its back", "In the forest", "Over the valley"] + rows
-	out += "\nWhat each thing costs, on %s\n%-26s %9s   %9s\n" % [Gfx.NAMES[mine], "", "card", "processor"] + costs
+	out += "\nWhat each thing costs, on %s (ms)\n%-26s   %-20s %s\n%-26s   %7s %9s     %7s %9s\n" % [Gfx.NAMES[mine], "", "By a giant", "In the forest", "", "card", "processor", "card", "processor"] + costs
 	if not Game.testing: var f := FileAccess.open(FILE, FileAccess.WRITE); if f: f.store_string(out); f.close()
 	return true
 
 ## after a change of quality the first pictures are slow, whatever the card: they don't count
 func _calm(v: String) -> void:
-	main.cam.held = func(_c: Camera3D, _d: float) -> void: _view("giant" if v == "mixed" else v, .3 if v == "mixed" else 0.0)
+	main.cam.held = func(_c: Camera3D, _d: float) -> void: _view(v, 0.0)
 	var t0 := Time.get_ticks_msec(); var n := 0
 	while not stop and (n < 8 or Time.get_ticks_msec() - t0 < 1500 * hurry):
 		n += 1; await get_tree().process_frame
@@ -91,10 +97,7 @@ func _measure(secs: float, view: Callable, _from: float) -> Dictionary:
 		if t >= secs and n > 2: break
 	var s := stats(ms); return {"ms": ms, "avg": s.avg, "low": s.low, "gpu": gpu / maxi(n, 1), "cpu": cpu / maxi(n, 1)}
 
-## grass, trees, water and a giant in one picture, and it stands still
-func _mixed() -> void: _view("giant", .3)
-
-const PARTS := ["Grass", "Trees", "Stones and rocks", "Giants", "Ground", "Water", "Shadows of the sun", "Fog in the air", "Dark corners (SSAO)", "Glow", "Dots (half as many)"]
+const PARTS := ["Grass", "Trees", "Stones and rocks", "Giants", "Ground", "Water", "Shadows of the sun", "Shade of far trees", "Fog in the air", "Dark corners (SSAO)", "Glow", "Dots (half as many)"]
 ## leaves one thing out, and gives back the way to undo it
 func _without(part: String) -> Callable:
 	var w: World = Game.world; var g: Gfx = main.gfx; var vp := get_viewport(); var hide_ := []
@@ -106,6 +109,11 @@ func _without(part: String) -> Callable:
 		"Ground": hide_.append(w.eye)
 		"Water": hide_ = [w.water]
 		"Shadows of the sun": w.sun.shadow_enabled = false; return func(): w.sun.shadow_enabled = true
+		"Shade of far trees":
+			if w.flora:
+				for l in [[w.mats[0]], w.flora.young_mats] + w.flora.tree_mats:
+					for m in l: m.set_shader_parameter("wood_from", 1e6)
+			return func(): g.apply(); _free()
 		"Fog in the air": var v: bool = w.env.volumetric_fog_enabled; w.env.volumetric_fog_enabled = false; return func(): w.env.volumetric_fog_enabled = v
 		"Dark corners (SSAO)": var v: bool = w.env.ssao_enabled; w.env.ssao_enabled = false; return func(): w.env.ssao_enabled = v
 		"Glow": var v: bool = w.env.glow_enabled; w.env.glow_enabled = false; return func(): w.env.glow_enabled = v

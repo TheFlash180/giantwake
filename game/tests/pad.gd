@@ -63,6 +63,14 @@ func run() -> void:
 	# marks of one's own: on a bare place, on a run, away again, no more than five, and reached
 	Game.S.way = []; m.menu.open("map"); await secs(.4); mv = m.menu.body.get_child(0); await press(JOY_BUTTON_X); var one: int = Game.S.way.size(); await press(JOY_BUTTON_X); check(one == 1 and Game.S.way.is_empty(), "X marks the chosen place, and X again takes it away: %d, %s" % [one, Game.S.way])
 	axis.call(JOY_AXIS_LEFT_X, 1.0); await secs(.7); axis.call(JOY_AXIS_LEFT_X, 0.0); await secs(.3); await press(JOY_BUTTON_X); check(Game.S.way.size() == 1, "X marks what is in the middle: %s" % [Game.S.way])
+	# A goes to a ride that was ridden once, and never sets a mark
+	m.menu.close(); await secs(.2); var t0: Dictionary = Game.S.times.duplicate(); Game.S.way = []; Game.S.times.erase("run7")
+	for ridden in [false, true]:
+		if ridden: Game.S.times["run7"] = 38.23
+		m.menu.open("map"); await secs(.4); mv = m.menu.body.get_child(0); var bell: int = range(mv.spots.size()).filter(func(i): return mv.spots[i].name == "Bell round")[0]; (mv.spots[bell].b as Button).grab_focus(); await secs(.2); check(m.menu.map_go == ridden, "the foot of the page says what A does: %s" % ridden)
+		await press(JOY_BUTTON_A); await secs(1.5); var off: float = p.global_position.distance_to(m.runs.starts()[7]); check(Game.S.way.is_empty() and m.menu.is_open() != ridden and (off < 5.0) == ridden and not (ridden and p.frozen), "A on Bell round, ridden %s: %.0f m from its start, marks %s, page open %s, frozen %s" % [ridden, off, Game.S.way, m.menu.is_open(), p.frozen])
+		if m.menu.is_open(): m.menu.close(); await secs(.2)
+	Game.S.times = t0; m.menu.open("map"); await secs(.4); mv = m.menu.body.get_child(0)
 	for k in 6: m.way.toggle([100.0 + k * 40.0, 700.0])
 	check(Game.S.way.size() == 5, "five at most: %d" % Game.S.way.size()); mv._mark_at(Vector2(100, 700)); check(Game.S.way.size() == 4, "a mark is taken away where it stands"); m.menu.close(); await secs(.2)
 	Game.S.way = [[p.global_position.x + 60.0, p.global_position.z], "marrow"]; await secs(.2); check(m.way.goals().size() == 1 and m.way.beams[0].visible, "it stands in the valley")

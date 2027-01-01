@@ -144,6 +144,9 @@ func _do(k: String, v: String) -> void:
 		"env": Game.world.env.set(v.get_slice("=", 0), JSON.parse_string(v.get_slice("=", 1)))      # env:volumetric_fog_enabled=false
 		"young", "bush":      # the n-th group of young trees or bushes, from 9 metres: young:40
 			var ys: Array = Game.world.flora.young.filter(func(q): return (q.multimesh.mesh.get_surface_count() == 1) == (k == "bush")); var yn: MultiMeshInstance3D = ys[int(v)]; var ya := yn.position + yn.multimesh.get_instance_transform(0).origin; var yb := ya + Vector3(7, 0, 6); yb.y = Game.world.height(yb.x, yb.z) + 2.2; await _do("eye", "%f,%f,2.2,%f,%f,.6,60" % [yb.x, yb.z, ya.x, ya.z])
+		"rock":       # the nth group of stones of this kind (spacing order in flora.gd), from so many metres: rock:<seen to>,<group>,<metres>
+			var rv := v.split(","); var rl: Array = Game.world.flora.stone_nodes.filter(func(q): return int(q[1]) == int(rv[0]) and q[0].multimesh.instance_count > 0); var rn: MultiMeshInstance3D = rl[int(rv[1]) % rl.size()][0]; var ro: Vector3 = rn.global_transform * rn.multimesh.get_instance_transform(0).origin; var rd := float(rv[2])
+			p.put(m.ground(ro.x + rd * 1.3, ro.z + 6.0, .7), Vector3.FORWARD); await _do("eye", "%f,%f,%f,%f,%f,.4,52" % [ro.x + rd * .8, ro.z + rd * .6, .7 + rd * .16, ro.x, ro.z]); await _t(3.0)
 		"small":      # the n-th group of a kind of small life, from so many metres: small:caps,3,2
 			var sv := v.split(","); var ms: MultiMesh; var so := Vector3.ZERO; var n9 := 0
 			for c9 in m.life.cells:

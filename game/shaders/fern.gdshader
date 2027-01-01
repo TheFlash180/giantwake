@@ -10,16 +10,16 @@ varying vec3 wp;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz; float r = hash12(o.xz * 2.3), d = distance(o, g_cam);
 	float size = smoothstep(reach, reach * .62, d * mix(.9, 1.15, r)); vec3 v = (VERTEX - o) * size;
-	float h = max(v.y, 0.0); high = clamp(h * 2.2, 0.0, 1.0);
+	float h = max(v.y, 0.0); high = clamp(h * 1.5, 0.0, 1.0);
 	vec3 wi = wind_at(o.xz, TIME); v += wi * h * h * .9; v.y += sin(TIME * 2.3 + r * 40.0 + VERTEX.x * 3.0) * .03 * g_wind * high;
 	vec3 pd = o - g_player.xyz; float pl = length(pd);      // parts before whoever goes through
 	v += vec3(pd.x, -.35, pd.z) / max(pl, .1) * smoothstep(g_player.w * 1.9, .2, pl) * high * .5;
 	VERTEX = o + v; wp = VERTEX;
-	tint = mix(mix(vec3(1.15, .84, .42), vec3(.80, .78, .46), r), mix(vec3(.62, .82, .40), vec3(.86, .98, .50), r), green_at(o.xz)) * mix(.8, 1.1, hash12(o.xz * 5.7));
+	tint = mix(mix(vec3(2.3, 1.45, .75), vec3(1.5, 1.35, .75), r), mix(vec3(1.15, 1.40, .70), vec3(1.6, 1.65, .80), r), green_at(o.xz)) * mix(.8, 1.15, hash12(o.xz * 5.7));
 }
 void fragment() {
 	vec4 a = texture(tex_a, UV); ALPHA = a.a * (1.0 + max(textureQueryLod(tex_a, UV).x, 0.0) * .3); ALPHA_SCISSOR_THRESHOLD = .45;
-	ALBEDO = a.rgb * tint * mix(.5, 1.05, high) * mix(1.0, .8, g_wet);
+	ALBEDO = a.rgb * tint * mix(.45, 1.1, high) * mix(1.0, .8, g_wet);
 	vec3 n = texture(tex_n, UV).xyz * 2.0 - 1.0; vec3 s = FRONT_FACING ? NORMAL : -NORMAL;
 	NORMAL = normalize(s * max(n.z, .3) + (TANGENT * n.x + BINORMAL * n.y) * .8);
 	ROUGHNESS = mix(.75, .45, g_wet); SPECULAR = .22; AO = mix(.45, 1.0, high); AO_LIGHT_AFFECT = .4;

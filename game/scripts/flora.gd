@@ -333,7 +333,7 @@ func _stones() -> void:
 	root.free(); var skin := ShaderMaterial.new(); skin.shader = load("res://shaders/crag.gdshader"); skin.set_shader_parameter("tex_a", load("res://assets/tex/ground_a.webp")); skin.set_shader_parameter("tex_n", load("res://assets/tex/ground_n.webp"))
 	# file, spacing, smallest, largest, seen to, solid, where (0 open ground, 1 slopes, 2 forest floor), chance, grey, moss, sunk
 	for k in [["namaqualand_boulder_02", 46.0, .5, 1.9, 420.0, true, 0, .34, .75, .5, .25], ["stones", 34.0, .4, 1.7, 300.0, true, 0, .3, .5, .7, .2], ["rock_moss_set_01", 15.0, .35, 1.1, 170.0, false, 0, .28, .3, .3, .2],
-			["crags", 74.0, .8, 2.3, 900.0, true, 1, .8, .7, .6, .3], ["crags", 58.0, .8, 2.4, 800.0, true, 1, .7, .8, .6, .3], ["dead_tree_trunk_02", 24.0, .8, 1.7, 160.0, false, 2, .35, .2, .55, .12], ["fern_02", 3.4, .8, 1.7, 46.0, false, 2, .5, 0.0, 0.0, .02]]:
+			["crags", 74.0, .8, 2.3, 900.0, true, 1, .8, .7, .6, .3], ["crags", 58.0, .8, 2.4, 800.0, true, 1, .7, .8, .6, .3], ["dead_tree_trunk_02", 24.0, .8, 1.7, 160.0, false, 2, .35, .2, .55, .12], ["fern_02", 3.4, 1.5, 3.2, 46.0, false, 2, .5, 0.0, 0.0, .02]]:
 		var own: bool = k[0] == "crags" or k[0] == "stones"; var ms := []; var names := []      # our own stones are all in one file
 		if own: for m in rocks: if m.begins_with("crag_s") == (k[0] == "stones"): ms.append(rocks[m]); names.append(m)
 		if not own: ms = _meshes_in(M + k[0] + ".glb"); names = [k[0]] if k[5] else range(ms.size()).map(func(i): return "%s_%d" % [k[0], i])
@@ -364,9 +364,10 @@ func _stones() -> void:
 				if low and is_open(x, z) or not fern and is_built(x, z, s): continue
 				cells[key][v].append(tf); if not low or s > .85: solid.append([v, tf])
 				if fern: for n in int(smoothstep(-.1, .45, beds_of.get_noise_2d(x, z)) * 3.9):      # where they like it they stand in beds
-					var a := rng.randf() * TAU; var q := Vector3(cos(a), 0, sin(a)) * rng.randf_range(.7, 1.9); var cv := rng.randi() % ms.size(); q += Vector3(x, 0, z); if w.control(q.x, q.z).r > .06: continue
+					var a := rng.randf() * TAU; var q := Vector3(cos(a), 0, sin(a)) * rng.randf_range(.9, 2.6); var cv := rng.randi() % ms.size(); q += Vector3(x, 0, z); if w.control(q.x, q.z).r > .06: continue
 					q.y = w.height(q.x, q.z) - .03; if not cells[key].has(cv): cells[key][cv] = []
 					cells[key][cv].append(Transform3D((b * Basis(Vector3.UP, a * 3.0)).scaled(Vector3.ONE * rng.randf_range(.75, 1.25)), q))
+		if fern and Game.testing: print("ferns ", cells.values().reduce(func(a: int, c: Dictionary) -> int: return a + c.values().reduce(func(e: int, l: Array) -> int: return e + l.size(), 0), 0), " in ", cells.size(), " cells")
 		var mats := []
 		for m in ms: mats.append(_fern_mat(m) if fern else (skin if own else rock_mat(m, k[8], k[9])))
 		for key in cells:

@@ -67,7 +67,7 @@ void fragment() {
 	if (ctl.r > .02) { S t = melt(rd(q / 4.0, 4.0, dx / 4.0, dy / 4.0), 4.0, mid, p);
 		// stony here, trodden to smooth earth there, and hollows that hold the rain
 		float trod = smoothstep(.40, .64, noise2(p * .09 + 21.0) * .6 + noise2(p * .037 + 5.0) * .4); vec3 av = textureLod(tex_a, vec3(.5, .5, 4.0), 12.0).rgb;
-		t.c = mix(t.c, av * vec3(1.12, .96, .78) * (.80 + .4 * t.h), trod * .72) * mix(1.3, .92, trod); t.n = normalize(mix(t.n, vec3(0.0, 0.0, 1.0), trod * .5));
+		t.c = mix(t.c, vec3(dot(av, vec3(.33))) * vec3(1.16, 1.0, .80) * (.55 + .8 * t.h), trod * .62) * mix(1.3, 1.02, trod); t.c = mix(t.c, vec3(dot(t.c, vec3(.33))), .22); t.n = normalize(mix(t.n, vec3(0.0, 0.0, 1.0), trod * .5));
 		pool = smoothstep(.60, .66, noise2(p * .13 + 3.0) * .72 + noise2(p * .47) * .28 - t.h * .06) * smoothstep(.5, .8, ctl.r) * smoothstep(.45, .8, g_wet) * smoothstep(.975, .99, N.y) * smoothstep(260.0, 160.0, dist);
 		over(s, t, min(ctl.r * 1.9, 1.0) * (.75 + mac * .5)); }      // begins where moss and blades end, or a pale strip of bare turf runs along the path
 	float shore = smoothstep(36.0, 30.5, wp.y + mac * 4.0);

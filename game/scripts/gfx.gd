@@ -60,7 +60,7 @@ func apply() -> void:
 	w.ground_detail([96, 96, 144, 192][level])
 	if w.flora: for l in w.flora.tree_mats + [w.flora.young_mats]: for m in l: m.set_shader_parameter("far_shade", [2, 4, 5, 7][level])
 	vp.mesh_lod_threshold = p.lod; vp.anisotropic_filtering_level = p.aniso as Viewport.AnisotropicFiltering
-	if w.flora: w.flora.grass_amount(p.grass); w.flora.tree_reach(p.near, p.far); w.mats[0].set_shader_parameter("wood_from", minf(p.dist, w.flora.cast)); w.flora.stone_detail(p.stones[0], p.stones[1])
+	if w.flora: w.flora.stone_detail(p.stones[0], p.stones[1]); w.flora.grass_amount(p.grass); w.flora.tree_reach(p.near, p.far); w.mats[0].set_shader_parameter("wood_from", minf(p.dist, w.flora.cast)); for l in w.flora.tree_mats + [w.flora.young_mats]: for m in l: m.set_shader_parameter("wood_from", minf(p.dist, w.flora.cast))
 	if Fx.it: Fx.it.density = p.parts
 	_giants(p)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if Game.set_.vsync else DisplayServer.VSYNC_DISABLED); _limit()

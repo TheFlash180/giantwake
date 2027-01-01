@@ -256,7 +256,7 @@ func _wood() -> void:
 			for i in range(maxi(int(ceil(cx - r)), 0), mini(int(cx + r), N - 1) + 1):
 				var v := int(top * (1.0 - sqrt((i - cx) * (i - cx) + (j - cz) * (j - cz)) / r)); if v > d[j * N + i]: d[j * N + i] = v
 	var img := Image.create_from_data(N, N, false, Image.FORMAT_R8, d); img.generate_mipmaps()
-	w.mats[0].set_shader_parameter("wood_map", ImageTexture.create_from_image(img))
+	var tx := ImageTexture.create_from_image(img); w.mats[0].set_shader_parameter("wood_map", tx); for l in tree_mats: for m in l: m.set_shader_parameter("wood_map", tx)
 	if Game.testing: print("the woods from above: ", Time.get_ticks_msec() - t0, " ms")
 
 ## between the grass and the grown trees: young firs along the edge of the woods, and low spreading ones in groups on the open meadow. Nothing solid

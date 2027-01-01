@@ -4,6 +4,8 @@ render_mode cull_disabled, diffuse_burley, world_vertex_coords;
 uniform sampler2D card_a : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D card_n : filter_linear_mipmap, repeat_disable;
 uniform sampler2D height_map : filter_linear, repeat_disable;
+uniform sampler2D wood_map : filter_linear, repeat_disable, hint_default_black;      // how high the trees stand over every spot
+uniform float wood_from = 1e7;   // where the real shadows end
 uniform int far_shade = 5;
 uniform float height = 18.0;
 uniform float flat_card = 0.0;
@@ -14,6 +16,7 @@ varying float shade;
 varying vec3 tint;
 varying float up;
 varying vec3 wp;
+varying float sun;          // and what its neighbours leave of it, past the real shadows
 varying flat vec3 lit;      // what the far mountains and clouds leave of the sun
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
@@ -27,7 +30,13 @@ void vertex() {
 	vec3 dead = mix(vec3(1.35, .95, .72), vec3(1.05, .92, .80), r), live = mix(vec3(.62, .82, .50), vec3(.95, 1.0, .62), r);
 	there = handover(o + vec3(0.0, height * .5, 0.0), band); if (there.x <= 0.0 || there.y >= 1.0) VERTEX = o;
 	// a card has no shade between its branches, and stands in no other tree's: without this a far wood is paler than a near one
-	tint = mix(1.0, .74, flat_card * (1.0 - baking)) * mix(dead, live, g) * mix(.75, 1.1, hash12(o.xz * 5.1));
+	tint = mix(1.0, .84, flat_card * (1.0 - baking)) * mix(dead, live, g) * mix(.75, 1.1, hash12(o.xz * 5.1));
+	sun = 1.0; float past = smoothstep(wood_from * .78, wood_from, distance(o, g_cam));
+	if (past > 0.0 && baking < .5) {
+		vec2 l = normalize(g_sun.xz + 1e-5); float rise = max(g_sun.y / max(length(g_sun.xz), .05), .28), dark = 0.0, st = 4.5;
+		for (int i = 0; i < 3; i++) { dark = max(dark, smoothstep(-1.5, 4.0, textureLod(wood_map, (VERTEX.xz + l * st) / 3072.0 + .5, 0.0).r * 26.0 - (VERTEX.y - o.y) - rise * st)); st *= 1.8; }
+		sun = 1.0 - dark * past * smoothstep(.02, .16, g_sun.y);
+	}
 	float away = smoothstep(200.0, 420.0, distance(o, g_cam)); lit = vec3(1.0);
 	if (away > 0.0 && baking < .5) lit = mix(lit, far_light(height_map, o.xz, o.y + height * .5, far_shade, TIME), away);
 }
@@ -45,7 +54,7 @@ void fragment() {
 	float sn = smoothstep(.2, .75, g_snow) * smoothstep(150.0, 225.0, wp.y + hash12(floor(wp.xz * .1)) * 25.0) * smoothstep(-.1, .5, up) * smoothstep(.3, .6, fbm2(UV * 23.0) + .25 * shade);
 	ALBEDO = mix(ALBEDO, vec3(.60, .66, .74), sn * .8);
 	// the grazing shine of a low sun turned whole woods to cream
-	ALBEDO *= lit; ROUGHNESS = .82; SPECULAR = .2 * smoothstep(120.0, 25.0, distance(wp, g_cam));
+	ALBEDO *= lit * mix(vec3(.46, .52, .62), vec3(1.0), sun); ROUGHNESS = .82; SPECULAR = .2 * smoothstep(120.0, 25.0, distance(wp, g_cam));
 	AO = mix(.68, 1.0, shade); AO_LIGHT_AFFECT = .3;
 	BACKLIGHT = ALBEDO * .55 * shade * smoothstep(420.0, 90.0, distance(wp, g_cam));      // far woods stand dark against the light
 	{ vec4 q9 = baking > .5 ? vec4(0.0) : air(wp); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; BACKLIGHT *= 1.0 - q9.a; if (baking < .5) EMISSION = q9.rgb * q9.a + wave_light(wp.xz) * .5 * shade * (1.0 - q9.a); }

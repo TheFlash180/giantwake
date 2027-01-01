@@ -82,7 +82,7 @@ func _physics_process(_dt: float) -> void:
 		main.prompt("use", "Read")
 		if p.ctl.hit("use"):
 			reading = i; _t = clock; main.hud.speak(s.words[2], s.words[3] if s.words.size() > 3 else ""); main.burr.look_at_p = s.at + Vector3.UP * 1.6; Sound.play("perch", s.at, 0, .75); s.g.set_shader_parameter("power", 1.0)
-			p.set_perch(Transform3D(Basis.looking_at(-s.f, Vector3.UP), s.at + s.f * 2.6), null); p.perch_key = "stone%d" % i; Game.S.at = ["stone", i]
+			p.set_perch(Transform3D(Basis.looking_at(-s.f, Vector3.UP), s.at + s.f * 2.6), null); p.perch_key = "stone%d" % i; Game.S.at = ["stone", i]; Game.dirty = true
 			if not s.read: s.read = true; Game.add("stones", "stone%d" % i); Fx.burst("shine", s.at + Vector3.UP * 1.6); Game.save_game()
 		return
 var _t := 0.0

@@ -23,6 +23,17 @@ func run() -> void:
 			2: m.travel({"stone": 1}); await tick(); m._notification(NOTIFICATION_APPLICATION_FOCUS_OUT); await secs(1.0); m.menu.close(); await secs(2.0); check(not p.frozen and not m.going and m.hud.black.modulate.a < .1, "a pause while travelling")
 		m.menu.open("pause"); await secs(.2); m.restart(); await fresh(); await secs(2.6); count.append([int(Performance.get_monitor(Performance.OBJECT_COUNT)), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), int(OS.get_static_memory_usage() / 1048576)]); check(not m.menu.stack.size() and m.menu.page == "title", "title again"); await start()
 	print("  things, nodes, orphans, MB: ", count); check(count[2][1] - count[1][1] < 40 and count[2][0] - count[1][0] < 400, "nothing is left behind")
+	# rest at a lamp on a giant, then at a waystone: Leave to title, Continue, and Burr is there
+	for where in ["lamp", "stone"]:
+		if where == "lamp": var l: Level = m.levels.marrow; var q: Dictionary = l.perches[1]; p.put(l.world_at(q.g, q.t).origin + Vector3.UP * .6, Vector3.ZERO, q.g.hull); await until(func(): return Game.S.at == ["marrow", q.key], 6.0)
+		else: var s: Dictionary = m.valley.stones[3]; p.put(s.at + s.f * 2.0 + Vector3.UP * .8, -s.f); await secs(.8); m.ctl.fake = {"use!": true, "use": 1.0}; await until(func(): return Game.S.at == ["stone", 3], 4.0); m.ctl.fake = {}
+		var at: Array = Game.S.at.duplicate(); check(at.size() == 2 and (at[0] == "stone") == (where == "stone"), "rests at a %s: %s" % [where, at]); m.menu.open("pause"); await secs(.2)
+		for b in m.menu.body.find_children("*", "Button", true, false): if b.text == "Leave to title": b.pressed.emit(); break
+		await fresh(); check(str(Game.S.at[0]) == str(at[0]) and (int(Game.S.at[1]) == 3 if where == "stone" else Game.S.at[1] == at[1]), "the save knows it: %s" % [Game.S.at]); await start()
+		var to := Vector3.INF
+		if where == "stone": to = m.valley.stones[3].at
+		else: for q in m.levels.marrow.perches: if q.key == at[1]: to = m.levels.marrow.world_at(q.g, q.t).origin
+		check(p.global_position.distance_to(to) < 6.0, "and Burr stands there again: %.1f m from it" % p.global_position.distance_to(to))
 	Game.S.awake = Game.ORDER.duplicate(); m.finale.begin(); await secs(1.5); m.restart(); await fresh(); check(not m.finale.on, "leaving while the Round begins"); await start(); m.finale.call_all(); await secs(3.0); m.menu.open("pause"); await secs(7.0); m.menu.close(); check(not m.finale.on, "the Round waits while the game is paused"); check(await until(func(): return m.finale.on), "and comes"); m.finale.begin(); m.menu.open("map"); await secs(.3); m.menu.close(); check(await until(func(): return not p.frozen), "one road"); check(m.travel_spots().is_empty(), "no leaving by the map"); await secs(1.0); check(m.finale.gates.size() == m.finale.walkers.size() + 1 + Finale.LIGHTS.size(), "%d hoops" % m.finale.gates.size()); check(m.weather.force_k == 1.0, "under its own sky")
 	Game.testing = true; m.finale._end(); await secs(1.0); check(m.phase == "end", "the end"); Game.testing = false; m.restart(); await fresh(); check(Game.S.ended, "and back at the title"); await start()
 	# three journeys

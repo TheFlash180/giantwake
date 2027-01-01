@@ -21,7 +21,7 @@ varying flat float frost;   // as the ground it stands on: no white tree in a gr
 varying flat vec3 lit;      // what the far mountains and clouds leave of the sun
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
-	frost = snow_line(vec3(o.x, o.y + 9.0, o.z), .95) * mix(.45, 1.0, smoothstep(.2, .75, g_snow));
+	frost = snow_line(vec3(o.x, o.y + 5.0, o.z), .95) * mix(.45, 1.0, smoothstep(.2, .75, g_snow));
 	float k = clamp((VERTEX.y - o.y) / height, 0.0, 1.2);
 	vec3 w = wind_at(o.xz, TIME);
 	float ph = hash12(o.xz) * 6.28;

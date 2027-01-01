@@ -48,6 +48,14 @@ vec3 turf(vec2 p, float dryness) {
 	vec3 live = mix(vec3(.040, .078, .018), vec3(.092, .112, .030), m) * mix(.85, 1.15, k);
 	return mix(dead, live, green_at(p) * (1.0 - dryness * .55));
 }
+// how far the ground's own cover climbs the foot of what stands on it, 0 to 1: x in turf, y in snow. None on a cliff, none far away
+vec2 footing(sampler2D hm, vec3 p, float high) {
+	float near = smoothstep(90.0, 55.0, distance(p, g_cam)); if (near <= 0.0) return vec2(0.0);
+	float h = textureLod(hm, map_uv(p.xz), 0.0).r, gh = p.y - h; if (gh > high * 1.5) return vec2(0.0);
+	vec2 s = vec2(textureLod(hm, map_uv(p.xz + vec2(1.5, 0.0)), 0.0).r, textureLod(hm, map_uv(p.xz + vec2(0.0, 1.5)), 0.0).r) - h;
+	float rag = noise2(p.xz * 1.1 + p.y * .5) * .6 + noise2(p.xz * 5.0 + p.y * 3.0) * .4;
+	return vec2(smoothstep(mix(.06, high, rag), 0.0, gh), smoothstep(mix(.1, high * 1.5, rag), 0.0, gh)) * near * smoothstep(.8, .5, length(s) / 1.5);
+}
 float snow_line(vec3 p, float up) {
 	float n = fbm2(p.xz * .03) * 60.0 + noise2(p.xz * .4) * 9.0;
 	float line = mix(285.0, 175.0, g_snow);

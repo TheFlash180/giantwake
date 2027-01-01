@@ -325,12 +325,12 @@ func _meshes_in(path: String) -> Array:
 func rock_mat(mesh: Mesh, grey: float, moss: float, tint := Color.WHITE) -> ShaderMaterial:
 	var o: StandardMaterial3D = mesh.surface_get_material(0); var m := ShaderMaterial.new(); m.shader = load("res://shaders/rock.gdshader")
 	m.set_shader_parameter("tex_a", o.albedo_texture); m.set_shader_parameter("tex_n", o.normal_texture); m.set_shader_parameter("tex_r", o.roughness_texture)
-	m.set_shader_parameter("grain", load("res://assets/tex/ground_a.webp")); m.set_shader_parameter("grey", grey); m.set_shader_parameter("moss", moss); m.set_shader_parameter("tint", tint); return m
+	m.set_shader_parameter("grain", load("res://assets/tex/ground_a.webp")); m.set_shader_parameter("grey", grey); m.set_shader_parameter("moss", moss); m.set_shader_parameter("tint", tint); m.set_shader_parameter("height_map", w.height_tex); return m
 
 func _stones() -> void:
 	var M := "res://assets/models/"
 	beds_of.seed = 9; beds_of.frequency = .022; beds_of.fractal_octaves = 2; var rocks := {}; var root: Node = load(M + "crags.glb").instantiate(); for c in root.find_children("crag_*", "MeshInstance3D", true, false): rocks[str(c.name)] = c.mesh
-	root.free(); var skin := ShaderMaterial.new(); skin.shader = load("res://shaders/crag.gdshader"); skin.set_shader_parameter("tex_a", load("res://assets/tex/ground_a.webp")); skin.set_shader_parameter("tex_n", load("res://assets/tex/ground_n.webp"))
+	root.free(); var skin := ShaderMaterial.new(); skin.shader = load("res://shaders/crag.gdshader"); skin.set_shader_parameter("tex_a", load("res://assets/tex/ground_a.webp")); skin.set_shader_parameter("tex_n", load("res://assets/tex/ground_n.webp")); skin.set_shader_parameter("height_map", w.height_tex)
 	# file, spacing, smallest, largest, seen to, solid, where (0 open ground, 1 slopes, 2 forest floor), chance, grey, moss, sunk
 	for k in [["namaqualand_boulder_02", 46.0, .5, 1.9, 420.0, true, 0, .34, .75, .5, .25], ["stones", 34.0, .4, 1.7, 300.0, true, 0, .3, .5, .7, .2], ["rock_moss_set_01", 15.0, .35, 1.1, 170.0, false, 0, .28, .3, .3, .2],
 			["crags", 74.0, .8, 2.3, 900.0, true, 1, .8, .7, .6, .3], ["crags", 58.0, .8, 2.4, 800.0, true, 1, .7, .8, .6, .3], ["dead_tree_trunk_02", 24.0, .8, 1.7, 160.0, false, 2, .35, .2, .55, .12], ["fern_02", 3.4, 1.4, 2.8, 46.0, false, 2, .5, 0.0, 0.0, .02]]:

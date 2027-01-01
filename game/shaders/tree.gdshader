@@ -17,9 +17,11 @@ varying vec3 tint;
 varying float up;
 varying vec3 wp;
 varying float sun;          // and what its neighbours leave of it, past the real shadows
+varying flat float frost;   // as the ground it stands on: no white tree in a green meadow
 varying flat vec3 lit;      // what the far mountains and clouds leave of the sun
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
+	frost = snow_line(vec3(o.x, o.y + 9.0, o.z), .95) * mix(.45, 1.0, smoothstep(.2, .75, g_snow));
 	float k = clamp((VERTEX.y - o.y) / height, 0.0, 1.2);
 	vec3 w = wind_at(o.xz, TIME);
 	float ph = hash12(o.xz) * 6.28;
@@ -51,7 +53,7 @@ void fragment() {
 	if (!IN_SHADOW_PASS && baking < .5) ALPHA *= veil(wp, FRAGCOORD.xy);
 	vec3 n = texture(card_n, UV).xyz * 2.0 - 1.0;
 	NORMAL = normalize(normalize(FRONT_FACING ? NORMAL : -NORMAL) + (vec3(n.x, n.y, 0.0)) * .55);
-	float sn = smoothstep(.2, .75, g_snow) * smoothstep(150.0, 225.0, wp.y + hash12(floor(wp.xz * .1)) * 25.0) * smoothstep(-.1, .5, up) * smoothstep(.3, .6, fbm2(UV * 23.0) + .25 * shade);
+	float sn = frost * smoothstep(-.1, .5, up) * smoothstep(.3, .6, fbm2(UV * 23.0) + .25 * shade);
 	ALBEDO = mix(ALBEDO, vec3(.60, .66, .74), sn * .8);
 	// the grazing shine of a low sun turned whole woods to cream
 	ALBEDO *= lit * mix(vec3(.46, .52, .62), vec3(1.0), sun); ROUGHNESS = .82; SPECULAR = .2 * smoothstep(120.0, 25.0, distance(wp, g_cam));

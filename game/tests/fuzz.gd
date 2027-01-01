@@ -2,7 +2,7 @@ extends "res://tests/base.gd"
 ## The first screen and its options with anything pressed in any order, a speed test in between too: there must always be a page to see and something chosen.
 func run() -> void:
 	var r := RandomNumberGenerator.new(); r.seed = int(Game.opt("seed", "1")); m.menu.close(); m.title(); await secs(.3); var log_ := []; var bad := ""; var pages := {}
-	var allowed := ["options", "bench", "credits", "journeys", "title", "journal", "map", "paint"]; var keys := [KEY_ESCAPE, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_Q, KEY_E, KEY_TAB]; var pads := [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_START, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_BACK]
+	var allowed := ["options", "bench", "credits", "journeys", "title", "journal", "map", "paint", "rivals"]; var keys := [KEY_ESCAPE, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_Q, KEY_E, KEY_TAB]; var pads := [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_START, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_BACK]
 	for i in int(Game.opt("n", "900")):
 		var k := r.randi() % 100; var what := ""; var bs: Array = m.menu.body.find_children("*", "Button", true, false).filter(func(b): return not b.disabled and b.is_visible_in_tree())
 		if k < 45 and bs.size():

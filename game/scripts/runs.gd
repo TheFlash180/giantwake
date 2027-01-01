@@ -12,6 +12,9 @@ var count := 0.0
 var rec: PackedFloat32Array = []
 var ghost: PackedFloat32Array = []
 var ghost_node: Node3D
+var rivals: Rivals
+var rival := {}                # the friend who rides along: {name, time, line}
+var rival_node: Node3D
 var start_nodes := []
 var off_t := 0.0
 var climb := ""                # timing a climb up a giant that is awake
@@ -31,9 +34,13 @@ func _ready() -> void:
 		list.append({name = r[0], pts = pts, dirs = dirs, len = c.get_baked_length()})
 	for i in list.size():
 		var g := Props.glow(Color(.45, .8, 1.0), .5); var h := _hoop(i, 0, g); h.set_meta("glow", g); start_nodes.append(h)
-	ghost_node = Node3D.new(); add_child(ghost_node); ghost_node.visible = false; ghost_node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
-	for s in [-1.0, 1.0]: var m := Props.make("spark_ring", null, Props.hull_mat()); m.scale = Vector3.ONE * 1.3; m.rotation.y = PI * .5; m.position.x = s * .2; m.transparency = .35; ghost_node.add_child(m)
-	var gm := Props.make("spark", Props.glow(Color(.5, .85, 1.0), 1.2)); ghost_node.add_child(gm)
+	ghost_node = _spirit(Color(.5, .85, 1.0)); rival_node = _spirit(Color(1.0, .55, .16)); rivals = Rivals.new(self)
+
+## a wheel of light: blue is you, amber is a friend
+func _spirit(c: Color) -> Node3D:
+	var gn := Node3D.new(); add_child(gn); gn.visible = false; gn.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	for s in [-1.0, 1.0]: var m := Props.make("spark_ring", null, Props.hull_mat()); m.scale = Vector3.ONE * 1.3; m.rotation.y = PI * .5; m.position.x = s * .2; m.transparency = .35; gn.add_child(m)
+	var gm := Props.make("spark", Props.glow(c, 1.2)); gn.add_child(gm); return gn
 
 func _hoop(r: int, i: int, g: ShaderMaterial) -> Node3D:
 	var n := Props.make("hoop"); n.add_child(Props.make("hoop_glow", g)); var p: Vector3 = list[r].pts[i]; add_child(n); 
@@ -70,8 +77,16 @@ func begin(i: int) -> void:
 	p.put(r.pts[0] - r.dirs[0] * 5.0 + Vector3.UP * 1.0, r.dirs[0]); p.frozen = true
 	for k in range(1, r.pts.size()): var g := Props.glow(Color(1.0, .62, .2), .25); var h := _hoop(i, k, g); h.set_meta("glow", g); hoops.append(h)
 	ghost = PackedFloat32Array(Game.S.ghosts.get("run%d" % i, [])); if _moved(i): ghost.clear()
-	ghost_node.visible = ghost.size() > 7; if ghost_node.visible: ghost_node.position = Vector3(ghost[0], ghost[1], ghost[2]); ghost_node.reset_physics_interpolation()
+	var mine: float = Game.S.times.get("run%d" % i, 0.0) if not _moved(i) else 0.0; rival = rivals.ahead(i, mine); _start(ghost_node, ghost); _start(rival_node, rival.get("line", PackedFloat32Array()))
 	Sound.tune("chase", 1.0); start_nodes[i].get_meta("glow").set_shader_parameter("power", 1.6); main.hud.note(r.name, "Best " + Ui.clock(Game.S.times.get("run%d" % i, 0.0)) if Game.S.times.has("run%d" % i) and not _moved(i) else "Gold " + Ui.clock(par(i)[0])); _light()
+	if rival.size(): main.hud.split_l.text = "%s rides along: %s" % [rival.name, Ui.clock(rival.time)]
+
+func _start(n: Node3D, line: PackedFloat32Array) -> void:
+	n.visible = line.size() > 7; if n.visible: n.position = Vector3(line[0], line[1], line[2]); n.reset_physics_interpolation()
+func _follow(n: Node3D, line: PackedFloat32Array) -> void:
+	if not n.visible: return
+	var gi := t * 10.0; var a := int(gi) * 3
+	if a + 5 < line.size(): var A := Vector3(line[a], line[a + 1], line[a + 2]); var B := Vector3(line[a + 3], line[a + 4], line[a + 5]); n.position = A.lerp(B, fposmod(gi, 1.0)); if A.distance_to(B) > .05: n.look_at(n.position + (B - A)); n.rotate_object_local(Vector3.RIGHT, -t * 20.0)
 
 func _light() -> void: for k in hoops.size(): hoops[k].get_meta("glow").set_shader_parameter("power", 2.2 if k == next - 1 else (.5 if k == next else .12)); hoops[k].visible = k >= next - 1
 
@@ -80,7 +95,7 @@ func stop(say := true) -> void:
 	if on < 0: return
 	for h in hoops: h.queue_free()
 	start_nodes[on].get_meta("glow").set_shader_parameter("power", .5)
-	hoops.clear(); on = -1; ghost_node.visible = false; (Game.player as Player).frozen = false; main.hud.time_l.text = ""; main.retune()
+	hoops.clear(); on = -1; ghost_node.visible = false; rival_node.visible = false; main.hud.split_l.text = ""; (Game.player as Player).frozen = false; main.hud.time_l.text = ""; main.retune()
 	if say: main.hud.note("Run given up")
 
 func _physics_process(dt: float) -> void:
@@ -95,13 +110,11 @@ func _physics_process(dt: float) -> void:
 	if count > 0.0:
 		var c0 := ceilf(count); count -= dt; main.hud.time_l.text = str(int(ceilf(maxf(count, 0.0)))) if count > 0.0 else "Go"
 		if ceilf(count) != c0 and count > 0.0: Sound.play("ready")
-		if count <= 0.0: p.frozen = false; Sound.play("gong", Vector3.INF, -4, 1.4)
+		if count <= 0.0: main.hud.split_l.text = ""; p.frozen = false; Sound.play("gong", Vector3.INF, -4, 1.4)
 		return
 	t += dt; main.hud.time_l.text = Ui.clock(t); var r: Dictionary = list[on]
 	if int(t * 10.0) * 3 >= rec.size(): rec.append_array([snappedf(p.global_position.x, .01), snappedf(p.global_position.y, .01), snappedf(p.global_position.z, .01)])
-	if ghost_node.visible:
-		var gi := t * 10.0; var a := int(gi) * 3
-		if a + 5 < ghost.size(): var A := Vector3(ghost[a], ghost[a + 1], ghost[a + 2]); var B := Vector3(ghost[a + 3], ghost[a + 4], ghost[a + 5]); ghost_node.position = A.lerp(B, fposmod(gi, 1.0)); if A.distance_to(B) > .05: ghost_node.look_at(ghost_node.position + (B - A)); ghost_node.rotate_object_local(Vector3.RIGHT, -t * 20.0)
+	_follow(ghost_node, ghost); _follow(rival_node, rival.get("line", PackedFloat32Array()))
 	var g: Vector3 = r.pts[next]; var f: Vector3 = r.dirs[next]; var q := p.global_position - g; var side := Vector2(q.dot(Vector3(-f.z, 0, f.x)), q.y)
 	if absf(q.dot(f)) < 1.6 and absf(side.x) < 4.0 and side.y > -2.0 and side.y < 7.5:
 		Fx.burst("shine", p.global_position, Vector3.UP); next += 1
@@ -116,7 +129,7 @@ func _finish() -> void:
 	if _moved(i): best = m >= held(i); old = 0.0      # the first ride of a new route as good as the old one takes its place
 	if best: Game.S.times[k] = tm; Game.S.ghosts[k] = Array(rec); Game.ghost_text = ""; Game.dirty = true; Game.changed.emit("medal"); Game.save_game()
 	var p := par(i); var need := "" if m == 3 else "   %s at %s" % [["Bronze", "Silver", "Gold"][m], Ui.clock(p[2 - m])]
-	stop(false); main.hud.title(Ui.clock(tm), ("Gold" if m == 3 else ["Finished", "Bronze", "Silver"][m]) + need, 3.5); main.hud.split_l.text = "New best" if best and old > 0.0 else ""; get_tree().create_timer(4.0).timeout.connect(func(): main.hud.split_l.text = ""); if golds() > g0: main.check_paints()
+	var riv := rival; stop(false); main.hud.title(Ui.clock(tm), ("Gold" if m == 3 else ["Finished", "Bronze", "Silver"][m]) + need, 3.5); main.hud.split_l.text = "Ahead of %s" % riv.name if riv.size() and tm < riv.time and (old <= 0.0 or old >= riv.time) else ("%s was %.2f s faster" % [riv.name, tm - riv.time] if riv.size() and tm > riv.time else ("New best" if best and old > 0.0 else "")); get_tree().create_timer(4.0).timeout.connect(func(): main.hud.split_l.text = ""); if golds() > g0: main.check_paints()
 
 # --- up a giant, from the first touch of its leg to the heart
 func start_climb(id: String) -> void: climb = id; climb_t = 0.0; fair = false

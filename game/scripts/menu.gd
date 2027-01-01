@@ -102,7 +102,7 @@ func _tab(i: int) -> void: _keep(); tab = i; remember[page + "_tab"] = i; Sound.
 var n_ := 0
 func _build() -> void:
 	for c in body.get_children(): body.remove_child(c); c.queue_free()
-	n_ = 0; tip.text = ""; tip.label_settings.font_size = Ui.size(24); keys_.clear(); (shade.material as ShaderMaterial).set_shader_parameter("full", 1.0 if page in ["map", "credits"] else (.62 if page in ["options", "journal"] else 0.0))
+	n_ = 0; tip.text = ""; tip.label_settings.font_size = Ui.size(24); keys_.clear(); (shade.material as ShaderMaterial).set_shader_parameter("full", 1.0 if page in ["map", "credits"] else (.62 if page in ["options", "journal", "rivals"] else 0.0))
 	main.paint_view(page == "paint"); call("_p_" + page); _foot(); _focus()
 	body.modulate.a = 0.0; body.position.x = -16; if tw: tw.kill()
 	tw = create_tween().set_parallel().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS); tw.tween_property(body, "modulate:a", 1.0, .16); tw.tween_property(body, "position:x", 0.0, .2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -118,7 +118,7 @@ func _focus() -> void:
 func _foot() -> void:
 	for c in foot.get_children(): foot.remove_child(c); c.queue_free()
 	var l := [["ok_", {"options": "Change", "map": "Go there"}.get(page, "Select")]]
-	if page == "journal": l.clear()
+	if page == "journal" and tab != 2: l.clear()
 	if page != "title": l.append(["back_", "Back"])
 	if page == "map": l.append(["mark_", "Mark" if ctl.pad else "or right click: mark"])
 	if TABS.has(page) or page == "map": l.append(["tab_l", ""]); l.append(["tab_r", "Next place" if page == "map" else "Page"])
@@ -255,6 +255,18 @@ func _p_journal() -> void:
 		for i in Story.RUNS.size():
 			var k: String = "run%d" % i; var t: float = Game.S.times.get(k, 0.0); _info(s, Story.RUNS[i][0], _time(t, main.runs.held(i), main.runs.held_par(i), "not yet run"), t > 0.0)
 		for id in Game.ORDER: if Game.is_awake(id): var t2: float = Game.S.times.get("climb_" + id, 0.0); _info(s, "Up " + id.capitalize() + ", ground to heart", _time(t2, main.runs.climb_medal(id), Runs.CLIMBS[id], "not yet timed"), t2 > 0.0)
+		s.add_child(Ui.gap(16)); _say(_b(s, "Friends' rides", open.bind("rivals"), 28), "Race against a friend's best rides, and send them yours.")
+
+func _p_rivals() -> void:
+	var rv: Rivals = main.runs.rivals; rv.read(); var v := _col(110, 100, 900); _head(v, "Friends' rides")
+	var l := Ui.label("Your best rides go into one small file. Send it to a friend by hand, and put theirs in the same folder: it then rides with you as an amber ghost. Give each file your friend's name.", 25, Color(Ui.PALE, .85)); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 900; v.add_child(l); v.add_child(Ui.gap(18))
+	_say(_b(v, "Write my file and open the folder", func(): main.hud.note("Written: " + Rivals.MINE if rv.write() else "No rides yet: finish a run first"); rv.folder(), 32), "The file is called “%s”. Nothing is ever sent by itself." % Rivals.MINE)
+	_b(v, "Look for new files", _again, 28); _b(v, "Back", back, 28); v.add_child(Ui.gap(14)); var s := _scroll(v, _hh() - 640)
+	for f in rv.friends:
+		var won := 0; for i in f.runs: var tm: float = Game.S.times.get("run%d" % i, 0.0); won += int(tm > 0.0 and tm < f.runs[i][0])
+		_info(s, f.name, "%d rides, you are ahead in %d" % [f.runs.size(), won], true)
+	for n in rv.refused: _info(s, Rivals._clean(n), "not a file of rides", false)
+	if rv.friends.is_empty() and rv.refused.is_empty(): s.add_child(Ui.label("No friends' files yet.", 24, Ui.DIM))
 
 ## a time, its medal, and what the next one needs
 func _time(t: float, m: int, p: Array, none: String) -> String:

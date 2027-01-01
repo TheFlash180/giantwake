@@ -369,22 +369,20 @@ func _stones() -> void:
 					cells[key][cv].append(Transform3D((b * Basis(Vector3.UP, a * 3.0)).scaled(Vector3.ONE * rng.randf_range(.75, 1.25)), q))
 		if fern and Game.testing: print("ferns ", cells.values().reduce(func(a: int, c: Dictionary) -> int: return a + c.values().reduce(func(e: int, l: Array) -> int: return e + l.size(), 0), 0), " in ", cells.size(), " cells")
 		var mats := []
+		if own: skin = skin.duplicate()      # each kind with its own reach
 		for m in ms: mats.append(_fern_mat(m) if fern else (skin if own else rock_mat(m, k[8], k[9])))
 		for key in cells:
-			for v in cells[key]: if cells[key][v].size(): stone_nodes.append([_multi(ms[v], cells[key][v], [0.0, k[4]], not fern, mats[v]), k[4], k[5]])
+			for v in cells[key]: if cells[key][v].size(): stone_nodes.append([_multi(ms[v], cells[key][v], [0.0, k[4]], not fern, mats[v]), k[4], k[5], mats[v]])
 		if not fern: _solid(names, ms, solid)
 
-var fern_mats: Array[ShaderMaterial] = []
 var beds_of := FastNoiseLite.new()
 func _fern_mat(m: Mesh) -> ShaderMaterial:
 	var o: StandardMaterial3D = m.surface_get_material(0); var f := ShaderMaterial.new(); f.shader = load("res://shaders/fern.gdshader")
-	f.set_shader_parameter("tex_a", o.albedo_texture); f.set_shader_parameter("tex_n", o.normal_texture); fern_mats.append(f); return f
-const FERNS := 46.0                # how far a fern is seen; its group stays as long as one of them may be
+	f.set_shader_parameter("tex_a", o.albedo_texture); f.set_shader_parameter("tex_n", o.normal_texture); return f
 var stone_nodes := []
 ## how fine the stones are, and how far the small ones and the ferns are seen
 func stone_detail(bias: float, far: float) -> void:
-	for m in fern_mats: m.set_shader_parameter("reach", FERNS * far)
-	for q in stone_nodes: q[0].lod_bias = bias; q[0].visibility_range_end = FERNS * far + CELL * .6 if q[1] == FERNS else q[1] if q[2] else q[1] * far
+	for q in stone_nodes: var r: float = q[1] if q[2] else q[1] * far; q[0].lod_bias = bias; q[0].visibility_range_end = r + CELL * .72; q[3].set_shader_parameter("reach", r)      # a group stays as long as one of it may be seen
 
 func _solid(names: Array, ms: Array, list: Array) -> void:
 	var shapes := []

@@ -6,7 +6,8 @@ uniform sampler2DArray tex_n : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float moss = .7;
 uniform float grain = 6.0;      // metres to one picture
 varying vec3 wp; varying vec3 wn;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
+uniform float reach = 1e6;      // seen to here; smaller and smaller towards it, so none appears out of nothing
+void vertex() { VERTEX *= smoothstep(reach, reach * .76, distance(MODEL_MATRIX[3].xyz, g_cam)); wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
 void fragment() {
 	vec3 N = normalize(wn), b = pow(abs(N), vec3(5.0)); b /= b.x + b.y + b.z; vec3 p = wp / grain; vec3 ddx = dFdx(p), ddy = dFdy(p);
 	vec4 a = vec4(0.0), q = vec4(0.0); vec3 n = vec3(0.0);

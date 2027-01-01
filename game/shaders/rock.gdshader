@@ -8,7 +8,8 @@ uniform vec3 tint = vec3(1.0);
 uniform float grey = .6;
 uniform float moss = .6;
 varying vec3 wp; varying vec3 wn;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
+uniform float reach = 1e6;      // seen to here; smaller and smaller towards it, so none appears out of nothing
+void vertex() { VERTEX *= smoothstep(reach, reach * .76, distance(MODEL_MATRIX[3].xyz, g_cam)); wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
 void fragment() {
 	vec3 c = texture(tex_a, UV).rgb;
 	c = mix(c, vec3(dot(c, vec3(.33))), grey) * tint;

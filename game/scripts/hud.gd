@@ -168,7 +168,9 @@ class Marks extends Control:
 	func _draw() -> void:
 		var cam := get_viewport().get_camera_3d()
 		if cam == null: return
-		for m: Dictionary in (hud.main.goals() if Game.set_.hints else []) + hud.main.way.goals():
+		# the player's own pin first, then the nearest: two that lie the same way are one mark, and numbers never stand on each other
+		var eye := cam.global_position; var all: Array = hud.main.goals() if Game.set_.hints else []; all.sort_custom(func(a1, b1): return eye.distance_squared_to(a1.at) < eye.distance_squared_to(b1.at)); var seen: Array[Vector2] = []
+		for m: Dictionary in hud.main.way.goals() + all:
 			var at: Vector3 = m.at; var d := cam.global_position.distance_to(at); var a := clampf((d - 9.0) / 12.0, 0, 1) * .85
 			if a <= .01: continue
 			var behind := cam.is_position_behind(at); var s := cam.unproject_position(at); var k := size.x / maxf(get_viewport_rect().size.x, 1.0); s *= k
@@ -177,11 +179,13 @@ class Marks extends Control:
 			# kept above the line where the lessons are
 			var o := s - c; var over := maxf(absf(o.x) / e.x, absf(o.y) / (e.y if o.y < 0.0 else size.y * .24)); if over > 1.0: o /= over; a *= .8
 			s = c + o; var mk: int = Game.set_.mark; var col: Color = Color(m.get("col", Ui.AMBER) if mk == 0 or m.get("col") == Ui.PALE or m.has("way") else Ui.MARKS[mk], a); var q := 8.0
+			if not m.has("way") and seen.any(func(v): return absf(v.x - s.x) < 15.0 and absf(v.y - s.y) < 18.0): continue
+			var told := d > 30.0 and not seen.any(func(v): return absf(v.x - s.x) < 78.0 and absf(v.y - s.y) < 44.0); seen.append(s)
 			if m.has("way"):      # a pin, not a diamond: this one is the player's own
 				var pin := func(r: float, tip: float, cl: Color) -> void: draw_circle(s + Vector2(0, -7), r, cl); draw_colored_polygon([s + Vector2(-r * .82, -4.0), s + Vector2(r * .82, -4.0), s + Vector2(0, tip)], cl)
 				pin.call(10.5, 13.5, Color(.03, .03, .04, a * .7)); pin.call(8.0, 10.0, col); draw_circle(s + Vector2(0, -7), 3.0, Color(.03, .03, .04, a))
-				if d > 30.0: draw_string(Ui.f_ui, s + Vector2(-40, 34), "%d m" % int(round(d / 10.0) * 10), HORIZONTAL_ALIGNMENT_CENTER, 80, Ui.size(19), Color(Ui.PALE, a * .9))
+				if told: draw_string(Ui.f_ui, s + Vector2(-40, 34), "%d m" % int(round(d / 10.0) * 10), HORIZONTAL_ALIGNMENT_CENTER, 80, Ui.size(19), Color(Ui.PALE, a * .9))
 				continue
 			draw_colored_polygon([s + Vector2(0, -q * 1.4), s + Vector2(q, 0), s + Vector2(0, q * 1.4), s + Vector2(-q, 0)], Color(0, 0, 0, a * .45)); draw_polyline([s + Vector2(0, -q * 1.4), s + Vector2(q, 0), s + Vector2(0, q * 1.4), s + Vector2(-q, 0), s + Vector2(0, -q * 1.4)], col, 2.0, true)
 			if m.get("fill", false): draw_circle(s, 3.0, col)
-			if d > 30.0: var t := "%d m" % int(round(d / 10.0) * 10); draw_string(Ui.f_ui, s + Vector2(-40, 32), t, HORIZONTAL_ALIGNMENT_CENTER, 80, Ui.size(19), Color(Ui.PALE, a * .8))
+			if told: var t := "%d m" % int(round(d / 10.0) * 10); draw_string(Ui.f_ui, s + Vector2(-40, 32), t, HORIZONTAL_ALIGNMENT_CENTER, 80, Ui.size(19), Color(Ui.PALE, a * .8))

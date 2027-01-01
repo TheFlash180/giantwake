@@ -15,11 +15,12 @@ void vertex() {
 	vec3 pd = o - g_player.xyz; float pl = length(pd);      // parts before whoever goes through
 	v += vec3(pd.x, -.35, pd.z) / max(pl, .1) * smoothstep(g_player.w * 1.9, .2, pl) * high * .5;
 	VERTEX = o + v; wp = VERTEX;
-	tint = mix(mix(vec3(2.3, 1.45, .75), vec3(1.5, 1.35, .75), r), mix(vec3(1.15, 1.40, .70), vec3(1.6, 1.65, .80), r), green_at(o.xz)) * mix(.8, 1.15, hash12(o.xz * 5.7));
+	tint = mix(mix(vec3(2.1, 1.0, .75), vec3(1.25, .92, .75), r), mix(vec3(.82, .98, .72), vec3(1.15, 1.18, .80), r), green_at(o.xz)) * mix(.8, 1.15, hash12(o.xz * 5.7));
 }
 void fragment() {
 	vec4 a = texture(tex_a, UV); ALPHA = a.a * (1.0 + max(textureQueryLod(tex_a, UV).x, 0.0) * .3); ALPHA_SCISSOR_THRESHOLD = .45;
-	ALBEDO = a.rgb * tint * mix(.45, 1.1, high) * mix(1.0, .8, g_wet);
+	if (veil(wp, FRAGCOORD.xy) < .5) discard;
+	ALBEDO = mix(vec3(dot(a.rgb, vec3(.35, .55, .1))), a.rgb, .82) * tint * mix(.45, 1.1, high) * mix(1.0, .8, g_wet);
 	vec3 n = texture(tex_n, UV).xyz * 2.0 - 1.0; vec3 s = FRONT_FACING ? NORMAL : -NORMAL;
 	NORMAL = normalize(s * max(n.z, .3) + (TANGENT * n.x + BINORMAL * n.y) * .8);
 	ROUGHNESS = mix(.75, .45, g_wet); SPECULAR = .22; AO = mix(.45, 1.0, high); AO_LIGHT_AFFECT = .4;

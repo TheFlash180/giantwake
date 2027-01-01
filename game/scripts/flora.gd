@@ -333,7 +333,7 @@ func _stones() -> void:
 	root.free(); var skin := ShaderMaterial.new(); skin.shader = load("res://shaders/crag.gdshader"); skin.set_shader_parameter("tex_a", load("res://assets/tex/ground_a.webp")); skin.set_shader_parameter("tex_n", load("res://assets/tex/ground_n.webp"))
 	# file, spacing, smallest, largest, seen to, solid, where (0 open ground, 1 slopes, 2 forest floor), chance, grey, moss, sunk
 	for k in [["namaqualand_boulder_02", 46.0, .5, 1.9, 420.0, true, 0, .34, .75, .5, .25], ["stones", 34.0, .4, 1.7, 300.0, true, 0, .3, .5, .7, .2], ["rock_moss_set_01", 15.0, .35, 1.1, 170.0, false, 0, .28, .3, .3, .2],
-			["crags", 74.0, .8, 2.3, 900.0, true, 1, .8, .7, .6, .3], ["crags", 58.0, .8, 2.4, 800.0, true, 1, .7, .8, .6, .3], ["dead_tree_trunk_02", 24.0, .8, 1.7, 160.0, false, 2, .35, .2, .55, .12], ["fern_02", 3.4, 1.5, 3.2, 46.0, false, 2, .5, 0.0, 0.0, .02]]:
+			["crags", 74.0, .8, 2.3, 900.0, true, 1, .8, .7, .6, .3], ["crags", 58.0, .8, 2.4, 800.0, true, 1, .7, .8, .6, .3], ["dead_tree_trunk_02", 24.0, .8, 1.7, 160.0, false, 2, .35, .2, .55, .12], ["fern_02", 3.4, 1.4, 2.8, 46.0, false, 2, .5, 0.0, 0.0, .02]]:
 		var own: bool = k[0] == "crags" or k[0] == "stones"; var ms := []; var names := []      # our own stones are all in one file
 		if own: for m in rocks: if m.begins_with("crag_s") == (k[0] == "stones"): ms.append(rocks[m]); names.append(m)
 		if not own: ms = _meshes_in(M + k[0] + ".glb"); names = [k[0]] if k[5] else range(ms.size()).map(func(i): return "%s_%d" % [k[0], i])

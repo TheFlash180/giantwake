@@ -49,7 +49,7 @@ vec3 turf(vec2 p, float dryness) {
 	return mix(dead, live, green_at(p) * (1.0 - dryness * .55));
 }
 // where the meadow is in flower once it is green, 0 to 1, and in which colour: whole drifts of one kind, with a few of the others between
-float bloom_at(vec2 p) { return smoothstep(.53, .70, fbm2(p * .019 + 31.0)) * smoothstep(.45, .95, green_at(p)); }
+float bloom_at(vec2 p) { return smoothstep(.45, .60, fbm2(p * .019 + 31.0)) * smoothstep(.45, .95, green_at(p)); }
 vec3 bloom_c(vec2 p, float one) {
 	float k = fract(noise2(p * .0085 + 77.0) * 2.6 + (one - .5) * .34);
 	return k < .30 ? vec3(.74, .72, .64) : k < .55 ? vec3(.74, .47, .045) : k < .80 ? vec3(.27, .17, .60) : vec3(.62, .17, .30);

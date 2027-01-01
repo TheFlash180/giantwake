@@ -29,7 +29,7 @@ void vertex() {
 	float size = step(r2, ok * 1.05) * smoothstep(0.0, .3, ok) * fade;
 	float hgt = tall * (.55 + r * .9) * mix(.8, 1.12, patchy) * mix(.86, 1.12, gr) * size;
 	hgt *= mix(.12, 1.0, smoothstep(.8, 3.2, d));      // never a blade across the lens
-	bool petal = UV.x > 1.5; float fl = bloom_at(w) * (1.0 - c.b) * size, r3 = hash12(o * 5.3 + 9.0); fl = r3 < fl * .62 ? smoothstep(0.0, .25, fl) : 0.0; hgt *= 1.0 + .28 * step(.01, fl);
+	bool petal = UV.x > 1.5; float fl = bloom_at(w) * (1.0 - c.b) * size, r3 = hash12(o * 5.3 + 9.0); fl = r3 < fl * fl * .95 ? smoothstep(0.0, .25, fl) : 0.0; hgt *= 1.0 + .28 * step(.01, fl);
 	float a = r * 6.283; mat2 rot = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
 	vec2 xz = rot * VERTEX.xz * wide * sqrt(max(size, 0.0));
 	float k = VERTEX.y; // 0 at the root, 1 at the tip

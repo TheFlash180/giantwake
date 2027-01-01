@@ -41,7 +41,7 @@ func _blades(count: int, segs: int, spread: float, width: float, petals: int) ->
 			var top: Vector3 = prev[0]
 			for i in petals * 2:
 				for v: int in [-1, i, i + 1]:
-					var t := TAU * v / (petals * 2); st.set_uv(Vector2(2.0, 0.0 if v < 0 else 1.0 if v % 2 else .42)); st.set_normal(Vector3.UP if v < 0 else Vector3(cos(t), .35, sin(t)).normalized()); st.add_vertex(top)
+					var t := TAU * v / (petals * 2); st.set_uv(Vector2(2.0, 0.0 if v < 0 else 1.0 if v % 2 else .66)); st.set_normal(Vector3.UP if v < 0 else Vector3(cos(t), .35, sin(t)).normalized()); st.add_vertex(top)
 	st.index()
 	return st.commit()
 

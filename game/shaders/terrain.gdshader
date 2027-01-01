@@ -51,6 +51,7 @@ void fragment() {
 	vec2 dx = dFdx(p), dy = dFdy(p);
 	vec2 q = p + (vec2(noise2(p * .07), noise2(p * .07 + 31.0)) - .5) * 5.0;
 	vec3 turfc = turf(p, ctl.a);
+	{ float bl = smoothstep(60.0, 190.0, dist); if (bl > .0) turfc = mix(turfc, bloom_c(p, noise2(p * .5)) * .42, bl * bloom_at(p) * (1.0 - ctl.b) * (.10 + .22 * noise2(p * .22 + 5.0))); }      // drifts of flowers, past the last blade
 	// turf: texture gives the detail, the palette gives the colour
 	S s = rd(q / 5.0, 0.0, dx / 5.0, dy / 5.0);
 	S s2 = rd(q.yx / 23.0, 0.0, dx.yx / 23.0, dy.yx / 23.0);

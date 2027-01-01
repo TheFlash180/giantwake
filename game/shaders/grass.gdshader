@@ -29,6 +29,7 @@ void vertex() {
 	float size = step(r2, ok * 1.05) * smoothstep(0.0, .3, ok) * fade;
 	float hgt = tall * (.55 + r * .9) * mix(.8, 1.12, patchy) * mix(.86, 1.12, gr) * size;
 	hgt *= mix(.12, 1.0, smoothstep(.8, 3.2, d));      // never a blade across the lens
+	bool petal = UV.x > 1.5; float fl = bloom_at(w) * (1.0 - c.b) * size, r3 = hash12(o * 5.3 + 9.0); fl = r3 < fl * .62 ? smoothstep(0.0, .25, fl) : 0.0; hgt *= 1.0 + .28 * step(.01, fl);
 	float a = r * 6.283; mat2 rot = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
 	vec2 xz = rot * VERTEX.xz * wide * sqrt(max(size, 0.0));
 	float k = VERTEX.y; // 0 at the root, 1 at the tip
@@ -40,11 +41,13 @@ void vertex() {
 	vec3 pd = vec3(w.x, h, w.y) - g_player.xyz; float pl = length(pd);
 	push += vec3(pd.x, 0, pd.z) / max(pl, .1) * smoothstep(g_player.w * 1.7, 0.0, pl) * 1.1;
 	v += (wi * .75 + push) * bend * hgt * 1.35 + vec3(0, hgt * k * (1.0 - .35 * min(dot(wi, wi) + dot(push, push), 1.4) * k), 0);
+	if (petal) { vec3 op = NORMAL * UV.y; op.xz = rot * op.xz; v += op * fl * wide * (.036 + .018 * r2) * (1.0 + smoothstep(8.0, 120.0, d) * 4.0); }
 	col = turf(w, c.a) * mix(.62, 1.35, k) * (.85 + r2 * .3);
 	col = mix(col, col * vec3(1.25, 1.1, .75), step(.86, r) * k);
+	if (petal) col = UV.y < .1 ? vec3(.60, .36, .04) : bloom_c(w, fract(r3 * 91.7)) * mix(.7, 1.0, UV.y);
 	tip = k; glow = wave_light(w) * 1.3;
 	VERTEX = (VIEW_MATRIX * vec4(v, 1.0)).xyz;
-	vec3 bn = normalize(n * 1.4 + vec3(rot[0].x, 0.0, rot[0].y) * .35 * sign(UV.x - .5) + wi * .4);
+	vec3 bn = normalize(n * 1.4 + vec3(rot[0].x, 0.0, rot[0].y) * .35 * (petal ? 0.0 : sign(UV.x - .5)) + wi * .4);
 	NORMAL = normalize((VIEW_MATRIX * vec4(bn, 0.0)).xyz);
 }
 void fragment() {

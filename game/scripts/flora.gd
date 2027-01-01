@@ -20,7 +20,8 @@ func trunks_all() -> void: _solid_trunks()
 func stones_all() -> void: _stones()
 
 # --- grass ---------------------------------------------------------------------
-func _blades(count: int, segs: int, spread: float, width: float) -> ArrayMesh:
+## the last blade of a tuft carries a blossom of so many petals: all its points lie on the tip, the normal says which way it opens and uv.y how far (grass.gdshader)
+func _blades(count: int, segs: int, spread: float, width: float, petals: int) -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var r := RandomNumberGenerator.new(); r.seed = 4
 	for b in count:
@@ -36,13 +37,18 @@ func _blades(count: int, segs: int, spread: float, width: float) -> ArrayMesh:
 				for i in ([0, 1, 2, 0, 2, 3] if s < segs else [0, 1, 2]):
 					st.set_uv(Vector2(u[i], q[i].y)); st.set_normal(Vector3.UP); st.add_vertex(q[i])
 			prev = cur
+		if b == count - 1:
+			var top: Vector3 = prev[0]
+			for i in petals * 2:
+				for v: int in [-1, i, i + 1]:
+					var t := TAU * v / (petals * 2); st.set_uv(Vector2(2.0, 0.0 if v < 0 else 1.0 if v % 2 else .42)); st.set_normal(Vector3.UP if v < 0 else Vector3(cos(t), .35, sin(t)).normalized()); st.add_vertex(top)
 	st.index()
 	return st.commit()
 
 func _grass() -> void:
-	#       tile, count, blades, segments, spread, blade width, near, reach, height
-	for g in [[44.0, 17000, 9, 3, .26, .021, 0.0, 21.0, .56], [120.0, 28000, 8, 2, .5, .05, 17.0, 58.0, .60], [330.0, 34000, 6, 1, 1.0, .15, 50.0, 160.0, .66]]:
-		var mesh := _blades(g[2], g[3], g[4], g[5]); var side: float = g[0] / CUT; var lots := []; for i in CUT * CUT: lots.append(PackedVector3Array())
+	#       tile, count, blades, segments, spread, blade width, near, reach, height, petals
+	for g in [[44.0, 17000, 9, 3, .26, .021, 0.0, 21.0, .56, 5], [120.0, 28000, 8, 2, .5, .05, 17.0, 58.0, .60, 2], [330.0, 34000, 6, 1, 1.0, .15, 50.0, 160.0, .66, 2]]:
+		var mesh := _blades(g[2], g[3], g[4], g[5], g[9]); var side: float = g[0] / CUT; var lots := []; for i in CUT * CUT: lots.append(PackedVector3Array())
 		for i in g[1]: var x: float = rng.randf() * g[0]; var z: float = rng.randf() * g[0]; lots[mini(int(x / side), CUT - 1) + CUT * mini(int(z / side), CUT - 1)].append(Vector3(x, 0, z))
 		var m := w.ground_mat("res://shaders/grass.gdshader")
 		m.set_shader_parameter("tile", g[0]); m.set_shader_parameter("near", g[6]); m.set_shader_parameter("reach", g[7]); m.set_shader_parameter("tall", g[8])

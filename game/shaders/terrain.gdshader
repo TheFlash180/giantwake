@@ -83,6 +83,15 @@ void fragment() {
 		if (up > .6) { float k = smoothstep(.6, .78, up); S g = rd(wp.xz / z, 3.0, ddx.xz / z, ddy.xz / z); t.c = mix(t.c, g.c, k); t.h = mix(t.h, g.h, k); t.n = mix(t.n, g.n, k); }      // seen from the side only, a level spot would be smeared
 		S f = rd(w3.zy / 71.0 * step(.5, sx) + w3.xy / 71.0 * step(sx, .5), 3.0, ddx.xy / 71.0, ddy.xy / 71.0);
 		t.c = mix(t.c, f.c, .3 + far * .45);
+		float close = smoothstep(55.0, 18.0, dist);
+		if (close > .01) {	// the grain of the stone, for who stands before it: each side of it seen straight on
+			vec3 tw = pow(abs(N), vec3(6.0)); tw /= tw.x + tw.y + tw.z; vec3 dc = vec3(0.0), dn = vec3(0.0); const float y = 3.1; vec3 gx = dFdx(wp), gy = dFdy(wp);
+			if (tw.x > .06) { S d = rd(wp.zy / y, 3.0, gx.zy / y, gy.zy / y); dc += d.c * tw.x; dn += d.n * tw.x; }
+			if (tw.y > .06) { S d = rd(wp.xz / y, 3.0, gx.xz / y, gy.xz / y); dc += d.c * tw.y; dn += d.n * tw.y; }
+			if (tw.z > .06) { S d = rd(wp.xy / y, 3.0, gx.xy / y, gy.xy / y); dc += d.c * tw.z; dn += d.n * tw.z; }
+			float av = dot(textureLod(tex_a, vec3(.5, .5, 3.0), 12.0).rgb, vec3(.33)), lum = dot(dc, vec3(.33)) / max(av, .01);
+			t.c *= mix(1.0, clamp(lum * lum, .35, 1.9), .8 * close); t.n = normalize(t.n + vec3(dn.xy * 1.1 * close, 0.0));
+		}
 		float al = mix(wp.x, wp.z, sx), strata = noise2(vec2(wp.y * .21 + mac2 * 6.0 + noise2(vec2(al * .03, wp.y * .02)) * 3.5, 3.0 + al * .022));      // bands that dip, thin out and break off
 		t.c = mix(vec3(dot(t.c, vec3(.33))), t.c, .42) * mix(mix(.72, .84, far), mix(1.2, 1.1, far), strata) * vec3(.88, .9, .92);
 		// from far away a cliff is more than folds: ledges and broken faces, larger than any stone in the picture
@@ -124,7 +133,7 @@ void fragment() {
 	}
 	{ vec4 q = air(wp); ALBEDO *= 1.0 - q.a; EMISSION = q.rgb * q.a + wave_light(p) * (1.0 - q.a); dim = 1.0 - q.a; }
 	ROUGHNESS = mix(mix(max(s.r, .62), .44 + s.r * .22, wet), .17, smoothstep(.55, 1.0, pool));      // first flat, then smooth: or the edge shines in a white line
-	SPECULAR = mix(mix(.14, .2, wet), .42, smoothstep(.55, 1.0, pool)) * dim;
+	SPECULAR = mix(mix(.14, .2, wet), .28, smoothstep(.55, 1.0, pool)) * dim;
 	AO = mix(1.0, s.ao, .8); AO_LIGHT_AFFECT = .25;
 	float str = mix(1.0, .35, far);
 	vec3 n = normalize(N * s.n.z + ((vec3(1, 0, 0) - N * N.x) * s.n.x - (vec3(0, 0, 1) - N * N.z) * s.n.y) * str);

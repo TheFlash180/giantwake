@@ -68,7 +68,7 @@ void fragment() {
 		// stony here, trodden to smooth earth there, and hollows that hold the rain
 		float trod = smoothstep(.40, .64, noise2(p * .09 + 21.0) * .6 + noise2(p * .037 + 5.0) * .4); vec3 av = textureLod(tex_a, vec3(.5, .5, 4.0), 12.0).rgb;
 		t.c = mix(t.c, vec3(dot(av, vec3(.33))) * vec3(1.16, 1.0, .80) * (.55 + .8 * t.h), trod * .62) * mix(1.3, 1.02, trod); t.c = mix(t.c, vec3(dot(t.c, vec3(.33))), .22); t.n = normalize(mix(t.n, vec3(0.0, 0.0, 1.0), trod * .5));
-		pool = smoothstep(.60, .66, noise2(p * .13 + 3.0) * .72 + noise2(p * .47) * .28 - t.h * .06) * smoothstep(.5, .8, ctl.r) * smoothstep(.45, .8, g_wet) * smoothstep(.975, .99, N.y) * smoothstep(260.0, 160.0, dist);
+		pool = smoothstep(.625, .68, noise2(p * .13 + 3.0) * .72 + noise2(p * .47) * .28 - t.h * .06) * smoothstep(.5, .8, ctl.r) * smoothstep(.45, .8, g_wet) * smoothstep(.975, .99, N.y) * smoothstep(260.0, 160.0, dist);
 		over(s, t, min(ctl.r * 1.9, 1.0) * (.75 + mac * .5)); }      // begins where moss and blades end, or a pale strip of bare turf runs along the path
 	float shore = smoothstep(36.0, 30.5, wp.y + mac * 4.0);
 	if (shore > .01) { S t = melt(rd(q / 3.2, 6.0, dx / 3.2, dy / 3.2), 6.0, mid, p); t.c *= vec3(.36, .33, .28); over(s, t, shore); }
@@ -96,7 +96,12 @@ void fragment() {
 	if (sn > .01) { S t = melt(rd(q / 7.0, 5.0, dx / 7.0, dy / 7.0), 5.0, mid, p); t.c = vec3(.74, .78, .84) * (.86 + t.h * .16); t.r = .72; over(s, t, sn); }
 	float wet = g_wet * (.55 + .45 * smoothstep(.45, .7, mac)) * (1.0 - sn);
 	wet = max(wet, smoothstep(31.4, 30.2, wp.y) * step(.5, g_wet) );
-	pool *= 1.0 - sn; s.c *= mix(1.0, .62, wet) * mix(1.0, .5, pool); s.n = normalize(mix(s.n, vec3(0.0, 0.0, 1.0), pool));
+	pool *= 1.0 - sn; s.c *= mix(1.0, .62, wet) * mix(1.0, .5, pool); 
+	if (pool > .01) {	// drops ring on the water while it rains
+		vec2 cell = p * 2.2, id = floor(cell); float ph = fract(TIME * 1.3 + hash12(id)), rr = length(fract(cell) - .5 - (vec2(hash12(id + 7.0), hash12(id + 19.0)) - .5) * .4);
+		float ring = sin((rr - ph * .42) * 46.0) * smoothstep(.09, .0, abs(rr - ph * .42)) * (1.0 - ph) * smoothstep(.75, .95, g_wet) * smoothstep(38.0, 12.0, dist);
+		s.n = normalize(mix(s.n, normalize(vec3(normalize(fract(cell) - .5 + 1e-4) * ring * .22, 1.0)), pool));
+	}
 	ALBEDO = s.c * mix(.82, 1.12, mac2);
 	{	// the earth is dark under branches; and past the real shadows every tree still throws one
 		float lod = log2(max(max(length(dx), length(dy)) / 1.5, 1.0)), k = smoothstep(wood_from * .78, wood_from, dist);

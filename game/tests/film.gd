@@ -116,6 +116,7 @@ func _do(k: String, v: String) -> void:
 		"on_again": get_tree().paused = false
 		"free": p.ctl.fake.erase(v)
 		"run": m.runs.begin(int(v))
+		"help": m.hud.queue.clear(); m.hud.hint_id = ""; m.hud.hint_t = 0.0; m.guide.help()
 		"friend":      # a friend who rides every run: friend:Thabo
 			var fr := {name = v, runs = {}}
 			for i in m.runs.list.size():

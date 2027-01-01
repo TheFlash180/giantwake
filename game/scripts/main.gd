@@ -15,6 +15,7 @@ var runs: Runs
 var valley: Valley
 var yard: Yard
 var gauge: Gauge
+var guide: Guide
 var trouble: Trouble
 var rest: Rest
 var finale: Finale
@@ -59,7 +60,7 @@ func _ready() -> void:
 		var lv := Level.new(id, self, b); levels[id] = lv; add_child(lv)
 		for g in b: g.place((giants[id] as Giant).s - g.lag)
 	yard.lifts.build()
-	gfx = Gfx.new(); gfx.main = self; add_child(gfx); gauge = Gauge.new(self); add_child(gauge); apply_play(); apply_gifts(); apply_paint(); boot.to(.87); await get_tree().process_frame
+	gfx = Gfx.new(); gfx.main = self; add_child(gfx); gauge = Gauge.new(self); add_child(gauge); guide = Guide.new(self); add_child(guide); apply_play(); apply_gifts(); apply_paint(); boot.to(.87); await get_tree().process_frame
 	pl.put(ground(w.start.x, w.start.y, 1.0), WAY); pl.set_perch(pl.global_transform, null)
 	Game.changed.connect(_changed); pl.recalled.connect(func(): _was_on = pl.ride != null; if not runs.fair: runs.drop_climb())
 	if Game.has("test"): boot.queue_free(); phase = "play"; add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return

@@ -57,7 +57,7 @@ func text() -> String:
 		var q: Dictionary = places[k]; t += "%-18s %7d   %10d   %13.1f ms   %10.1f ms   %6.1f ms\n" % [k, q.ms / 1000.0, roundi(1000.0 * q.n / maxf(q.ms, .001)), slowest(q.holes, q.n), q.gpu / q.n, q.cpu / q.n]
 	t += "\nLongest hitches\n" + ("none over 50 ms\n" if hitches.is_empty() else "")
 	for h in hitches: t += "%6d ms   %-14s at %s, going %d m/s, %d s after the start\n" % [h.ms, h.place, h.at, h.speed, h.t]
-	return t
+	return t + main.guide.text()
 
 func write() -> void:
 	if places.is_empty() or Game.testing: return

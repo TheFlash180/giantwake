@@ -26,6 +26,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - Hunts so far: three found faults (all mended), the fourth (ground, clamps and lamps of all five) found none, and neither did the fifth (18 places in the valley, by day, in rain and in mist). So passed as far as the maker's own eyes go; players have the last word.
    - **Gate:** two hunts in a row find nothing a player would notice.
 4. **The first half hour.** Watch, or ask, new players. Fix each place where two of them stop.
+   - Built, for the version after 1.7.0: who gets no further for about two minutes is told the fitting lesson again, and `speed.txt` ends with a diary of where a player stopped and for how long.
    - **Gate:** nobody is stuck for more than two minutes.
 5. **Depth.** One surprise on each giant that no other has; stronger moments when each wakes; a reason to come back (harder runs; done: friends' rides as ghosts, by a file sent by hand).
    - **Gate:** testers can say in one sentence how each giant differs, and most finish the game.

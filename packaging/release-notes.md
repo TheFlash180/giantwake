@@ -1,3 +1,13 @@
+**Giantwake 1.8.2**
+
+New in 1.8.2:
+
+- **Small life close up:** once the Thresher walks, mushrooms grow in little groups about the trees and duck when Burr comes near, and tin butterflies rest and flutter among the flowers.
+- **Snow where it belongs:** ferns stood bright green in deep snow. Now it lies on their leaves, and on the mushrooms too.
+- **Nothing pops up at once:** stones, boulders and fallen trunks grow in as you come nearer, where whole groups of them used to appear.
+- **The mill can be climbed from its foot:** the handrail of its stair stood across the first step. And sheep that were frightened settle down and graze again sooner.
+- **Saving:** if Windows won't let the game write your journey at that moment, it tries again.
+
 **Giantwake 1.8.1**
 
 New in 1.8.1:

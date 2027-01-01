@@ -1,3 +1,12 @@
+**Giantwake 1.8.3**
+
+New in 1.8.3:
+
+- **Everything grows out of the ground:** earth and moss climb the foot of trees, stones and fallen trunks, and in winter the snow drifts up against them. Before, each stood on a hard, straight line.
+- **Finer snow:** close up it was made of little squares. The ground, the giants' metal and the bark are all stored more finely now.
+- **Trees turn white where the ground does:** in winter white trees stood in green meadows.
+- **Better boulders:** the biggest ones had torn edges you could see through. They are solid rock now, and fallen trunks no longer hover.
+
 **Giantwake 1.8.2**
 
 New in 1.8.2:

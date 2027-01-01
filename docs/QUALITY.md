@@ -35,6 +35,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - Done in 1.8.1: one picture of the woods from above (`flora.gd` `_wood`) darkens the earth under trees, and past the reach of the real shadows gives every tree a shadow on the ground and on its neighbours. Low gains most: its trees cast real shadows only to 30 m. Ferns (`fern.gdshader`) stand in beds, as tall as real ones; they sway, part before Burr, are brown where the land is dry, and grow in with distance instead of popping up.
    - Done in 1.8.2: stones, boulders and fallen trunks grow in the same way (`reach` in `rock.gdshader` and `crag.gdshader`); before, whole groups of them appeared at once.
    - Done in 1.8.2: small life close up (`life.gd`: butterflies and mushrooms, none of it drawn past 55 m), and snow on the ferns (`snow_line` in `fern.gdshader`).
+   - Built, for 1.8.3: trees, stones and trunks blend into the ground (`footing` in `common.gdshaderinc`, and the foot in `bark.gdshader`); trees frost by the ground's own snow line; own boulders in place of a torn scan; ground, hull and bark textures in BC7 (`high_quality` in their `.import`), because BC3 showed its blocks in snow.
    - **Gate:** side by side with three admired games of its size, in stills and moving, no area is clearly the weak one.
 7. **Sound and music.** Mix on real speakers and headphones; music that follows what happens; each giant recognised with eyes closed.
    - **Gate:** testers score both 4 of 5 or better.

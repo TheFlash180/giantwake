@@ -79,7 +79,7 @@ void vertex() {
 		vec2 p = o.xz + mix(a, b, k) * 6.5 + vec2(sin(t * 2.3 + ph), cos(t * 1.9 + ph * 2.0)) * .45 * go, f = normalize(b - a + .001); vec2 d = p - g_player.xz; float dl = length(d), fl = smoothstep(3.6, 1.2, dl);
 		p += d / max(dl, .1) * fl * 1.8; f = normalize(mix(f, d / max(dl, .1), fl * .7)); float air = max(go, fl), beat = mix(.75 + .55 * sin(t * 1.3 + ph), sin(t * 21.0 + ph) * 1.05 + .2, smoothstep(0.0, .15, air));
 		if (part == 1 || part == 2) turn(v, n, vec3(0), rz(side * beat));
-		B = stand(vec3(f.x, 0, f.y), vec3(0, 1, 0)); o = vec3(p.x, ht(p) + .34 + go * (.5 + q.y * .7) + fl * 1.3 + sin(t * 3.1 + ph) * .12 * air, p.y); away = p; come *= (1.0 - smoothstep(.2, .6, night)) * (1.0 - smoothstep(.45, .8, g_wet));
+		B = stand(vec3(f.x, 0, f.y), vec3(0, 1, 0)); o = vec3(p.x, ht(p) + .34 + go * (.5 + q.y * .7) + fl * 1.3 + sin(t * 3.1 + ph) * .12 * air, p.y); away = p; come *= (1.0 - smoothstep(.2, .6, night)) * (1.0 - smoothstep(.45, .8, g_wet)) * smoothstep(.8, 1.9, distance(o, g_cam));      // never across the lens
 	} else if (kind == 8) { float l = distance(o, g_player.xyz), duck = smoothstep(2.1, .9, l); v.y *= 1.0 - duck * .45; v.xz *= 1.0 + duck * .12; }
 	float far = kind == 5 ? 1.0 : smoothstep(reach, reach * .82, distance(away, g_cam.xz)); come *= far;
 	if (come < .004) { VERTEX = vec3(0.0); } else { v = o + B * (v * big * (kind == 2 || kind == 4 || kind == 8 ? come : min(come * 1.4, 1.0))); VERTEX = (VIEW_MATRIX * vec4(v, 1.0)).xyz; }
@@ -92,11 +92,17 @@ void fragment() {
 	if (layer == 2) { c = vec3(.085, .08, .078); m = .7; r = .5; } else if (layer == 3) { c = vec3(.42, .41, .39); m = .85; r = .34; } else if (layer == 5) { c = vec3(.17, .105, .055); m = 0.0; r = .8; } else if (layer == 6) { c = vec3(.58, .33, .15); m = .85; r = .33; }
 	c *= .82 + fine * .3;
 	if (kind != 2 && kind != 4 && kind != 5 && kind != 7) { float rust = smoothstep(.62, .86, wide * .75 + fine * .35 + (1.0 - ao) * .25); c = mix(c, vec3(.17, .07, .028), rust * .75); r = mix(r, .85, rust); m *= 1.0 - rust * .6; float bare = COLOR.g * smoothstep(.3, .6, fine); c = mix(c, vec3(.5, .47, .43), bare * .7); m = mix(m, .8, bare); }
-	if (kind == 2 || kind == 4) { c *= mix(.6, 1.1, smoothstep(0.0, .5, lp.y)); if (layer == 6) c *= vec3(.42, .36, .34); BACKLIGHT = c * .5; r = .45; m = layer == 6 ? .8 : .15; }
+	if (kind == 2 || kind == 4) { c *= mix(.6, 1.1, smoothstep(0.0, .5, lp.y)); if (layer == 6) c *= vec3(.42, .36, .34); BACKLIGHT = c * .5; r = layer == 6 ? .45 : .72; m = layer == 6 ? .8 : 0.0; }
 	if (kind == 5 || kind == 7) BACKLIGHT = c * .5;
+	if (kind == 8) {      // dull skin with pale flecks on the cap, earth at the foot, snow on top where there is snow
+		vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wn = mat3(INV_VIEW_MATRIX) * normalize(NORMAL); m = 0.0; r = .78;
+		if (paint != 0 && paint != 3) { float fleck = smoothstep(.70, .78, noise2(vec2(atan(lp.z, lp.x) * 7.0 + pick * 30.0, lp.y * 62.0) + lp.xz * 26.0)); c = mix(c * mix(.72, 1.08, wide), vec3(.72, .66, .52), fleck * .8); BACKLIGHT = c * .25; }
+		else c *= mix(vec3(.38, .30, .20), vec3(.86, .80, .68), smoothstep(0.0, .1, lp.y)) * (.75 + fine * .35);
+		c = mix(c, vec3(.74, .78, .84), snow_line(wp, abs(wn.y)) * step(ao, 1.01) * smoothstep(.45, .7, wn.y));
+	}
 	c *= mix(.45, 1.0, smoothstep(0.0, .8, ao)); r = mix(r, .2, g_wet * .6);
 	if (lit > 0.0) { ALBEDO = vec3(.05, .03, .01); EMISSION = vec3(1.0, .56, .16) * lit * (1.0 + night); ROUGHNESS = .1; }
-	else { ALBEDO = c; ROUGHNESS = r; METALLIC = m; SPECULAR = .45; AO = ao; AO_LIGHT_AFFECT = .25; if (kind == 8 && paint == 3) EMISSION = vec3(.25, .85, .62) * smoothstep(.3, .9, night) * .55; }
+	else { ALBEDO = c; ROUGHNESS = r; METALLIC = m; SPECULAR = kind == 2 || kind == 4 || kind == 8 ? .16 : .45; AO = ao; AO_LIGHT_AFFECT = .25; if (kind == 8 && paint == 3) EMISSION = vec3(.25, .85, .62) * smoothstep(.3, .9, night) * .55; }
 	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);
 	{ vec4 q9 = air((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; EMISSION = EMISSION * (1.0 - q9.a * .5) + q9.rgb * q9.a; }
 }

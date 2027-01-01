@@ -12,7 +12,7 @@ const KINDS := {  # name: [giant, kind in the shader, seen to, shadows]
 const PAINTS := {
 	"duck": ["2f6f78", "d9792b", "7a5b38", "2c5a45", "8a8a80", "c9a24b", "3a4a52", "e6dcc2"], "frog": ["5a8a3a", "c8702c", "8aa04a", "4f8f3c", "8a8a80", "c9a24b", "3c5a34", "e6dcc2"],
 	"beetle": ["7a2f24", "b5442c", "8a5a2c", "33503a", "8a8a80", "c9a24b", "2c2a2c", "e6dcc2"], "bird": ["dcd6c4", "c4502e", "8aa0a8", "5a6a70", "a8a498", "b9c4c4", "3a4448", "efe9d8"],
-	"fly": ["8a8a80", "d9792b", "6fa7b0", "4a5a50", "e6c04a", "c8503c", "2c2a2c", "e6dcc2"], "caps": ["d8ccae", "b5442c", "c98a3a", "8fb8a0", "9a5a38", "d8c9a0", "3a342c", "e6dcc2"],
+	"fly": ["8a8a80", "d9792b", "6fa7b0", "4a5a50", "e6c04a", "c8503c", "2c2a2c", "e6dcc2"], "caps": ["d8ccae", "96382a", "b07a34", "8fb8a0", "7a4a30", "c4b088", "3a342c", "e6dcc2"],
 	"sheep": ["cfc7b2", "a83a2a", "8a7a5c", "4a5a50", "9a927e", "c9a24b", "34302f", "e4dcc6"], "plant": ["6a8a3a", "d2503a", "e8e0c8", "4c6e2a", "9a8a5a", "e9b93c", "6a4a8a", "8c6cc0"]}
 const FLOCKS := [[-250, 900, 52.0], [-120, 110, 58.0], [820, 60, 60.0], [120, -760, 70.0], [-900, 120, 62.0], [240, 1060, 66.0]]      # where the birds wheel, and how high
 const HOMES := [[-72, 1044, 9], [-324, 948, 6]]             # where sheep graze, and how many
@@ -148,13 +148,14 @@ func _make_caps() -> ArrayMesh:
 		var h: float = c[2]; var w: float = c[3]; var foot := Vector3(c[0], -.03, c[1]); var top := foot + Vector3(c[4] * h * .6, h + .03, 0.0)
 		#            along the stem, out, layer, paint, shade
 		var rows := [[0.0, w * .26, 0, 0, .5], [.5, w * .17, 0, 0, .8], [1.0, w * .2, 0, 0, .5], [1.0 - w * .25 / h, w * .95, 0, 3, .7], [1.0 - w * .12 / h, w, 0, 1, .9], [1.0 + w * .35 / h, w * .78, 0, 1, 1.0], [1.0 + w * .62 / h, w * .4, 0, 1, 1.0], [1.0 + w * .7 / h, 0.0, 0, 1, 1.0]]
+		var ns := []      # round, not faceted: each ring's normal is the middle of its neighbours'
+		for i in rows.size(): var b: Array = rows[maxi(i - 1, 0)]; var e: Array = rows[mini(i + 1, rows.size() - 1)]; var n := Vector2((e[0] - b[0]) * h, b[1] - e[1]); ns.append(n.normalized() if i < rows.size() - 1 else Vector2(0, 1))
 		for i in rows.size() - 1:
-			var l: Array = rows[i]; var m: Array = rows[i + 1]; var up := Vector2((m[0] - l[0]) * h, l[1] - m[1]); if up.length() < .0001: up = Vector2(0, -1)
-			if i == 2: up = Vector2(.2, -1.0)
-			up = up.normalized()
-			for k in 9:
-				for q in [[l, k], [m, k], [m, k + 1], [l, k], [m, k + 1], [l, k + 1]]:
-					var a: float = q[1] * TAU / 9; var o := Vector3(cos(a), 0, sin(a)); _paint(st, 0.0, 0, m[3], q[0][4]); st.set_normal(Vector3(o.x * up.x, up.y, o.z * up.x).normalized()); st.add_vertex(foot.lerp(top, q[0][0]) + o * q[0][1])
+			var l: Array = rows[i]; var m: Array = rows[i + 1]; var flat := Vector2(.2, -1.0).normalized()
+			for k in 11:
+				for q in [[l, k, i], [m, k, i + 1], [m, k + 1, i + 1], [l, k, i], [m, k + 1, i + 1], [l, k + 1, i]]:
+					var a: float = q[1] * TAU / 11; var o := Vector3(cos(a), 0, sin(a)); var up: Vector2 = flat if i == 2 else ns[q[2]]
+					_paint(st, 0.0, 0, m[3], q[0][4]); st.set_normal(Vector3(o.x * up.x, up.y, o.z * up.x).normalized()); st.add_vertex(foot.lerp(top, q[0][0]) + o * q[0][1])
 	return st.commit()
 
 func _small() -> void:

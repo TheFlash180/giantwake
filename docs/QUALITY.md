@@ -36,6 +36,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - Done in 1.8.2: stones, boulders and fallen trunks grow in the same way (`reach` in `rock.gdshader` and `crag.gdshader`); before, whole groups of them appeared at once.
    - Done in 1.8.2: small life close up (`life.gd`: butterflies and mushrooms, none of it drawn past 55 m), and snow on the ferns (`snow_line` in `fern.gdshader`).
    - Done in 1.8.3: trees, stones and trunks blend into the ground (`footing` in `common.gdshaderinc`, and the foot in `bark.gdshader`); trees frost by the ground's own snow line; own boulders in place of a torn scan; ground, hull and bark textures in BC7 (`high_quality` in their `.import`), because BC3 showed its blocks in snow.
+   - Built, for 1.8.4: the giants' track (`worn` in `common.gdshaderinc`): ragged edges, islands of grass, stony and trodden ground, puddles in the rain (`pool` in `terrain.gdshader`); lamp posts in the lake on stone piers.
    - **Gate:** side by side with three admired games of its size, in stills and moving, no area is clearly the weak one.
 7. **Sound and music.** Mix on real speakers and headphones; music that follows what happens; each giant recognised with eyes closed.
    - **Gate:** testers score both 4 of 5 or better.

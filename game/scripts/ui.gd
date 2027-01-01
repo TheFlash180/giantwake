@@ -18,7 +18,7 @@ static func size(px: float) -> int: return int(px * Game.set_.text)
 
 static func label(text: String, px := 26.0, col := PALE, kind := 0) -> Label:
 	_fonts(); var l := Label.new(); l.text = text; var s := LabelSettings.new(); s.font = [f_ui, f_title, f_bold][kind]; s.font_size = size(px); s.font_color = col; s.shadow_color = Color(0, 0, 0, .55); s.shadow_size = 6; s.shadow_offset = Vector2(0, 1); s.line_spacing = 3
-	s.outline_size = maxi(3, int(s.font_size * .2)); s.outline_color = Color(.03, .05, .07, .5)      # pale words over snow and bright sky
+	s.outline_size = maxi(3, int(s.font_size * .2)); s.outline_color = Color(.03, .05, .07, .72)      # pale words over snow and bright sky
 	l.label_settings = s; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
 
 static func box(col: Color, pad := 0.0, radius := 3.0) -> StyleBoxFlat:

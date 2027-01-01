@@ -100,7 +100,7 @@ void fragment() {
 	if (pool > .01) {	// drops ring on the water while it rains
 		vec2 cell = p * 2.2, id = floor(cell); float ph = fract(TIME * 1.3 + hash12(id)), rr = length(fract(cell) - .5 - (vec2(hash12(id + 7.0), hash12(id + 19.0)) - .5) * .4);
 		float ring = sin((rr - ph * .42) * 46.0) * smoothstep(.09, .0, abs(rr - ph * .42)) * (1.0 - ph) * smoothstep(.75, .95, g_wet) * smoothstep(38.0, 12.0, dist);
-		s.n = normalize(mix(s.n, normalize(vec3(normalize(fract(cell) - .5 + 1e-4) * ring * .22, 1.0)), pool));
+		s.n = normalize(mix(s.n, normalize(vec3(normalize(fract(cell) - .5 + 1e-4) * ring * .22, 1.0)), smoothstep(.0, .5, pool)));
 	}
 	ALBEDO = s.c * mix(.82, 1.12, mac2);
 	{	// the earth is dark under branches; and past the real shadows every tree still throws one
@@ -123,8 +123,8 @@ void fragment() {
 		vec3 k = mix(vec3(1.0), shade * far_light(height_map, p, hh, far_shade, TIME), away); ALBEDO *= k;
 	}
 	{ vec4 q = air(wp); ALBEDO *= 1.0 - q.a; EMISSION = q.rgb * q.a + wave_light(p) * (1.0 - q.a); dim = 1.0 - q.a; }
-	ROUGHNESS = mix(mix(max(s.r, .62), .44 + s.r * .22, wet), .07, pool);
-	SPECULAR = mix(mix(.14, .2, wet), .5, pool) * dim;
+	ROUGHNESS = mix(mix(max(s.r, .62), .44 + s.r * .22, wet), .17, smoothstep(.55, 1.0, pool));      // first flat, then smooth: or the edge shines in a white line
+	SPECULAR = mix(mix(.14, .2, wet), .42, smoothstep(.55, 1.0, pool)) * dim;
 	AO = mix(1.0, s.ao, .8); AO_LIGHT_AFFECT = .25;
 	float str = mix(1.0, .35, far);
 	vec3 n = normalize(N * s.n.z + ((vec3(1, 0, 0) - N * N.x) * s.n.x - (vec3(0, 0, 1) - N * N.z) * s.n.y) * str);

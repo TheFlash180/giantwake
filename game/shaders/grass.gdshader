@@ -49,7 +49,7 @@ void vertex() {
 }
 void fragment() {
 	ALBEDO = col;
-	ROUGHNESS = mix(.8, .5, g_wet); SPECULAR = .18;
+	ROUGHNESS = mix(.8, .5, g_wet); SPECULAR = mix(.14, .105, g_wet);      // more, and a wet meadow against the sun shines white as frost
 	AO = mix(.45, 1.0, tip); AO_LIGHT_AFFECT = .5;
 	BACKLIGHT = col * 1.3 * tip;
 	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);

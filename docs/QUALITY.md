@@ -2,13 +2,13 @@
 Nothing of `ONLINE.md` is built until every **gate** here is passed. A gate is passed by a measurement or by people playing, never by an opinion.
 What this can't be: a game with a big studio's cast, film scenes and hundred hours. What it can be: a short game where nothing that is there feels cheaper than in one.
 
-## Where it stands (30 December 2026, version 1.5.0)
+## Where it stands (1 January 2027, version 1.7.0)
 | Area | Known | Not known, or not good enough |
 |---|---|---|
-| Speed | On an RTX 4070 Ti SUPER at 2560x1440 (1.3.1, four views): Low 381 to 409 pictures a second, Medium 262 to 306, High 134 to 175, Ultra 80 to 150. Dearest on High: sun shadows 1.3 ms, giants 1.1, dark corners .95 | One very fast card only. 1.5.0 draws finer mountains and more real trees on High and Ultra: not measured since |
+| Speed | On an RTX 4070 Ti SUPER at 2560x1440 (1.3.1, four views): Low 381 to 409 pictures a second, Medium 262 to 306, High 134 to 175, Ultra 80 to 150. Dearest on High: sun shadows 1.3 ms, giants 1.1, dark corners .95 | One very fast card only. 1.5.0 and 1.6.0 draw finer mountains and more trees and bushes on High and Ultra: not measured since |
 | Steadiness | No hitch over 50 ms in the last report (1.3.1); robots play the whole game with a clean log and nothing piling up | No reports from other computers |
 | Driving | Every road can be driven at any speed; a swinging knee no longer throws the wheel | No person has judged 1.1.0 yet |
-| Gameplay | The owner finished it and called it fun overall. Five giants, each freed its own way; 10 runs, 80 sparks | No new player has been watched. Unknown: where they get lost, what bores them, how long it lasts, whether the five feel different enough |
+| Gameplay | The owner finished it and called it fun overall. Five giants, each freed its own way; 10 runs, 80 sparks; a friend's best runs can ride along | No new player has been watched. Unknown: where they get lost, what bores them, how long it lasts, whether the five feel different enough |
 | Looks | Mountains, weather, Burr, giants redone | Burr's movement is all computed. It now has gestures: dizzy, wet, proud, cold, in awe, tired of waiting |
 | Sound | Effects from real recordings, own music | Never heard on real speakers by the maker of the changes; the music was called "ok", which is not enough |
 | Comfort | Every key can change, large letters, colour choice, no-shake, level view, no flashes | English only. |
@@ -23,10 +23,11 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
 2. **The feel of driving and climbing.** Owner's and friends' notes on 1.2.0, then tune. Built, not yet judged by anyone: a warning near a road's edge, and a hum per kind of ground. Landings too: the tyre gives, the view dips, and along a slope it is a touch, not a crash.
    - **Gate:** four of five new players get up Marrow without help and without calling the driving annoying.
 3. **The known faults** in the table above, then a second full hunt by fresh eyes with pictures of every place on every giant.
+   - Hunts so far: three found faults (all mended), the fourth (ground, clamps and lamps of all five) found none. One more clean one is needed.
    - **Gate:** two hunts in a row find nothing a player would notice.
 4. **The first half hour.** Watch, or ask, new players. Fix each place where two of them stop.
    - **Gate:** nobody is stuck for more than two minutes.
-5. **Depth.** One surprise on each giant that no other has; stronger moments when each wakes; a reason to come back (harder runs, ghosts of your friends' times by file or code).
+5. **Depth.** One surprise on each giant that no other has; stronger moments when each wakes; a reason to come back (harder runs; done: friends' rides as ghosts, by a file sent by hand).
    - **Gate:** testers can say in one sentence how each giant differs, and most finish the game.
 6. **Character and picture.** Gestures for Burr (hurt, proud, cold, curious), blended trees, light on the forest floor, small life close up.
    - **Gate:** side by side with three admired games of its size, in stills and moving, no area is clearly the weak one.

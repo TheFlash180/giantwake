@@ -15,6 +15,7 @@ var ghost_node: Node3D
 var rivals: Rivals
 var rival := {}                # the friend who rides along: {name, time, line}
 var rival_node: Node3D
+var rival_tag: Label3D
 var start_nodes := []
 var off_t := 0.0
 var climb := ""                # timing a climb up a giant that is awake
@@ -35,6 +36,7 @@ func _ready() -> void:
 	for i in list.size():
 		var g := Props.glow(Color(.45, .8, 1.0), .5); var h := _hoop(i, 0, g); h.set_meta("glow", g); start_nodes.append(h)
 	ghost_node = _spirit(Color(.5, .85, 1.0)); rival_node = _spirit(Color(1.0, .55, .16)); rivals = Rivals.new(self)
+	rival_tag = Label3D.new(); rival_tag.top_level = true; rival_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED; rival_tag.fixed_size = true; rival_tag.pixel_size = .0009; rival_tag.font_size = 42; rival_tag.offset = Vector2(0, 46); rival_tag.outline_size = 10; rival_tag.modulate = Color(1.0, .72, .36); rival_tag.outline_modulate = Color(.05, .05, .06, .8); rival_tag.font = Ui.theme().default_font; rival_tag.visible = false; add_child(rival_tag)
 
 ## a wheel of light: blue is you, amber is a friend
 func _spirit(c: Color) -> Node3D:
@@ -77,12 +79,16 @@ func begin(i: int) -> void:
 	p.put(r.pts[0] - r.dirs[0] * 5.0 + Vector3.UP * 1.0, r.dirs[0]); p.frozen = true
 	for k in range(1, r.pts.size()): var g := Props.glow(Color(1.0, .62, .2), .25); var h := _hoop(i, k, g); h.set_meta("glow", g); hoops.append(h)
 	ghost = PackedFloat32Array(Game.S.ghosts.get("run%d" % i, [])); if _moved(i): ghost.clear()
-	var mine: float = Game.S.times.get("run%d" % i, 0.0) if not _moved(i) else 0.0; rival = rivals.ahead(i, mine); _start(ghost_node, ghost); _start(rival_node, rival.get("line", PackedFloat32Array()))
+	var mine: float = Game.S.times.get("run%d" % i, 0.0) if not _moved(i) else 0.0; rival = rivals.ahead(i, mine); _start(ghost_node, ghost); _start(rival_node, rival.get("line", PackedFloat32Array())); rival_tag.text = rival.get("name", "")
 	Sound.tune("chase", 1.0); start_nodes[i].get_meta("glow").set_shader_parameter("power", 1.6); main.hud.note(r.name, "Best " + Ui.clock(Game.S.times.get("run%d" % i, 0.0)) if Game.S.times.has("run%d" % i) and not _moved(i) else "Gold " + Ui.clock(par(i)[0])); _light()
 	if rival.size(): main.hud.split_l.text = "%s rides along: %s" % [rival.name, Ui.clock(rival.time)]
 
 func _start(n: Node3D, line: PackedFloat32Array) -> void:
 	n.visible = line.size() > 7; if n.visible: n.position = Vector3(line[0], line[1], line[2]); n.reset_physics_interpolation()
+## the friend's name over the ghost, when it is far enough away not to be in the way
+func _tag() -> void:
+	rival_tag.visible = rival_node.visible and rival_node.global_position.distance_to(Game.player.global_position) > 5.0
+	if rival_tag.visible: rival_tag.global_position = rival_node.global_position + Vector3.UP * 1.9
 func _follow(n: Node3D, line: PackedFloat32Array) -> void:
 	if not n.visible: return
 	var gi := t * 10.0; var a := int(gi) * 3
@@ -95,7 +101,7 @@ func stop(say := true) -> void:
 	if on < 0: return
 	for h in hoops: h.queue_free()
 	start_nodes[on].get_meta("glow").set_shader_parameter("power", .5)
-	hoops.clear(); on = -1; ghost_node.visible = false; rival_node.visible = false; main.hud.split_l.text = ""; (Game.player as Player).frozen = false; main.hud.time_l.text = ""; main.retune()
+	hoops.clear(); on = -1; ghost_node.visible = false; rival_node.visible = false; rival_tag.visible = false; main.hud.split_l.text = ""; (Game.player as Player).frozen = false; main.hud.time_l.text = ""; main.retune()
 	if say: main.hud.note("Run given up")
 
 func _physics_process(dt: float) -> void:
@@ -114,7 +120,7 @@ func _physics_process(dt: float) -> void:
 		return
 	t += dt; main.hud.time_l.text = Ui.clock(t); var r: Dictionary = list[on]
 	if int(t * 10.0) * 3 >= rec.size(): rec.append_array([snappedf(p.global_position.x, .01), snappedf(p.global_position.y, .01), snappedf(p.global_position.z, .01)])
-	_follow(ghost_node, ghost); _follow(rival_node, rival.get("line", PackedFloat32Array()))
+	_follow(ghost_node, ghost); _follow(rival_node, rival.get("line", PackedFloat32Array())); _tag()
 	var g: Vector3 = r.pts[next]; var f: Vector3 = r.dirs[next]; var q := p.global_position - g; var side := Vector2(q.dot(Vector3(-f.z, 0, f.x)), q.y)
 	if absf(q.dot(f)) < 1.6 and absf(side.x) < 4.0 and side.y > -2.0 and side.y < 7.5:
 		Fx.burst("shine", p.global_position, Vector3.UP); next += 1

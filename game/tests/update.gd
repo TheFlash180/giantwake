@@ -35,7 +35,7 @@ func run() -> void:
 	check(u._read(JSON.stringify(ok).to_utf8_buffer()).size() == 4, "a right answer is read")
 	for md in ["off", "junk"]: mood(md); await u.look(); check(u.state == u.NONE and not u.busy, "page %s: nothing said" % md)
 	check(u.look_in < 100.0 and u.misses == 2, "no answer: it asks again soon, not in hours: %.0f s" % u.look_in)
-	mood("off"); u.misses = 0; u.look_in = 0.0; await wait(1.5); check(u.state == u.NONE and u.look_in > 10.0 and u.look_in < 21.0, "missed at the start: again in %.0f s" % u.look_in); mood(""); u.look_in = .1; check(await until(func(): return u.state == u.FOUND) and u.misses == 0, "and then it is found by itself"); u.look_in = 1e9; u.state = u.NONE
+	mood("off"); u.misses = 0; u.look_in = 0.0; await until(func(): return u.misses == 1); check(u.state == u.NONE and u.look_in > 10.0 and u.look_in < 21.0, "missed at the start: again in %.0f s" % u.look_in); mood(""); u.look_in = .1; check(await until(func(): return u.state == u.FOUND) and u.misses == 0, "and then it is found by itself"); u.look_in = 1e9; u.state = u.NONE
 	mood(""); await u.look(); check(u.state == u.FOUND and u.new_.version == "99.0.0", "a newer version is found"); check(u._have() == 0, "nothing is fetched unasked")
 	# fetched while playing, goes in when the game is closed
 	u.begin("close"); check(await until(func(): return u.state == u.READY), "fetched: %s" % u.last_fail); check(FileAccess.get_sha256(u._whole()) == u.new_.sha256, "whole and right")

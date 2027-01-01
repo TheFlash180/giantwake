@@ -116,6 +116,14 @@ func _do(k: String, v: String) -> void:
 		"on_again": get_tree().paused = false
 		"free": p.ctl.fake.erase(v)
 		"run": m.runs.begin(int(v))
+		"friend":      # a friend who rides every run: friend:Thabo
+			var fr := {name = v, runs = {}}
+			for i in m.runs.list.size():
+				var c := Curve3D.new(); for q in m.runs.list[i].pts: c.add_point(q + Vector3.UP * .8)
+				var tm: float = m.runs.par(i)[0]; var ln := PackedFloat32Array(); var n := int(tm * 10.0) + 1
+				for z in n: var q := c.sample_baked(c.get_baked_length() * z / (n - 1)); ln.append_array([q.x, q.y, q.z])
+				fr.runs[i] = [tm, ln]
+			m.runs.rivals.friends.append(fr)
 		"camturn": var y := v.split_floats(","); m.cam.yaw = y[0]; m.cam.pitch = y[1]; m.cam.idle = 0.0; m.cam._view()
 		"eye":      # a free camera: from x,z,up to x,z,up (metres over the ground or the water), and how wide
 			var y2 := v.split_floats(","); var w2 := Game.world; var a2 := Vector3(y2[0], maxf(w2.height(y2[0], y2[1]), w2.lake_y) + y2[2], y2[1]); var b2 := Vector3(y2[3], maxf(w2.height(y2[3], y2[4]), w2.lake_y) + y2[5], y2[4])

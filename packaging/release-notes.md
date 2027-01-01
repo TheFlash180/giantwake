@@ -1,3 +1,12 @@
+**Giantwake 1.7.0**
+
+New in 1.7.0:
+
+- **Race your friends:** your best runs go into one small file. Send it to a friend, put theirs in the same folder, and they ride with you as an amber ghost. Look in the Journal, under Runs. Nothing is ever sent by itself.
+- **Real canyon walls:** the two river canyons are broken rock with ledges now, and the map shows them.
+- **Better nights:** shadows are blue instead of wine red, and small firs carry snow where the big ones do.
+- **Tidied up:** no giant steps on a waystone or a lamp post, and the hoops of a run stand on both legs on a slope.
+
 **Giantwake 1.6.0**
 
 New in 1.6.0:

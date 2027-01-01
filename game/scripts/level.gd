@@ -188,6 +188,8 @@ func wake() -> void:
 	var r0 := first.rise; var v0 := first.speed
 	weather.take({"mood": {"marrow": World.MOODS.rain.merged({fog = .0008, vol = .0016, horizon = Color(.34, .40, .45)}, true), "thresher": World.MOODS.fair, "heron": World.MOODS.fair, "wether": World.MOODS.gold, "widow": World.MOODS.night}[id], "rain": 1.0 if id == "marrow" else 0.0, "snow": .8 if id == "widow" else 0.0})
 	set_meta("r0", r0); set_meta("v0", v0); done_wake = false; own_at = Vector3.ZERO
+	turns.clear(); shut = 0.0; firs.clear(); var far := first.stand * 2.5 + 75.0
+	if Game.world.flora: for t: Vector3 in Game.world.flora.tree_spots: if absf(t.x - first.pos.x) < far and absf(t.y - first.pos.z) < far: firs.append(t)
 var done_wake := false
 const OWN := 14.4
 const OWN_END := 19.4
@@ -200,7 +202,10 @@ func _own(was: float, dt: float) -> void:
 	if wt < OWN or wt >= OWN_END:
 		if own: own.queue_free(); own = null
 		return
-	if own_at == Vector3.ZERO: var at := first.hull.now * (Vector3(9, 0, -108) if id == "marrow" else Vector3(15, 0, -58)); own_at = main.ground(at.x, at.z, 2.0)
+	if own_at == Vector3.ZERO:
+		var stand := Vector3(9, 0, -108) if id == "marrow" else Vector3(15, 0, -58); var hull := first.hull.now
+		var at := func(a: float) -> Vector3: var q: Vector3 = hull * stand.rotated(Vector3.UP, a * .6); return main.ground(q.x, q.z, 2.0)
+		own_at = at.call(_turn(2, at, hull * Vector3(0, 6, -52 if id == "marrow" else -8)) if id in ["marrow", "thresher"] else 0.0)
 	if own == null and id == "marrow": own = Lens.new(); main.add_child(own)
 	if own == null and id == "heron":      # the first wind takes what was loose
 		var s := Fx.it._burst(900, 3.6, Fx.it.soft, Color(.93, .95, .97, .95), Vector2(.5, 1.2), Vector2(13, 21), 9.0, Vector3(0, -.5, 0), 0.0, false); _air(s, Vector3(30, 26, 30)); var q: QuadMesh = s.draw_pass_1; q.size = Vector2(1.9, .52)
@@ -247,6 +252,29 @@ func _waking(dt: float, p: Player) -> void:
 			if p.ride: p.global_transform = p.ride.now * at; p.up = Vector3.UP; p.reset_physics_interpolation()
 		main.after_wake(id)
 
+var firs: PackedVector3Array      # the trees round a waking giant: x, z, how large
+var turns := {}
+var shut := 0.0                 # the most wood any of these shots had to take (the tests look)
+## how much wood stands between a camera and what it looks at
+func firs_before(c: Vector3, l: Vector3) -> float:
+	var v := Vector2(l.x - c.x, l.z - c.z); var far := maxf(v.length(), .1); v /= far; var sum := 0.0
+	for t in firs:
+		var q := Vector2(t.x - c.x, t.y - c.z); var on := q.dot(v)
+		if on < -6.0 or on > far * .85: continue
+		var tall := 20.0 * t.z; var up := (lerpf(c.y, l.y, clampf(on / far, 0.0, 1.0)) - Game.world.height(t.x, t.y)) / tall      # where the line of sight passes: 0 at its foot, 1 at its top
+		if up > 1.0: continue
+		var wide := 5.0 * t.z * (1.0 - maxf(up, 0.0)) + 1.5 + maxf(on, 0.0) * .12
+		if absf(q.cross(v)) < wide: sum += 8.0 if q.length() < 9.0 else 30.0 / (30.0 + on)
+	return sum
+## a shot is turned round the giant until the wood leaves the view open; chosen once, as it begins
+func _turn(shot: int, at: Callable, l: Vector3) -> float:
+	if not turns.has(shot):
+		var best := INF
+		for a: float in [0.0, .2, -.2, .4, -.4, .6, -.6, .85, -.85, 1.1, -1.1, 1.4, -1.4]:
+			var k := firs_before(at.call(a), l) + absf(a) * .5
+			if k < best: best = k; turns[shot] = a
+		shut = maxf(shut, best)
+	return turns[shot]
 func _film(cam: Camera3D, _dt: float) -> void:
 	var b := Basis(Vector3.UP, first.yaw); var ht := world_at(heart.g, heart.t).origin; var o := first.pos; var h := lerpf(first.rest, first.stand, first.rise); var size := first.stand; var c := Vector3.ZERO; var l := Vector3.ZERO; var fv := 50.0
 	if wt < 5.0:
@@ -254,9 +282,13 @@ func _film(cam: Camera3D, _dt: float) -> void:
 		var p: Player = Game.player; var way := (ht - p.global_position).slide(Vector3.UP).normalized(); var side := way.cross(Vector3.UP); var k := smoothstep(0.0, 5.0, wt)
 		c = p.global_position - way * lerpf(3.4, 2.5, k) + side * lerpf(-1.3, 1.2, k) + Vector3.UP * lerpf(1.1, .45, k); l = p.global_position.lerp(ht, .62) + Vector3.UP * .35; fv = 46.0
 	elif wt < 8.6:
-		var lg: Giant.Leg = first.legs[0]; var out := (lg.at - o).slide(Vector3.UP).normalized(); c = lg.at + out * 17.0 + b * Vector3(0, 0, -16) ; c.y = Game.world.height(c.x, c.z) + 2.2; l = o + Vector3.UP * (h + 4.0) + out * 4.0; fv = 66.0
+		var lg: Giant.Leg = first.legs[0]; var out := (lg.at - o).slide(Vector3.UP).normalized(); l = o + Vector3.UP * (h + 4.0) + out * 4.0; fv = 66.0
+		var at := func(a: float) -> Vector3: var q := lg.at + (out * 17.0 + b * Vector3(0, 0, -16)).rotated(Vector3.UP, a); q.y = Game.world.height(q.x, q.z) + 2.2; return q
+		c = at.call(_turn(0, at, l))
 	elif wt < OWN:
-		var a2 := (wt - 8.6) * .035; var r := size * 2.5 + 45.0; c = o + (b * Vector3(sin(.75 + a2), 0, -cos(.75 + a2))) * r; c.y = maxf(Game.world.height(c.x, c.z) + 6.0, o.y + size * .35) + (wt - 8.6) * 2.2; l = o + Vector3.UP * h * .85; fv = 52.0
+		var a2 := (wt - 8.6) * .035; var r := size * 2.5 + 45.0; l = o + Vector3.UP * h * .85; fv = 52.0
+		var at := func(a: float) -> Vector3: var q := o + (b * Vector3(sin(.75 + a + a2), 0, -cos(.75 + a + a2))) * r; q.y = maxf(Game.world.height(q.x, q.z) + 6.0, o.y + size * .35) + (wt - 8.6) * 2.2; return q
+		c = at.call(_turn(1, at, o + Vector3.UP * h * .4))
 	elif wt < OWN_END:      # a shot of its own
 		var k := smoothstep(OWN, OWN_END, wt); var t := first.hull.now; fv = 54.0
 		match id:

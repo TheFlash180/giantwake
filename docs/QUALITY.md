@@ -32,6 +32,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - Done in 1.8.0: each waking sends its light over the valley, what it changes changes behind it, and every giant has a moment of its own in the air (rain on the lens, seeds, a gust of feathers, tolling rings, rising lights).
    - **Gate:** testers can say in one sentence how each giant differs, and most finish the game.
 6. **Character and picture.** Gestures for Burr (hurt, proud, cold, curious), blended trees, light on the forest floor, small life close up.
+   - Built, for the version after 1.8.0: one picture of the woods from above (`flora.gd` `_wood`) darkens the earth under trees, and past the reach of the real shadows gives every tree a shadow on the ground and on its neighbours. Low gains most: its trees cast real shadows only to 30 m.
    - **Gate:** side by side with three admired games of its size, in stills and moving, no area is clearly the weak one.
 7. **Sound and music.** Mix on real speakers and headphones; music that follows what happens; each giant recognised with eyes closed.
    - **Gate:** testers score both 4 of 5 or better.

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cejes4hpw767m"
-path.s3tc="res://.godot/imported/bark_n.jpg-f2affd9f7517eb6f0ef09cc0fe46224e.s3tc.ctex"
+path.bptc="res://.godot/imported/bark_n.jpg-f2affd9f7517eb6f0ef09cc0fe46224e.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/bark_n.jpg"
-dest_files=["res://.godot/imported/bark_n.jpg-f2affd9f7517eb6f0ef09cc0fe46224e.s3tc.ctex"]
+dest_files=["res://.godot/imported/bark_n.jpg-f2affd9f7517eb6f0ef09cc0fe46224e.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

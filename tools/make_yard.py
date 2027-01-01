@@ -19,6 +19,9 @@ g=new('post_lamp',52); g.lathe((0,14.8,0),Y,[(0,0),(.3,.02),(.4,.3),(.4,.6),(.3,
 s=new('post_leg',53)     # what stands under it in deep water
 s.lathe((0,-20,0),Y,[(0,0),(1.5,0),(1.4,2),(1.15,12),(1.1,19.8),(0,19.8)],seg=12,layer=4)
 for y in (-13,-7,-1.6): s.ring((0,y,0),Y,1.28,.16,.4,layer=2,seg=18,solid=False)
+s.box((0,-.95,0),(3.3,2.3,3.3),layer=4,bevel=.22,taper=(.9,.9)); s.box((0,-3.0,0),(3.9,2.4,3.9),layer=4,bevel=.3,taper=(.9,.9))      # the head of the pier: stone that comes out of the water
+for x in (-1,1):
+    for z in (-1,1): s.cyl((x*1.2,-.1,z*1.2),(x*1.2,.42,z*1.2),.13,layer=2,seg=10,solid=False)
 # --- a springboard: a bed, a great coil, and a plate that lies down over it. -z is the way it throws
 b=new('board',54); b.box((0,.22,.4),(5.2,.5,6.6),layer=4,bevel=.14)
 for s_ in (-1,1): b.box((s_*2.35,.8,.4),(.5,.9,6.2),layer=0,tint=1,bevel=.1); b.bolts((s_*2.35,1.25,-2.2),(s_*2.35,1.25,3.0),7,Y,r=.1,h=.08); b.box((s_*2.0,1.0,3.0),(.7,1.5,.8),layer=2,bevel=.1)

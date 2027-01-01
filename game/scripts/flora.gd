@@ -80,10 +80,11 @@ func follow(at: Vector3) -> void:
 
 var tree_nodes := []
 var tree_mats := [[], [], []]
+var cast := 180.0               # up to here trees throw real shadows; past it the ground draws them from its picture of the woods
 var wide := 50.0                # how far a tree can stand from the middle of its cell
 ## near and far: where a tree of its own hands over to its coarser self, over some metres. A cell stays as long as one tree in it may be seen
 func tree_reach(a: float, b: float) -> void:
-	a *= .8; b *= .85; var bands := [Vector4(-2, -1, a - 12.0, a), Vector4(a - 12.0, a, b - 28.0, b), Vector4(b - 28.0, b, 1e7, 2e7)]
+	a *= .8; b *= .85; cast = b if b > 130.0 else a; var bands := [Vector4(-2, -1, a - 12.0, a), Vector4(a - 12.0, a, b - 28.0, b), Vector4(b - 28.0, b, 1e7, 2e7)]
 	for l in 3: for m in tree_mats[l]: m.set_shader_parameter("band", bands[l])
 	var y := b * .75; for m in young_mats: m.set_shader_parameter("band", Vector4(-2, -1, y - 25.0, y))
 	for m: MultiMeshInstance3D in young: m.visibility_range_end = y + wide; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if b > 150.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

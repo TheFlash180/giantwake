@@ -56,11 +56,11 @@ func apply() -> void:
 	if level < 2: w.sun.light_angular_distance = 0.0
 	else: w.sun.light_angular_distance = .5
 	env.ssao_enabled = p.ssao; RenderingServer.environment_set_ssao_quality([RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH][level], level < 3, .5, 2, 50, 300)
-	env.volumetric_fog_enabled = p.vol; w.mats[0].set_shader_parameter("wood_from", p.dist); w.mats[0].set_shader_parameter("far_shade", [0, 3, 5, 7][level])
+	env.volumetric_fog_enabled = p.vol; w.mats[0].set_shader_parameter("far_shade", [0, 3, 5, 7][level])
 	w.ground_detail([96, 96, 144, 192][level])
 	if w.flora: for l in w.flora.tree_mats + [w.flora.young_mats]: for m in l: m.set_shader_parameter("far_shade", [2, 4, 5, 7][level])
 	vp.mesh_lod_threshold = p.lod; vp.anisotropic_filtering_level = p.aniso as Viewport.AnisotropicFiltering
-	if w.flora: w.flora.grass_amount(p.grass); w.flora.tree_reach(p.near, p.far); w.flora.stone_detail(p.stones[0], p.stones[1])
+	if w.flora: w.flora.grass_amount(p.grass); w.flora.tree_reach(p.near, p.far); w.mats[0].set_shader_parameter("wood_from", minf(p.dist, w.flora.cast)); w.flora.stone_detail(p.stones[0], p.stones[1])
 	if Fx.it: Fx.it.density = p.parts
 	_giants(p)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if Game.set_.vsync else DisplayServer.VSYNC_DISABLED); _limit()

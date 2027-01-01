@@ -191,9 +191,9 @@ n=30
 for i in range(n):
     a=math.radians(90+i*21); R=rot(Y,-(90+i*21)); y=.75+i*.36; h.box((math.cos(a)*3.3,y,math.sin(a)*3.3),(1.7,.12,1.5),R=R,layer=5,bevel=.02,cell=9)
     beam(h,(math.cos(a)*1.2,y-.5,math.sin(a)*1.2),(math.cos(a)*4.05,y-.1,math.sin(a)*4.05),.1,layer=2)
-    if i%2==0: beam(h,(math.cos(a)*4.1,y,math.sin(a)*4.1),(math.cos(a)*4.1,y+1.0,math.sin(a)*4.1),.07,layer=2)
-h.tube([(math.cos(math.radians(90+i*21))*4.1,1.75+i*.36,math.sin(math.radians(90+i*21))*4.1) for i in range(n-1)],.05,seg=6,layer=6)
-h.guard([(math.cos(math.radians(90+i*21))*4.06,.81+i*.36,math.sin(math.radians(90+i*21))*4.06) for i in range(n)],h=1.05,foot=.3)      # felt as well as seen: nobody rolls through the handrail
+    if i%2==1: beam(h,(math.cos(a)*4.1,y,math.sin(a)*4.1),(math.cos(a)*4.1,y+1.0,math.sin(a)*4.1),.07,layer=2)
+h.tube([(math.cos(math.radians(90+i*21))*4.1,1.75+i*.36,math.sin(math.radians(90+i*21))*4.1) for i in range(1,n-1)],.05,seg=6,layer=6)
+h.guard([(math.cos(math.radians(90+i*21))*4.06,.81+i*.36,math.sin(math.radians(90+i*21))*4.06) for i in range(1,n)],h=1.05,foot=.3)      # from the second step on: the way in is as wide as the step      # felt as well as seen: nobody rolls through the handrail
 h.lathe((0,.4,0),Y,[(0,0),(.3,0),(.22,10.8),(0,10.8)],seg=8,layer=2)
 h.lathe((0,11.35,0),Y,[(0,-.2),(2.3,-.2),(2.4,-.1),(2.3,0),(0,0)],seg=16,layer=5)      # the look-out floor, a step up from the last stair
 for i in range(12):

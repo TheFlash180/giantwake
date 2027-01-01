@@ -19,7 +19,7 @@ func sheep() -> void:
 	for i in 260: await tick(); for b in f.l: close = minf(close, Vector2(b.at.x - p.global_position.x, b.at.z - p.global_position.z).length())
 	p.ctl.fake = {}; var gone := 0; for i in a.size(): if a[i].distance_to(f.l[i].at) > 2.0: gone += 1
 	check(gone >= 4, "%d of %d sheep trotted off" % [gone, a.size()]); check(close > .7, "none was walked through (nearest %.1f m)" % close)
-	p.put(m.ground(f.o.x, f.o.z + 60.0, .8), Vector3.FORWARD); await secs(14.0); check(f.l.all(func(b): return b.at.distance_to(f.o) < 48.0 and absf(b.at.y - Game.world.height(b.at.x, b.at.z)) < .1), "they stay about their own ground"); check(f.l.filter(func(b): return b.down > .5).size() >= 5, "and graze again")
+	p.put(m.ground(f.o.x, f.o.z + 60.0, .8), Vector3.FORWARD); await secs(40.0); check(f.l.all(func(b): return b.at.distance_to(f.o) < 48.0 and absf(b.at.y - Game.world.height(b.at.x, b.at.z)) < .1), "they stay about their own ground"); print("    sheep: ", f.l.map(func(b): return [snappedf(b.down, .1), snappedf(b.up, .1), snappedf(b.v, .1), snappedf(b.wait, .1), roundi(b.at.distance_to(p.global_position))])); check(f.l.filter(func(b): return b.down > .5).size() >= 5, "and graze again")
 
 func climb(what: String) -> void:
 	var t: Transform3D; for h in l.homes: if h[0] == what: t = h[1]
@@ -27,7 +27,7 @@ func climb(what: String) -> void:
 	if what == "mill":
 		way.append([Vector3(0, .6, 4.6), false])
 		for i in range(0, 30, 2): var a := deg_to_rad(90 + i * 21); way.append([Vector3(cos(a) * 3.3, .85 + i * .36, sin(a) * 3.3), false])
-		way.append([Vector3(cos(deg_to_rad(699)) * 3.3, 11.2, sin(deg_to_rad(699)) * 3.3), false]); way.append([Vector3(0, 11.4, .9), true])
+		way.append([Vector3(cos(deg_to_rad(699)) * 3.3, 11.2, sin(deg_to_rad(699)) * 3.3), false]); way.append([Vector3(cos(deg_to_rad(690)) * 1.7, 11.4, sin(deg_to_rad(690)) * 1.7), true]); way.append([Vector3(0, 11.4, .9), false])
 	else: way = [[Vector3(4.15, .4, 4.2), false], [Vector3(4.15, 3.2, -1.9), false], [Vector3(3.9, 3.2, -2.6), false], [Vector3(4.4, 4.5, -3.6), true], [Vector3(3.7, 5.4, -4.1), true], [Vector3(2.9, 6.6, -2.6), true], [Vector3(.4, 8.7, -.4), false], [Vector3(.2, 8.7, 1.4), false], [Vector3(0, 10, 1.4), true]]
 	p.put(t * (way[0][0] + Vector3(0, .9, 1.5)), -t.basis.z); await secs(.4)
 	for i in way.size():

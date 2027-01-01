@@ -238,7 +238,7 @@ func _herd(f: Dictionary, dt: float, p: Vector3, pv: float) -> void:
 			if b.v < .4 and bell <= 0.0: bell = .5; Sound.play("gong", b.at, -20.0, 2.6 + b.ph * .5, 5.0)
 		elif far < near + 9.0: b.up = maxf(b.up, .6)
 		elif b.wait < 0.0:
-			if dir.length() < .7: b.wait = 3.0 + r.randf() * 9.0; b.to = f.o + Vector3(r.randf_range(-13, 13), 0, r.randf_range(-13, 13))
+			if dir.length() < .7: b.wait = 9.0 + r.randf() * 17.0; var go := Vector2(f.o.x - b.at.x, f.o.z - b.at.z).limit_length(7.0) * .7 + Vector2.from_angle(r.randf() * TAU) * r.randf_range(2.0, 6.0); b.to = b.at + Vector3(go.x, 0, go.y)      # a few steps, rather homewards
 			else: want = .75
 		b.up = maxf(0.0, b.up - dt)
 		for j in f.l.size():
@@ -250,6 +250,7 @@ func _herd(f: Dictionary, dt: float, p: Vector3, pv: float) -> void:
 			if dir.length() > .05: b.yaw = rotate_toward(b.yaw, atan2(-dir.x, -dir.y), dt * (6.5 if want > 1.0 else 1.6))
 			var nx: float = b.at.x - sin(b.yaw) * b.v * dt; var nz: float = b.at.z - cos(b.yaw) * b.v * dt
 			if w.normal(nx, nz).y > .8 and w.height(nx, nz) > w.water_y + .5: b.at.x = nx; b.at.z = nz
+			elif want < 1.0: b.to = b.at      # no way on: grazes here
 			b.g += b.v * dt * (3.1 if b.v > 1.5 else 4.6) / b.s
 			if b.v > 2.0 and bell <= 0.0: bell = .28 + r.randf() * .3; Sound.play("gong", b.at, -25.0, 2.5 + b.ph * .7, 4.0)
 		elif far < near + 9.0 and far > .5: b.yaw = rotate_toward(b.yaw, atan2(d.x, d.y), dt * .7)       # turns to look

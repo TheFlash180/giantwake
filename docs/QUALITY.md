@@ -2,7 +2,7 @@
 Nothing of `ONLINE.md` is built until every **gate** here is passed. A gate is passed by a measurement or by people playing, never by an opinion.
 What this can't be: a game with a big studio's cast, film scenes and hundred hours. What it can be: a short game where nothing that is there feels cheaper than in one.
 
-## Where it stands (1 January 2027, version 1.7.0)
+## Where it stands (1 January 2027, version 1.8.0)
 | Area | Known | Not known, or not good enough |
 |---|---|---|
 | Speed | On an RTX 4070 Ti SUPER at 2560x1440 (1.3.1, four views): Low 381 to 409 pictures a second, Medium 262 to 306, High 134 to 175, Ultra 80 to 150. Dearest on High: sun shadows 1.3 ms, giants 1.1, dark corners .95 | One very fast card only. 1.5.0 and 1.6.0 draw finer mountains and more trees and bushes on High and Ultra: not measured since |
@@ -26,9 +26,10 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - Hunts so far: three found faults (all mended), the fourth (ground, clamps and lamps of all five) found none, and neither did the fifth (18 places in the valley, by day, in rain and in mist). So passed as far as the maker's own eyes go; players have the last word.
    - **Gate:** two hunts in a row find nothing a player would notice.
 4. **The first half hour.** Watch, or ask, new players. Fix each place where two of them stop.
-   - Built, for the version after 1.7.0: who gets no further for about two minutes is told the fitting lesson again, and `speed.txt` ends with a diary of where a player stopped and for how long.
+   - Done in 1.8.0: who gets no further for about two minutes is told the fitting lesson again, and `speed.txt` ends with a diary of where a player stopped and for how long.
    - **Gate:** nobody is stuck for more than two minutes.
 5. **Depth.** One surprise on each giant that no other has; stronger moments when each wakes; a reason to come back (harder runs; done: friends' rides as ghosts, by a file sent by hand).
+   - Done in 1.8.0: each waking sends its light over the valley, what it changes changes behind it, and every giant has a moment of its own in the air (rain on the lens, seeds, a gust of feathers, tolling rings, rising lights).
    - **Gate:** testers can say in one sentence how each giant differs, and most finish the game.
 6. **Character and picture.** Gestures for Burr (hurt, proud, cold, curious), blended trees, light on the forest floor, small life close up.
    - **Gate:** side by side with three admired games of its size, in stills and moving, no area is clearly the weak one.

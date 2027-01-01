@@ -203,13 +203,14 @@ func _own(was: float, dt: float) -> void:
 	if own_at == Vector3.ZERO: var at := first.hull.now * (Vector3(9, 0, -108) if id == "marrow" else Vector3(15, 0, -58)); own_at = main.ground(at.x, at.z, 2.0)
 	if own == null and id == "marrow": own = Lens.new(); main.add_child(own)
 	if own == null and id == "heron":      # the first wind takes what was loose
-		var s := Fx.it._burst(420, 5.0, Fx.it.soft, Color(.93, .95, .97, .95), Vector2(1, 1), Vector2(13, 21), 9.0, Vector3(0, -.5, 0), 0.0, false); _air(s, Vector3(30, 26, 30)); var q: QuadMesh = s.draw_pass_1; q.size = Vector2(1.7, .40)
+		var s := Fx.it._burst(900, 3.6, Fx.it.soft, Color(.93, .95, .97, .95), Vector2(.5, 1.2), Vector2(13, 21), 9.0, Vector3(0, -.5, 0), 0.0, false); _air(s, Vector3(30, 26, 30)); var q: QuadMesh = s.draw_pass_1; q.size = Vector2(1.9, .52)
+		var fm: StandardMaterial3D = q.material.duplicate(); fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; fm.proximity_fade_enabled = false; q.material = fm
 		var pm: ParticleProcessMaterial = s.process_material; pm.angular_velocity_min = -160.0; pm.angular_velocity_max = 160.0; pm.direction = Vector3(.86, .05, .5); main.add_child(s); s.emitting = true; own = s
 	if own == null and id == "widow":      # lights come loose and rise with the lamps
 		var s := Fx.it._burst(320, 5.0, Fx.it.soft, Color(.45, 1.0, .92, .9), Vector2(.25, .7), Vector2(5, 11), 8.0, Vector3(0, .6, 0), 0.0, true); _air(s, Vector3(34, 6, 34)); main.add_child(s); s.emitting = true; own = s
-	if own and id == "heron": own.global_position = first.hull.now * Vector3(14, lerpf(6.0, 62.0, smoothstep(OWN, OWN_END, wt)), -46)
+	if own and id == "heron": own.global_position = first.hull.now * Vector3(16, lerpf(8.0, 64.0, smoothstep(OWN, OWN_END, wt)), lerpf(-36.0, -62.0, smoothstep(OWN, OWN_END, wt))) - Vector3(.86, .05, .5) * 26.0      # from upwind, so that it blows right through the picture
 	if own and id == "widow": own.global_position = first.hull.now * Vector3(-6, -22, -10)
-	if id == "wether": for i in 3: var at := OWN + .35 + i * 1.6; if was < at and wt >= at: var bl := first.hull.now * Vector3(0, -16.6, 4); Fx.shock(bl, Vector3.UP, 30.0, Color(.52, .29, .10), 1.5); Sound.play("gong", bl, 2.0, .62, 120.0)
+	if id == "wether": for i in 3: var at := OWN + .35 + i * 1.6; if was < at and wt >= at: var bl := first.hull.now * Vector3(0, -16.6, 4); Fx.shock(bl, Vector3.UP, 33.0, Color(.78, .48, .18), 1.6); Sound.play("gong", bl, 2.0, .62, 120.0)
 	if own is Lens: own.rain(smoothstep(OWN, OWN + 1.6, wt), dt)
 	if own == null and id == "thresher":
 		var out := (first.hull.now * Vector3(0, 6, -8) - own_at).normalized(); var from := own_at + out * 15.0; var to := (out.cross(Vector3.UP) - out * .7 + Vector3.UP * .15).normalized()      # near the camera and past it, or nobody sees them

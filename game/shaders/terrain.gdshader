@@ -6,6 +6,8 @@ uniform sampler2D height_map : filter_linear, repeat_disable;
 uniform sampler2D control_map : filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray tex_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray tex_n : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wood_map : filter_linear_mipmap, repeat_disable, hint_default_black;      // how high the trees stand over every spot
+uniform float wood_from = 300.0;  // where the real shadows end
 uniform float net = 96.0;         // squares from the eye to the edge of a ring
 instance uniform float cell = 1.0; // and how large they are in this one
 varying vec3 wp;
@@ -21,6 +23,7 @@ void vertex() {
 	VERTEX = (VIEW_MATRIX * vec4(wp, 1.0)).xyz;
 	NORMAL = (VIEW_MATRIX * vec4(0, 1, 0, 0)).xyz;
 }
+float wood(vec2 p, float lod) { return textureLod(wood_map, p / 3072.0 + .5, lod).r * 26.0; }
 struct S { vec3 c; float h; vec3 n; float r; float ao; };
 S rd(vec2 uv, float l, vec2 dx, vec2 dy) {
 	vec4 a = textureGrad(tex_a, vec3(uv, l), dx, dy), b = textureGrad(tex_n, vec3(uv, l), dx, dy);
@@ -90,6 +93,15 @@ void fragment() {
 	wet = max(wet, smoothstep(31.4, 30.2, wp.y) * step(.5, g_wet) );
 	s.c *= mix(1.0, .62, wet);
 	ALBEDO = s.c * mix(.82, 1.12, mac2);
+	{	// the earth is dark under branches; and past the real shadows every tree still throws one
+		float lod = log2(max(max(length(dx), length(dy)) / 1.5, 1.0)), k = smoothstep(wood_from * .78, wood_from, dist);
+		ALBEDO *= mix(vec3(1.0), mix(vec3(.80, .78, .74), vec3(.50, .52, .54), max(k, smoothstep(60.0, 240.0, dist) * .6)), smoothstep(.5, 9.0, wood(p, lod)) * (1.0 - sn * .5));
+		if (k > .0) {
+			vec2 l = normalize(g_sun.xz + 1e-5); float rise = max(g_sun.y / max(length(g_sun.xz), .05), .28), dark = 0.0, st = 5.0;
+			for (int i = 0; i < 4; i++) { dark = max(dark, smoothstep(-.5, 3.0, wood(p + l * st, lod) - rise * st)); st *= 1.75; }
+			ALBEDO *= mix(vec3(1.0), vec3(.42, .47, .60), dark * k * smoothstep(.02, .16, g_sun.y));
+		}
+	}
 	float away = smoothstep(230.0, 520.0, dist);
 	{	// from far off the woods on the lower slopes are a dark coat with ragged edges
 		float w = smoothstep(700.0, 1150.0, dist) * smoothstep(.36, .50, fbm2(p * .0052 + 9.0) + (noise2(p * .05) - .5) * .22) * smoothstep(.24, .44, N.y) * smoothstep(330.0, 250.0, wp.y + (noise2(p * .021) - .5) * 90.0) * smoothstep(48.0, 78.0, wp.y);

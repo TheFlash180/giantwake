@@ -241,9 +241,22 @@ func _trees() -> void:
 		var far := _multi(lods[2][bk.y], blocks[bk][1], [ranges[2][0] + 200.0, 0.0], false); var o := far.position + far.get_aabb().get_center(); var room := 0.0
 		for mi in blocks[bk][0]: room = maxf(room, o.distance_to(mi.position + mi.get_aabb().get_center())); mi.visibility_parent = mi.get_path_to(far)
 		tree_nodes.append([far, 3, room + 1.0])
+	_wood()
 	_young(lods[1])
 	tree_reach(75.0, 210.0)
 	if Game.testing: print("a cell reaches ", wide); print("trees ", total, " (", gone, " stood where something is built) in ", cells.size(), " cells")
+
+## a picture of the woods from above, a dot for every metre and a half: how high the branches reach there. The ground is darker below them
+func _wood() -> void:
+	const N := 2048; const M := 1.5; var d := PackedByteArray(); d.resize(N * N); var t0 := Time.get_ticks_msec()
+	for t in tree_spots:
+		var cx := t.x / M + N * .5 - .5; var cz := t.y / M + N * .5 - .5; var r := (5.4 * t.z + .6) / M; var top := 18.5 * t.z / 26.0 * 255.0
+		for j in range(maxi(int(ceil(cz - r)), 0), mini(int(cz + r), N - 1) + 1):
+			for i in range(maxi(int(ceil(cx - r)), 0), mini(int(cx + r), N - 1) + 1):
+				var v := int(top * (1.0 - sqrt((i - cx) * (i - cx) + (j - cz) * (j - cz)) / r)); if v > d[j * N + i]: d[j * N + i] = v
+	var img := Image.create_from_data(N, N, false, Image.FORMAT_R8, d); img.generate_mipmaps()
+	w.mats[0].set_shader_parameter("wood_map", ImageTexture.create_from_image(img))
+	if Game.testing: print("the woods from above: ", Time.get_ticks_msec() - t0, " ms")
 
 ## between the grass and the grown trees: young firs along the edge of the woods, and low spreading ones in groups on the open meadow. Nothing solid
 var young := []

@@ -22,7 +22,7 @@ static func hull_mat(paints: Array = [], scale := 2.4, clean := .15) -> ShaderMa
 	var key := str(paints) + str(scale) + str(clean)
 	if mats.has(key): return mats[key]
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/hull.gdshader")
-	m.set_shader_parameter("tex_a", load("res://assets/tex/hull_a.webp")); m.set_shader_parameter("tex_n", load("res://assets/tex/hull_n.webp")); m.set_shader_parameter("scale", scale); m.set_shader_parameter("clean", clean)
+	m.set_shader_parameter("tex_a", load("res://assets/tex/hull_a.webp")); m.set_shader_parameter("tex_n", load("res://assets/tex/hull_n.webp")); m.set_shader_parameter("scale", scale); m.set_shader_parameter("clean", clean); m.set_shader_parameter("valley", 1.0)
 	var a := PackedColorArray(); var p := paints if paints.size() == 8 else [Color("55605f"), Color("8e3f22"), Color("6b5a3f"), Color("3d4a46"), Color("77756c"), Color("c8a04a"), Color("2f3a3a"), Color("d8d2c0")]
 	for c in p: a.append(c)
 	m.set_shader_parameter("paints", a); mats[key] = m; return m

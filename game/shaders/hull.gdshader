@@ -7,6 +7,7 @@ uniform sampler2DArray tex_n : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 paints[8] : source_color;
 uniform float moss = .5;
 uniform float scale = 6.0;
+uniform float valley = 0.0;    // stands on the ground: snow lies on it where it lies about it
 uniform float clean = 0.0;     // small, well kept things
 varying vec3 lp; varying vec3 ln; varying vec3 wn; varying vec3 wp;
 void vertex() { lp = VERTEX; ln = NORMAL; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
@@ -55,7 +56,7 @@ void fragment() {
 		vec3 mc = mix(vec3(.13, .115, .055), vec3(.052, .088, .02), clamp(g_grow + g_wet * .4, 0.0, 1.0)) * (.55 + g.a * 1.1);
 		c = mix(c, mc, m); rough = mix(rough, .95, m); metal *= 1.0 - m; tn *= 1.0 - m * .5;
 	}
-	float s = smoothstep(.55, .8, wn.y + (fine - .5) * .25) * smoothstep(300.0, 330.0, wp.y + g_snow * 140.0) * (1.0 - clean); c = mix(c, vec3(.74, .78, .84), s); rough = mix(rough, .75, s); metal *= 1.0 - s;
+	float s = smoothstep(.55, .8, wn.y + (fine - .5) * .25) * smoothstep(300.0, 330.0, wp.y + g_snow * 140.0) * (1.0 - clean); if (valley > .0) s = max(s, snow_line(wp, wn.y + (fine - .5) * .2)); c = mix(c, vec3(.74, .78, .84), s); rough = mix(rough, .75, s); metal *= 1.0 - s;
 	float wet = g_wet * (1.0 - m) * smoothstep(-.4, .6, wn.y + grime * .4); c *= 1.0 - wet * .28; rough = mix(rough, .16, wet * .75);
 	ALBEDO = c; METALLIC = metal; ROUGHNESS = rough; SPECULAR = .45;
 	AO = mix(ao, 1.0, .1) * mix(1.0, b.w, .7); AO_LIGHT_AFFECT = .3;

@@ -23,7 +23,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
 2. **The feel of driving and climbing.** Owner's and friends' notes on 1.2.0, then tune. Built, not yet judged by anyone: a warning near a road's edge, and a hum per kind of ground. Landings too: the tyre gives, the view dips, and along a slope it is a touch, not a crash.
    - **Gate:** four of five new players get up Marrow without help and without calling the driving annoying.
 3. **The known faults** in the table above, then a second full hunt by fresh eyes with pictures of every place on every giant.
-   - Hunts so far: three found faults (all mended), the fourth (ground, clamps and lamps of all five) found none. One more clean one is needed.
+   - Hunts so far: three found faults (all mended), the fourth (ground, clamps and lamps of all five) found none, and neither did the fifth (18 places in the valley, by day, in rain and in mist). So passed as far as the maker's own eyes go; players have the last word.
    - **Gate:** two hunts in a row find nothing a player would notice.
 4. **The first half hour.** Watch, or ask, new players. Fix each place where two of them stop.
    - **Gate:** nobody is stuck for more than two minutes.

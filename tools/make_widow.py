@@ -61,6 +61,7 @@ for a in range(0,360,6):
     if min(near(a,q) for q in LEGS)<24 or near(a,60)<13: continue
     u=way(a); prism(hull,[pol(14.6,-1.3,a-2.7),pol(14.6,-1.3,a+2.7),pol(14.5,-2.9,a+2.5),pol(14.2,-4.4-(a%12==0)*1.3,a),pol(14.5,-2.9,a-2.5)],u,.14,layer=3,tint=SV if a%12 else BL,back=True)
     if a%12==0: rod(hull,pol(14.2,-5.5,a),pol(14.2,-6.6,a),.05,3); turn(hull,pol(14.2,-7.3,a),(0,1,0),[(0,0),(.2,.3),(.12,.6),(0,.8)],seg=5,mat='glow')
+deck(hull,DR-.4,13.85,2.215,0,360,board=1.2,th=.12,solid=False)      # boards on the old drum, a coat of them: Burr stands on the drum
 for q in LEGS:                                                                  # the three shoulders
     R=rad(q); f=lambda x,y,r: pol(r,y,q)+side(q)*x
     hull.box(f(0,1.76,13.2),(11.4,.8,4.8),R=R,layer=0,tint=0,bevel=.2); hull.box(f(0,-.6,12.6),(9.4,4.0,5.4),R=R,layer=0,tint=1,bevel=.8)

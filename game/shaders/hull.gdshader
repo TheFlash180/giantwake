@@ -9,6 +9,7 @@ uniform float moss = .5;
 uniform float scale = 6.0;
 uniform float valley = 0.0;    // stands on the ground: snow lies on it where it lies about it
 uniform float clean = 0.0;     // small, well kept things
+uniform float fan = 0.0;       // its floors are boards laid like the slats of a fan: the grain runs outward with them
 varying vec3 lp; varying vec3 ln; varying vec3 wn; varying vec3 wp;
 void vertex() { lp = VERTEX; ln = NORMAL; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
 void fragment() {
@@ -16,6 +17,10 @@ void fragment() {
 	vec3 N = normalize(ln), P = lp / (layer == 5.0 ? scale * .5 : (layer == 4.0 ? scale * .6 : scale));
 	vec3 bw = pow(abs(N), vec3(6.0)); bw /= bw.x + bw.y + bw.z;
 	vec3 dx = dFdx(P), dy = dFdy(P);
+	if (fan > .5 && layer == 5.0 && abs(N.y) > .8) {
+		float k = 1.0 / (scale * .5), q = max(length(lp.xz), .1); vec3 ex = dFdx(lp), ey = dFdy(lp);
+		P.xz = vec2(q, atan(lp.x, lp.z) * 12.0) * k; dx.xz = vec2(dot(lp.xz, ex.xz) / q, (ex.x * lp.z - ex.z * lp.x) / (q * q) * 12.0) * k; dy.xz = vec2(dot(lp.xz, ey.xz) / q, (ey.x * lp.z - ey.z * lp.x) / (q * q) * 12.0) * k;
+	}
 	vec4 a = vec4(0.0), b = vec4(0.0); vec3 tn = vec3(0.0);
 	if (bw.x > .08) { vec4 s = textureGrad(tex_a, vec3(P.zy, layer), dx.zy, dy.zy), t = textureGrad(tex_n, vec3(P.zy, layer), dx.zy, dy.zy); a += s * bw.x; b += t * bw.x; tn += vec3(0.0, -(t.y * 2.0 - 1.0), t.x * 2.0 - 1.0) * bw.x; }
 	if (bw.y > .08) { vec4 s = textureGrad(tex_a, vec3(P.xz, layer), dx.xz, dy.xz), t = textureGrad(tex_n, vec3(P.xz, layer), dx.xz, dy.xz); a += s * bw.y; b += t * bw.y; tn += vec3(t.x * 2.0 - 1.0, 0.0, -(t.y * 2.0 - 1.0)) * bw.y; }
@@ -56,7 +61,9 @@ void fragment() {
 		vec3 mc = mix(vec3(.13, .115, .055), vec3(.052, .088, .02), clamp(g_grow + g_wet * .4, 0.0, 1.0)) * (.55 + g.a * 1.1);
 		c = mix(c, mc, m); rough = mix(rough, .95, m); metal *= 1.0 - m; tn *= 1.0 - m * .5;
 	}
-	float s = smoothstep(.55, .8, wn.y + (fine - .5) * .25) * smoothstep(300.0, 330.0, wp.y + g_snow * 140.0) * (1.0 - clean); if (valley > .0) s = max(s, snow_line(wp, wn.y + (fine - .5) * .2)); c = mix(c, vec3(.74, .78, .84), s); rough = mix(rough, .75, s); metal *= 1.0 - s;
+	// snow in drifts: thick in the corners and high up, swept off in between, and the grain of what it lies on shows through where it is thin
+	float high = clamp((wp.y + g_snow * 140.0 - 300.0) / 150.0, 0.0, 1.0), drift = fbm2(lp.xz * .47 + lp.y * .2 + 5.0) * .8 + fine * .12 + (1.0 - ao) * .35 - (lum - .1) * .25;
+	float s = smoothstep(.55, .8, wn.y + (fine - .5) * .25) * smoothstep(.0, .07, high) * smoothstep(.46, .66, high * .58 + drift * .8 - .04) * (1.0 - clean); if (valley > .0) s = max(s, snow_line(wp, wn.y + (fine - .5) * .2)); c = mix(c, vec3(.74, .78, .84), s); rough = mix(rough, .75, s); metal *= 1.0 - s;
 	float wet = g_wet * (1.0 - m) * smoothstep(-.4, .6, wn.y + grime * .4); c *= 1.0 - wet * .28; rough = mix(rough, .16, wet * .75);
 	ALBEDO = c; METALLIC = metal; ROUGHNESS = rough; SPECULAR = .45;
 	AO = mix(ao, 1.0, .1) * mix(1.0, b.w, .7); AO_LIGHT_AFFECT = .3;

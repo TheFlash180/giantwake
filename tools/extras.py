@@ -89,12 +89,28 @@ def leaf(p,a,d,L,w,n=None,layer=1,tint=1,bend=.35):
     T=[a,m-sd*w/2,m+sd*w/2,m-sd*w/2,e,m+sd*w/2]; nn=unit(up+Y*.4); T2=[T[i] for i in (0,2,1,3,5,4)]
     if np.cross(T[1]-T[0],T[2]-T[0])@nn<0: T,T2=T2,T
     p.tris(T,[nn]*6,layer=layer,tint=tint); p.tris(T2,[nn]*6,layer=layer,tint=tint)
-def vine(p,a,L,seed=0,tint=1,out=(0,0,0),dense=2.2,size=.8):
-    """a trailing plant: a thin stem with leaves"""
-    g=np.random.default_rng(seed); a=A(a,float); o=A(out,float); k=max(3,int(L/1.1)); t=np.linspace(0,1,k+1)[:,None]; w=np.cumsum(g.normal(0,.16,(k+1,3)),0)*A([1,0,1]); q=a+o*np.sqrt(t)*1.0-Y*t**1.15*L+w
-    p.tube(q,.06,seg=4,layer=1,tint=tint)
-    for i in range(int(L*dense)):
-        u=(i+g.random())/(L*dense)*k; j=min(int(u),k-1); c=q[j]+(q[j+1]-q[j])*(u-j); an=g.random()*6.283; leaf(p,c,(math.cos(an),g.uniform(-.5,.3),math.sin(an)),size*g.uniform(.7,1.25),size*.55,tint=tint if g.random()<.7 else (tint+1 if tint<7 else tint))
+def ivy(p,a,d,L,w,out,layer,tint):
+    """a real leaf: broad near the stalk, drawn to a point, folded along its rib, the tip hanging"""
+    a=A(a,float); d=unit(d); sd=unit(np.cross(d,A(out,float)+A([.01,.02,0]))); up=unit(np.cross(sd,d)); up=up if up@A(out,float)>0 else -up
+    R_=[a+d*L*u-up*L*b for u,b in ((0,0),(.30,-.03),(.66,.03),(1.,.16))]; W_=(.10,.5,.34,0)
+    for s_ in (-1,1):
+        E=[r+sd*s_*w*k+up*w*k*.38 for r,k in zip(R_,W_)]
+        for T in ((R_[0],E[0],E[1]),(R_[0],E[1],R_[1]),(R_[1],E[1],E[2]),(R_[1],E[2],R_[2]),(R_[2],E[2],R_[3])):
+            n=unit(np.cross(T[1]-T[0],T[2]-T[0])); T=T if n@up>0 else T[::-1]; n=n if n@up>0 else -n
+            p.tris(T,[unit(n+up*.5)]*3,layer=layer,tint=tint,wear=SOFT); p.tris(T[::-1],[unit(up*.6-n*.5)]*3,layer=layer,tint=tint,wear=SOFT)
+def vine(p,a,L,seed=0,tint=1,out=(0,0,0),dense=5.5,size=.46):
+    """a trailing plant: a thin stem, leaves left and right of it, smaller towards the tip, and here and there a side shoot"""
+    g=np.random.default_rng(seed); o=A(out,float)
+    def run(a,L,o,g,r):
+        a=A(a,float); k=max(4,int(L/.45)); t=np.linspace(0,1,k+1)[:,None]; w=np.cumsum(g.normal(0,.07,(k+1,3)),0)*A([1,0,1]); q=a+o*np.sqrt(t)-Y*t**1.15*L+w
+        p.tube(q,r,seg=5,layer=1,tint=tint); an=g.random()*6.283
+        for i in range(int(L*dense)):
+            v=(i+g.random()*.6)/(L*dense); u=v*k; j=min(int(u),k-1); c=q[j]+(q[j+1]-q[j])*(u-j); an+=2.4+g.uniform(-.5,.5); h=A([math.cos(an),0,math.sin(an)]); z=size*g.uniform(.7,1.2)*(1-.55*v)
+            ivy(p,c+h*r*.6,h*g.uniform(.6,1.)-Y*g.uniform(.35,1.1),z,z*.82,h*.5+Y,1,tint if g.random()<.75 else (tint+1 if tint<7 else tint))
+        return q
+    q=run(a,L,o,g,.035)
+    for m in range(int(L/1.6)):
+        c=q[int(g.uniform(.1,.6)*(len(q)-1))]; an=g.random()*6.283; run(c,L*g.uniform(.25,.45),A([math.cos(an),0,math.sin(an)])*.35,g,.022)
 def blade_(p,a,d,L,w,out,tint,layer,fall):
     """a reed: a narrow blade folded along its middle, which bends outward under its own weight"""
     a=A(a,float); d=unit(d); out=A(out,float); sd=unit(np.cross(d,out)); u=(0,.38,.72,1.); Q=[a+d*L*v+out*L*fall*v**2.2-Y*L*fall*.5*v**3 for v in u]; W_=(w*.8,w,w*.62,.0)

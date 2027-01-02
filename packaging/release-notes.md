@@ -1,3 +1,10 @@
+**Giantwake 1.9.1**
+
+New in 1.9.1:
+
+- **Fir trees up close:** every branch hangs and has side twigs now, dark underneath and deep inside, instead of one flat sheet.
+- **No more ghost trees:** on Low and Medium, trees and trunks in the sun could shine pale grey. They are dark against the light again, and young trees throw shadows on Medium.
+
 **Giantwake 1.9.0**
 
 New in 1.9.0:

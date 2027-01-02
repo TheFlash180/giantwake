@@ -4,6 +4,7 @@ New in 1.8.9:
 
 - **Real horns:** the Wether's two great curled horns are horn now, with growth rings, fine grain and a dark, worn tip. Before, they looked like a stone wall.
 - **Reeds on the Thresher:** the planters hold low clumps of reeds. Before, big brown spikes stood right in front of the camera at the first lamp.
+- **The Wether's highest lamp** looks at the great sun. Before, one of its brass arms stood between the camera and Burr.
 
 **Giantwake 1.8.8**
 

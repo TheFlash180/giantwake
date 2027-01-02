@@ -1,3 +1,11 @@
+**Giantwake 1.8.5**
+
+New in 1.8.5:
+
+- **The meadows flower:** once the Thresher walks, the grass carries blossoms in drifts of white, yellow, violet and pink, over the whole valley.
+- **Hills of bare rock** have ledges and layers from further off, where they looked like smooth clay.
+- **Moss on stones** grows in clumps with lichen about it, where it lay on them like a green cloth.
+
 **Giantwake 1.8.4**
 
 New in 1.8.4:

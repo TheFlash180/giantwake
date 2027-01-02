@@ -2,7 +2,7 @@
 Nothing of `ONLINE.md` is built until every **gate** here is passed. A gate is passed by a measurement or by people playing, never by an opinion.
 What this can't be: a game with a big studio's cast, film scenes and hundred hours. What it can be: a short game where nothing that is there feels cheaper than in one.
 
-## Where it stands (1 January 2027, version 1.8.4)
+## Where it stands (1 January 2027, version 1.8.5)
 | Area | Known | Not known, or not good enough |
 |---|---|---|
 | Speed | On an RTX 4070 Ti SUPER at 2560x1440 (1.8.0, four views, all at 100% 3D resolution): Low 301 to 328 pictures a second, Medium 215 to 240, High 147 to 183, Ultra 93 to 139. Slowest 1 in 100: 8.1 ms on High, 12.4 on Ultra. Against 1.3.1 the forest is faster (High 134 to 147, Ultra 80 to 93) though more is drawn; Low and Medium can't be compared, 1.3.1 ran them at 50 and 58%. Dearest on Ultra by a giant: sun shadows 2.5 ms, dark corners 1.5, ground 1.4, giants 1.1 | One very fast card only. The woods and ferns of 1.8.1 are not measured |
@@ -37,7 +37,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - Done in 1.8.2: small life close up (`life.gd`: butterflies and mushrooms, none of it drawn past 55 m), and snow on the ferns (`snow_line` in `fern.gdshader`).
    - Done in 1.8.3: trees, stones and trunks blend into the ground (`footing` in `common.gdshaderinc`, and the foot in `bark.gdshader`); trees frost by the ground's own snow line; own boulders in place of a torn scan; ground, hull and bark textures in BC7 (`high_quality` in their `.import`), because BC3 showed its blocks in snow.
    - Done in 1.8.4: the giants' track (`worn` in `common.gdshaderinc`): ragged edges, islands of grass, stony and trodden ground, puddles in the rain (`pool` in `terrain.gdshader`); lamp posts in the lake on stone piers; fine grain on cliffs within 55 m (`close` in `terrain.gdshader`).
-   - Built, for 1.8.5: the meadow in flower (`bloom_at` in `common.gdshaderinc`): the last blade of a tuft carries a blossom, and past the last blade the ground takes the drift's colour. No extra objects; about 20% more triangles in the nearest grass.
+   - Done in 1.8.5: the meadow in flower (`bloom_at` in `common.gdshaderinc`): the last blade of a tuft carries a blossom, and past the last blade the ground takes the drift's colour. No extra objects; about 20% more triangles in the nearest grass. Ledges and cracks on cliffs from 25 m on (`keep` in `terrain.gdshader`), moss in clumps (`clump` in `crag.gdshader`).
    - **Gate:** side by side with three admired games of its size, in stills and moving, no area is clearly the weak one.
 7. **Sound and music.** Mix on real speakers and headphones; music that follows what happens; each giant recognised with eyes closed.
    - **Gate:** testers score both 4 of 5 or better.

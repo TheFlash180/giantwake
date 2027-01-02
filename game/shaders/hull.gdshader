@@ -10,6 +10,7 @@ uniform float scale = 6.0;
 uniform float valley = 0.0;    // stands on the ground: snow lies on it where it lies about it
 uniform float clean = 0.0;     // small, well kept things
 uniform float fan = 0.0;       // its floors are boards laid like the slats of a fan: the grain runs outward with them
+uniform vec2 horn = vec2(0.0); // the Wether's horns curl about this height and depth
 varying vec3 lp; varying vec3 ln; varying vec3 wn; varying vec3 wp;
 void vertex() { lp = VERTEX; ln = NORMAL; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
 void fragment() {
@@ -50,7 +51,17 @@ void fragment() {
 		c = min(paints[paint] * clamp(mix(1.0, l, .55), .35, 1.7), vec3(.85));
 		if (layer < 3.5 || layer > 5.5) { c = mix(c, c * vec3(.42, .36, .30), dull * .85); metal = mix(.9, .45, dull); rough = mix(clamp(b.z * .62, .24, .55), .72, dull); }
 	}
-	float bare = wear * smoothstep(.35, .6, fine * .7 + grime * .55) * (layer < 3.5 || layer > 5.5 ? 1.0 : .3);
+	bool horned = horn.y != 0.0 && layer == 4.0 && paint == 7 && COLOR.a >= .5; float filled = length(fwidth(lp));
+	if (horned) {      // grown, not built: rings where it stood still each winter, fine threads along it, dark at the root and in the furrows, worn to a shine at the tip
+		vec2 o = lp.yz - horn; float q = atan(o.y, o.x), far = max(length(o), .5); if (abs(lp.x) > 11.0 && q < .35) q += TAU;
+		float t = q * 15.25 + (noise2(vec2(lp.x * .6, far * .6)) - .5) * .9, w = abs(fract(t / 3.0 + .17) - .5) * 2.0, grow_ = smoothstep(-.7, 6.4, q);
+		float furrow = smoothstep(.72, 1.0, w), thread = noise2(vec2(q * 3.0, lp.x * 9.0 + far * 7.0)) * .6 + noise2(vec2(q * 7.0, lp.x * 21.0 - far * 17.0)) * .4; thread = mix(thread, .5, smoothstep(.02, .10, filled));
+		float fine_ring = noise2(vec2(t * 4.0, 3.0)); fine_ring = mix(fine_ring, .5, smoothstep(.05, .25, filled));
+		c = mix(vec3(.20, .125, .065), vec3(.50, .40, .26), smoothstep(.0, .55, grow_ + (thread - .5) * .5)); c = mix(c, vec3(.10, .065, .04), smoothstep(.86, 1.0, grow_) * .75);
+		c *= (.72 + .56 * thread) * (1.0 - .62 * furrow) * (.84 + .32 * fine_ring); rough = mix(.40, .62, thread) + furrow * .25; metal = 0.0;
+		vec3 along = vec3(0.0, -o.y, o.x) / far; tn = along * (fract(t / 3.0 + .17) < .5 ? 1.0 : -1.0) * smoothstep(.55, .9, w) * .55 + cross(N, along) * (thread - .5) * .5;
+	}
+	float bare = horned ? 0.0 : wear * smoothstep(.35, .6, fine * .7 + grime * .55) * (layer < 3.5 || layer > 5.5 ? 1.0 : .3);
 	c = mix(c, vec3(.36, .33, .30), bare * .8); metal = mix(metal, .85, bare); rough = mix(rough, .38, bare);
 	c *= mix(.42, 1.0, smoothstep(.0, .75, ao));
 	// streaks below edges

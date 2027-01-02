@@ -14,6 +14,7 @@ def look(z,up=(0,1,0)):
     x=unit(np.cross(up,z)); return np.stack([x,np.cross(z,x),z],1)
 def rot(axis,deg):
     a=unit(axis); t=math.radians(deg); c,s=math.cos(t),math.sin(t); K=A([[0,-a[2],a[1]],[a[2],0,-a[0]],[-a[1],a[0],0]]); return np.eye(3)*c+s*K+(1-c)*np.outer(a,a)
+SOFT=1e-3      # as wear: grass and reeds, which never carry Burr however flat they bend
 ROUND=30.      # sides of a round thing one metre in radius
 class Part:
     def __init__(s,name,at=(0,0,0),seed=1):
@@ -386,7 +387,7 @@ def floors(p,far=.33,deep=1.6):
     """what looks like a floor is one: faces that look up, with the solid well under them and nothing over them, carry Burr too. Not over the roads, and not single bolts and trims"""
     from mathutils import Vector
     if not p.col or not p.m['hull'][0]: return
-    T=np.concatenate(p.m['hull'][0]).reshape(-1,3,3); C=np.concatenate(p.col); t=tree(C); mag=tree(np.concatenate(p.magcol)) if p.magcol else None; N=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); ar=np.linalg.norm(N,axis=1); up=np.where((ar>1e-4)&(N[:,1]>.6*np.maximum(ar,1e-9)))[0]; pick=[]
+    T=np.concatenate(p.m['hull'][0]).reshape(-1,3,3); C=np.concatenate(p.col); t=tree(C); mag=tree(np.concatenate(p.magcol)) if p.magcol else None; N=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); ar=np.linalg.norm(N,axis=1); soft=np.concatenate(p.m['hull'][2])[::3,1]==SOFT; up=np.where((ar>1e-4)&~soft&(N[:,1]>.6*np.maximum(ar,1e-9)))[0]; pick=[]
     for i in up:
         for w in ((1/3,1/3,1/3),(.7,.15,.15),(.15,.7,.15),(.15,.15,.7)):
             q=Vector(A(w)@T[i])

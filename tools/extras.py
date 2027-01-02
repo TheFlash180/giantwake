@@ -95,11 +95,21 @@ def vine(p,a,L,seed=0,tint=1,out=(0,0,0),dense=2.2,size=.8):
     p.tube(q,.06,seg=4,layer=1,tint=tint)
     for i in range(int(L*dense)):
         u=(i+g.random())/(L*dense)*k; j=min(int(u),k-1); c=q[j]+(q[j+1]-q[j])*(u-j); an=g.random()*6.283; leaf(p,c,(math.cos(an),g.uniform(-.5,.3),math.sin(an)),size*g.uniform(.7,1.25),size*.55,tint=tint if g.random()<.7 else (tint+1 if tint<7 else tint))
+def blade_(p,a,d,L,w,out,tint,layer,fall):
+    """a reed: a narrow blade folded along its middle, which bends outward under its own weight"""
+    a=A(a,float); d=unit(d); out=A(out,float); sd=unit(np.cross(d,out)); u=(0,.38,.72,1.); Q=[a+d*L*v+out*L*fall*v**2.2-Y*L*fall*.5*v**3 for v in u]; W_=(w*.8,w,w*.62,.0)
+    for i in range(3):
+        for s_ in (-1,1):
+            m=-out*.22*w; q=[Q[i]+m*(i>0),Q[i]+sd*s_*W_[i]/2,Q[i+1]+sd*s_*W_[i+1]/2,Q[i+1]+m]; t=unit(Q[i+1]-Q[i]); n=unit(np.cross(sd,t)); n=n if n@(Y+out*.01)>0 else -n; n=unit(n+sd*s_*.35)
+            for T in ([q[0],q[1],q[2]],[q[0],q[2],q[3]]):
+                if i==2 and T[1] is q[2]: T=[q[0],q[1],q[3]]
+                elif i==2: continue
+                T=T if np.cross(T[1]-T[0],T[2]-T[0])@n>0 else T[::-1]; p.tris(T,[n]*3,layer=layer,tint=tint,wear=SOFT); p.tris(T[::-1],[unit(n+Y*.8)]*3,layer=layer,tint=tint,wear=SOFT)
 def tuft(p,c,r=1.,h=1.6,n=22,seed=0,tint=1,layer=1,spread=.7,box=None):
     """a clump of grass or reeds; box: (x0,x1,z0,z1), the planter it grows in"""
     g=np.random.default_rng(seed); c=A(c,float)
-    for i in range(n):
-        an=g.random()*6.283; q=g.random()**.6*r; b=c+A([math.cos(an)*q,-.04,math.sin(an)*q]); b=b if box is None else A([np.clip(b[0],box[0],box[1]),b[1],np.clip(b[2],box[2],box[3])]); d=A([math.cos(an)*spread*g.uniform(.3,1),1.,math.sin(an)*spread*g.uniform(.3,1)]); leaf(p,b,d,h*g.uniform(.6,1.15),h*.13,n=(math.cos(an+1.6),0,math.sin(an+1.6)),tint=tint,layer=layer,bend=.12)
+    for i in range(int(n*2.2)):
+        an=g.random()*6.283; q=g.random()**.6*r; b=c+A([math.cos(an)*q,-.04,math.sin(an)*q]); b=b if box is None else A([np.clip(b[0],box[0],box[1]),b[1],np.clip(b[2],box[2],box[3])]); d=A([math.cos(an)*spread*g.uniform(.3,1),1.,math.sin(an)*spread*g.uniform(.3,1)]); blade_(p,b,d,h*g.uniform(.6,1.15),h*.05*g.uniform(.7,1.2),(math.cos(an),0,math.sin(an)),tint,layer,g.uniform(.1,.5))
 def sheaf(p,c,h=3.4,r=.9,seed=0,tint=2,lean=(0,0,0)):
     """a tied sheaf of straw: stalk by stalk, drawn in at the band, with ears that hang over"""
     g=np.random.default_rng(seed); c=A(c,float); a=unit(Y+A(lean,float)); R=look(a); W=lambda q,d,z: c+R@A([math.cos(q)*d,math.sin(q)*d,z])

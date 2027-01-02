@@ -84,7 +84,7 @@ func _build() -> void:
 	scene.queue_free()
 	hull_mat = ShaderMaterial.new(); hull_mat.shader = load("res://shaders/hull.gdshader")
 	hull_mat.set_shader_parameter("tex_a", load("res://assets/tex/hull_a.webp")); hull_mat.set_shader_parameter("tex_n", load("res://assets/tex/hull_n.webp"))
-	hull_mat.set_shader_parameter("fan", 1.0 if id == "widow" else 0.0)
+	hull_mat.set_shader_parameter("fan", 1.0 if id == "widow" else 0.0); if id == "wether": hull_mat.set_shader_parameter("horn", Vector2(8.6, -39.2))      # HC and HS in tools/make_wether.py
 	set_paints(paints); for k in x.get("look", {}): hull_mat.set_shader_parameter(k, x.look[k])   # clean, moss
 	var shapes := {}
 	for k in data.parts:

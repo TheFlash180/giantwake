@@ -17,13 +17,16 @@ void fragment() {
 	if (b.z > .02) { vec4 t = textureGrad(tex_n, vec3(p.xy, 3.0), ddx.xy, ddy.xy); a += textureGrad(tex_a, vec3(p.xy, 3.0), ddx.xy, ddy.xy) * b.z; q += t * b.z; vec2 m = t.xy * 2.0 - 1.0; n += vec3(m.x, -m.y, 0.0) * b.z; }
 	float deep = COLOR.r, broad = noise2(wp.xz * .31 + wp.y * .4), beds = noise2(vec2(wp.y * .9 + broad * 1.6, 3.0));
 	vec3 c = mix(vec3(dot(a.rgb, vec3(.33))), a.rgb, .42) * vec3(.88, .9, .92) * mix(.74, 1.18, beds) * mix(.45, 1.08, smoothstep(.1, .85, deep));
-	float m = smoothstep(.5, .86, N.y + (fbm2(wp.xz * 1.3) - .5) * .8 + (a.a - .5) * .25) * moss * smoothstep(.2, .6, deep);
+	// moss sits in clumps and begins in the cracks, with a fringe of lichen: an even coat would end in a ruled line wherever the rock turns
+	float clump = fbm2(wp.xz * 1.1 + wp.y * .3) * .58 + noise2(wp.xz * 4.3 + wp.y) * .28 + noise2(wp.xz * 14.0) * .14, room = smoothstep(.45, .95, N.y) * moss * smoothstep(.15, .6, deep) * .86 - clump + (.5 - a.a) * .32;
+	float m = smoothstep(-.04, .10, room), fringe = smoothstep(-.24, -.02, room) * smoothstep(.2, .5, N.y);
 	vec2 ft = footing(height_map, wp, .7); m = max(m, smoothstep(.1, .7, ft.x));
-	c = mix(c, turf(wp.xz, .25) * (.62 + noise2(wp.xz * 12.0) * .55), m);
+	if (fringe > .01) c = mix(c, textureGrad(tex_a, vec3(wp.xz / 3.1, 7.0), ddx.xz * grain / 3.1, ddy.xz * grain / 3.1).rgb * vec3(.72, .74, .66), fringe * .75);
+	if (m > .01) { vec3 tu = textureGrad(tex_a, vec3(wp.xz / 1.9, 0.0), ddx.xz * grain / 1.9, ddy.xz * grain / 1.9).rgb; c = mix(c, turf(wp.xz, .25) * dot(tu, vec3(.4, .5, .1)) / .084 * (.62 + .7 * noise2(wp.xz * 9.0)), m); }
 	c = mix(c, c * vec3(.86, .98, .72), smoothstep(.5, .8, broad) * .5 * (1.0 - m));      // lichen
 	float s = max(snow_line(wp, N.y), ft.y > .0 ? snow_line(wp, .95) * smoothstep(.1, .6, ft.y) : 0.0); c = mix(c, vec3(.74, .78, .84), s);
 	ALBEDO = c * mix(1.0, .62, g_wet); ROUGHNESS = mix(mix(max(q.z, .62), .95, m), .4, g_wet * .7 * (1.0 - s)); SPECULAR = .3;
 	AO = q.w * mix(.35, 1.0, deep); AO_LIGHT_AFFECT = .3;
-	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(N + n * (1.0 - m * .7) * (1.0 - s) + vec3(0.0, max(ft.x, ft.y * s) * 1.2, 0.0)), 0.0)).xyz);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(N + n * (1.0 - m * .7) * (1.0 - s) + vec3((noise2(wp.xz * 7.0) - .5) * m * .9, max(ft.x, ft.y * s) * 1.2, (noise2(wp.xz * 7.0 + 40.0) - .5) * m * .9)), 0.0)).xyz);
 	{ vec4 q9 = air(wp); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; EMISSION = q9.rgb * q9.a; }
 }

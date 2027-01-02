@@ -110,9 +110,15 @@ func speed_test() -> void:
 	add_child(bench); menu._build(); var ok: bool = await bench.run(); benched = bench.short if ok else []; bench_text = bench.out; bench.queue_free(); bench = null
 	if menu.page == "bench": menu._build()
 
-func _title_cam(c: Camera3D, _dt: float) -> void:
-	var g: Giant = giants.get("marrow"); var o := g.pos if g else ground(0, 500); var a := 2.3 + clock * .012; var r := 150.0; var p := o + Vector3(sin(a) * r, 0, cos(a) * r); p.y = maxf(Game.world.height(p.x, p.z) + 5.0, o.y + 16.0)
-	c.fov = 46; c.look_at_from_position(p, o + Vector3(0, 14, 0) + Vector3(cos(a), 0, -sin(a)) * -48.0)
+var title_at := [.12, 138.0, 2.4, 23.0]      # how far round from Marrow's nose, how far off, how high over the grass, how high it looks
+## the first thing anyone sees: Marrow's face, from down in the grass, swaying a little
+var title_y := -1e4
+func _title_cam(c: Camera3D, dt: float) -> void:
+	var g: Giant = giants.get("marrow"); var o := g.pos if g else ground(0, 500); var up_ := g.rise if g else 0.0; var nose := -g.hull.now.basis.z if g else Vector3.RIGHT; var r: float = title_at[1] + up_ * 25.0
+	var a: float = atan2(nose.x, nose.z) - title_at[0] - .08 * sin(clock * .06); var p := o + Vector3(sin(a) * r, 0, cos(a) * r); var w := Game.world; var wood: float = w.flora.canopy(p.x, p.z) if w.flora and up_ > .1 else 0.0
+	title_y = lerpf(title_y, maxf(w.height(p.x, p.z), w.surface(p)) + title_at[2] + up_ * 3.0 + smoothstep(.05, .5, wood) * 15.0, 1.0 - exp(-1.2 * dt)) if title_y > -999.0 else maxf(w.height(p.x, p.z), w.surface(p)) + title_at[2] + up_ * 3.0
+	p.y = maxf(title_y, maxf(w.height(p.x, p.z), w.surface(p)) + 1.0)      # an awake Marrow walks: over the lake, and over the trees on its way
+	c.fov = 46; c.look_at_from_position(p, o + Vector3(0, title_at[3] + up_ * 12.0, 0) + Vector3(cos(a), 0, -sin(a)) * -.34 * r)
 
 func begin(_x := false) -> void:
 	if phase != "title": return

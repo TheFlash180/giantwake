@@ -27,6 +27,8 @@ func _do(k: String, v: String) -> void:
 		"at": var o := v.split_floats(","); p.put(Vector3(o[0], o[1], o[2]), Vector3(o[3], 0, o[4])); m.cam.snap(); await _t(.6)      # the second world: at:x,y,z,dx,dz
 		"hub": var o := v.split_floats(","); var hb: Hub = m.hubs[int(o[0])]; hb.k = o[1]; hb.turned.emit(hb.k); await _t(4.0)      # hub:<which>,<how far>
 		"crate": var o := v.split_floats(","); var cr: Crate = m.crates[int(o[0])]; cr.fresh = true; cr.move_to(Transform3D(Basis.IDENTITY, Vector3(o[1], o[2], o[3]))); await _t(1.0)
+		"titlecam": var o := v.split_floats(","); m.title_at = [o[0], o[1], o[2], o[3]]; m.clock = 0.0; m.title_y = -1e4; await _t(1.5)      # titlecam:round,far,high,looks
+		"titlewalk": m.giants.marrow.place(float(v)); m.title_y = -1e4; await _t(5.0)      # the first screen with Marrow so many metres along its road
 		"wait": await _t(float(v))
 		"slope":      # the first ground about this steep (up part of its normal) near Burr, across it: slope:.8
 			var c0 := p.global_position; for i in 4000:

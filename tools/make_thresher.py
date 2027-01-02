@@ -114,7 +114,7 @@ def mid():
     hook(p,(1.4,21.6,7.4),q[-1]); pole(p,(-7.0,22.5,1.2),q[8],.09)
     # growth: beds along the end blocks, vines off the sides, sheaves waiting on the deck
     for (x,z,s) in ((-3.6,13.3,1),(3.7,-13.2,2)):
-        p.box((x,2.75,z),(2.6,.9,1.7),layer=5,bevel=.1); p.box((x,3.2,z),(2.2,.1,1.3),layer=7,bevel=.02,solid=False); B_=(x-1.15,x+1.15,z-.7,z+.7); tuft(p,(x,3.2,z),1.0,1.7,18,seed=s,tint=7,box=B_); tuft(p,(x+.4,3.2,z+.2),.8,2.3,9,seed=s+7,tint=2,layer=0,box=B_)
+        p.box((x,2.75,z),(2.6,.9,1.7),layer=5,bevel=.1); p.box((x,3.2,z),(2.2,.1,1.3),layer=7,bevel=.02,solid=False); B_=(x-1.15,x+1.15,z-.7,z+.7); tuft(p,(x,3.2,z),1.0,.95,18,seed=s,tint=7,box=B_); tuft(p,(x+.4,3.2,z+.2),.8,1.3,9,seed=s+7,tint=2,layer=0,box=B_)
     for i,(x,y,z,L) in enumerate(((8.7,1.8,-3.3,3.6),(-8.7,1.8,1.0,4.2),(-8.7,11.4,5.4,4.0),(-8.8,11.4,-1.6,5.4),(10.9,12.9,9.6,5.0),(9.2,23.4,-14.6,6.0),(-5.4,1.9,-ZE-.2,3.0),(6.6,1.9,ZE+.2,3.4),(5.0,13.2,8.2,2.6))): vine(p,(x,y,z),L,seed=30+i,tint=7 if i%3 else 1,out=(.3*np.sign(x),0,0))
     sheaf(p,(-6.9,2.32,12.9),3.0,.8,1); sheaf(p,(-5.6,2.32,13.6),2.7,.7,2,lean=(-.18,0,0)); sheaf(p,(10.2,13.4,6.4),2.4,.6,3,lean=(-.12,0,.1))
     slot_rear(p); bar_front(p)
@@ -223,7 +223,7 @@ def head():
     # beard of chaff tines under the chin, plants on the brow
     tines_down(p,1,-10.0,-9.9,0,-4.2,1) if False else None
     for s in (-1,1):
-        p.box((s*10.6,BY+.35,-10.5),(2.6,.8,1.3),layer=5,bevel=.1); B_=(s*10.6-1.2,s*10.6+1.2,-11.05,-9.95); tuft(p,(s*10.6,BY+.75,-10.5),1.1,2.0,26,seed=5+s,tint=7,box=B_); tuft(p,(s*10.2,BY+.75,-10.4),.8,2.8,10,seed=9+s,tint=2,layer=0,box=B_)
+        p.box((s*10.6,BY+.35,-10.5),(2.6,.8,1.3),layer=5,bevel=.1); B_=(s*10.6-1.2,s*10.6+1.2,-11.05,-9.95); tuft(p,(s*10.6,BY+.75,-10.5),1.1,1.0,26,seed=5+s,tint=7,box=B_); tuft(p,(s*10.2,BY+.75,-10.4),.8,1.35,10,seed=9+s,tint=2,layer=0,box=B_)
         sheaf(p,(s*5.6,2.32,13.4),3.0,.8,4+s)
     for i,(x,y,z,L) in enumerate(((6.8,13.0,-2.0,6.5),(-6.8,13.0,-4.4,8.0),(-6.4,13.0,.6,4.0),(6.0,13.0,-7.4,5.0),(8.7,1.8,1.0,4.0),(-8.7,1.8,-6.0,4.5),(12.6,4.2,-13.7,3.4),(-9.0,4.2,-13.9,3.0),(-3.0,4.2,-13.9,2.6),(4.3,13.1,4.8,3.6),(-6.0,1.9,ZE+.2,3.2))): vine(p,(x,y,z),L,seed=60+i,tint=7 if i%3 else 1,out=(.3*np.sign(x),0,-.3 if z<-13 else 0))
     # chimney and hook over the porch
@@ -295,7 +295,7 @@ def tail():
         for i in range(5): pipe(p,(s*(7.6-.0*i),2.3,-2.6+i*1.15),3.2+i*1.35,.5,face=(s,0,0),layer=[6,0][i%2],tint=2) if s<0 else None
     for i,(x,y,z,L) in enumerate(((8.8,1.8,4.0,4.0),(-8.8,1.8,8.0,4.6),(-6.0,1.9,-ZE-.2,3.0),(3.0,FY-.4,HC[2]-3.4,3.4),(-3.1,FY-.4,HC[2]+1.5,4.2),(5.0,1.8,17.6,3.2),(-5.2,1.8,17.2,3.6),(0,5.6,27.4,4.0),(7.9,1.9,13.0,3.4))): vine(p,(x,y,z),L,seed=90+i,tint=7 if i%3 else 1,out=(.3*np.sign(x+.01),0,0))
     for (x,z,s) in ((6.6,-12.8,1),(-4.6,15.8,2),(4.5,15.9,3)):
-        p.box((x,2.75,z),(2.6,.9,1.7),layer=5,bevel=.1); B_=(x-1.15,x+1.15,z-.7,z+.7); tuft(p,(x,3.2,z),1.0,1.8,24,seed=s,tint=7,box=B_); tuft(p,(x+.3,3.2,z),.8,2.6,10,seed=s+7,tint=2,layer=0,box=B_)
+        p.box((x,2.75,z),(2.6,.9,1.7),layer=5,bevel=.1); B_=(x-1.15,x+1.15,z-.7,z+.7); tuft(p,(x,3.2,z),1.0,.95,24,seed=s,tint=7,box=B_); tuft(p,(x+.3,3.2,z),.8,1.3,10,seed=s+7,tint=2,layer=0,box=B_)
     for i,(x,z) in enumerate(((-6.8,-13.0),(-5.4,-13.6),(-6.2,-11.7))): sheaf(p,(x,2.32,z),3.0-i*.2,.8,40+i,lean=(.1*(i-1),0,.05))
     # masts with hooks
     beam(p,(7.6,2.2,13.0),(8.4,17.5,14.6),.6,layer=0,tint=2); beam(p,(8.4,17.5,14.6),(3.4,23.4,12.8),.5,layer=0,tint=2); pole(p,(5.4,2.4,16.0),(8.3,17.0,14.5),.12); hook(p,(-.4,17.2,17.0),(3.4,23.4,12.8))

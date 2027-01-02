@@ -672,7 +672,7 @@ func _find_anchor() -> Node3D:
 		var d := a.global_position - global_position; var l := d.length()
 		var pin := a.has_meta("pull")
 		if l > (13.0 if pin else rope_far) or l < (1.2 if pin else 3.0): continue
-		var s := f.dot((a.global_position - e).normalized()) - l * .004
+		var s := f.dot((a.global_position - e).normalized()) - l * (.0008 if a.has_meta("tow") else .004)      # of two crates the one that is looked at, not the nearer
 		if s > bs:
 			var h := _ray(global_position + Vector3.UP * .4, a.global_position - d.normalized() * .8)
 			if not h: bs = s; best = a

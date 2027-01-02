@@ -76,7 +76,7 @@ func block(a: Vector3, b: Vector3, c := WALL) -> void:
 	var s := StaticBody3D.new(); s.collision_layer = 3; s.collision_mask = 0; s.position = (a + b) * .5; var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = (b - a).abs(); m.mesh = bm; m.material_override = mat(c); s.add_child(m)
 	var q := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = bm.size; q.shape = sh; s.add_child(q); add_child(s)
 func hub(at: Vector3, look: Vector3, rate := .3, slip := 0.0) -> Hub: var h := Hub.new(Transform3D(Basis.looking_at(look, Vector3.UP), at), mat(MOVES), rate, slip); h.by = crew; add_child(h); hubs.append(h); return h
-func crate(at: Vector3) -> Crate: var c := Crate.new(Transform3D(Basis.IDENTITY, at), mat(LOOSE)); c.by = crew; add_child(c); crates.append(c); return c
+func crate(at: Vector3, size := 1.5) -> Crate: var c := Crate.new(Transform3D(Basis.IDENTITY, at), mat(LOOSE), size); c.by = crew; add_child(c); crates.append(c); return c
 func plate(at: Vector3, s := 2.4) -> Plate: var p := Plate.new(at, s); p.things = crates; p.by = crew; add_child(p); return p
 func slab(at: Transform3D, size: Vector3, off: Vector3, w: Callable, speed := 1.0) -> Slab: var s := Slab.new(at, size, off, mat(MOVES), w); s.speed = speed; add_child(s); return s
 func pool(a: Vector3, b: Vector3, y: float) -> Pool: var p := Pool.new(AABB(a, b - a), y); add_child(p); (Game.world as WorksWorld).pools.append(p); return p
@@ -86,8 +86,11 @@ func bell(at: Vector3, f: Callable) -> void:
 	var g := Props.glow(Color(.5, 1.0, .7), .6); var m := MeshInstance3D.new(); var s := CylinderMesh.new(); s.top_radius = .12; s.bottom_radius = .16; s.height = 1.5; m.mesh = s; m.material_override = mat(WALL); m.position = at + Vector3.UP * .75; add_child(m)
 	var b := MeshInstance3D.new(); var q := SphereMesh.new(); q.radius = .3; q.height = .6; b.mesh = q; b.material_override = g; b.position = at + Vector3.UP * 1.7; add_child(b); bells.append([at, f])
 ## a door in the wall between two rooms, x from -2.5 to 2.5
-func door(key: String, y: float, z: float) -> Slab:
-	block(Vector3(-8, y, z - .5), Vector3(-2.5, y + 13, z + .5)); block(Vector3(2.5, y, z - .5), Vector3(8, y + 13, z + .5)); block(Vector3(-2.5, y + 4.4, z - .5), Vector3(2.5, y + 13, z + .5))
+func door(key: String, y: float, z: float, seen := false) -> Slab:
+	for q: Vector2 in [Vector2(-8, -2.5), Vector2(2.5, 8)]:      # with a slot to look through, too low to get through
+		if not seen: block(Vector3(q.x, y, z - .5), Vector3(q.y, y + 13, z + .5)); continue
+		block(Vector3(q.x, y, z - .5), Vector3(q.y, y + 1.2, z + .5)); block(Vector3(q.x, y + 1.9, z - .5), Vector3(q.y, y + 13, z + .5)); block(Vector3(q.x, y + 1.2, z - .5), Vector3(q.x + 1.0, y + 1.9, z + .5)); block(Vector3(q.y - 1.0, y + 1.2, z - .5), Vector3(q.y, y + 1.9, z + .5))
+	block(Vector3(-2.5, y + 4.4, z - .5), Vector3(2.5, y + 13, z + .5))
 	var s := slab(Transform3D(Basis.IDENTITY, Vector3(0, y + 2.2, z)), Vector3(4.9, 4.3, .5), Vector3.ZERO, func(k: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3.UP * 4.3 * k), .8); gates[key] = s; return s
 func solve(key: String) -> void:
 	if solved.has(key): return
@@ -96,7 +99,7 @@ func solve(key: String) -> void:
 ## a door held open by a plate: it falls shut when Burr steps off, and stays open once something lies there
 func held_by(on: bool, stays: bool, key: String) -> void:
 	if stays: solve(key)
-	elif not solved.has(key): gates[key].goal = 1.0 if on else 0.0; gates[key].speed = .5 if on else 3.0
+	elif not solved.has(key): gates[key].goal = 1.0 if on else 0.0; gates[key].speed = .5 if on else 14.0      # too quick for a dash from the plate
 
 func _first(_w: World) -> void:
 	# --- one: a hub raises a ramp, and a second holds a gate for as long as it takes to roll there
@@ -119,7 +122,25 @@ func _first(_w: World) -> void:
 	var lift := slab(Transform3D(Basis.IDENTITY, Vector3(0, .05, -128.95)), Vector3(4.9, .3, 6.0), Vector3.ZERO, func(k: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3.UP * 17.81 * k), 9.0); var h4 := hub(Vector3(6, 9, -108), Vector3.FORWARD, .16); h4.turned.connect(func(k: float): lift.goal = k)
 	road([[Vector3(-7, 9, -132), Vector3(-4, 18.06, -131.7)], [Vector3(-7, 17.8, -136), Vector3(-4, 18.06, -131.7)]])
 	var p3 := plate(Vector3(0, 18.06, -141), 4.0); door("three", 18, -149.4); p3.pressed.connect(held_by.bind("three")); bell(Vector3(6.5, 9, -106), func(): d.put_back(); h3.put_back(); h4.put_back())
-	block(Vector3(-8, 17, -170), Vector3(8, 18, -150), FLOOR); lamp(Vector3(0, 18, -156))
+	_harder()
+
+## the owner found the first three too easy (2 January 2027): each of these is one thought to have, not more things to do
+func _harder() -> void:
+	block(Vector3(-9, 9, -236), Vector3(-8, 44, -150)); block(Vector3(8, 9, -236), Vector3(9, 44, -150)); block(Vector3(-8, 9, -197.2), Vector3(8, 18, -150), FLOOR)
+	# --- four: one hub, two gates, and never both open. The first can be jammed with the crate
+	lamp(Vector3(-3, 18, -153)); var e := crate(Vector3(-4, 19.01, -161), 2.0); var h := hub(Vector3(5, 18, -158), Vector3.FORWARD, .45)
+	var a := door("four", 18, -170, true); var b := door("four_b", 18, -181); a.speed = 1.6; b.speed = 1.6; b.k = 1.0; b.goal = 1.0
+	h.turned.connect(func(k: float):
+		var t := e.now.origin; var under := absf(t.z + 170.0) < 1.2 and absf(t.x) < 2.4 and t.y < 20.0; var least := (e.size + .06) / 4.3 if under else 0.0
+		a.goal = maxf(clampf((k - .55) / .45, 0.0, 1.0), least); b.goal = clampf((.45 - k) / .45, 0.0, 1.0))
+	bell(Vector3(6.5, 18, -153), func(): e.put_back(); h.put_back())
+	# --- five: two floors on one rope. Burr outweighs one crate, not two, and has to stand there first
+	lamp(Vector3(-3, 18, -185)); block(Vector3(-8, 9, -204.5), Vector3(-4.5, 18, -197.2), FLOOR); block(Vector3(-.5, 9, -204.5), Vector3(8, 18, -197.2), FLOOR); block(Vector3(-4.5, 9, -204.5), Vector3(-.5, 9.6, -197.2), FLOOR); block(Vector3(-8, 9, -236), Vector3(8, 26, -204.5), FLOOR)
+	road([[Vector3(-4.5, 9.6, -197.504), Vector3(-.5, 18.004, -197.2)], [Vector3(-4.5, 17.8, -197.504), Vector3(-.5, 18.004, -195.7)]])
+	var c1 := crate(Vector3(-6.3, 18.76, -189)); var c2 := crate(Vector3(4, 18.76, -192))
+	var sc := Balance.new(Vector3(-2.5, 17.9, -201.0), Vector3(3.3, 18.05, -201.0), Vector3(3.9, .3, 6.9), 8.0, mat(MOVES)); sc.things = [c1, c2]; sc.by = crew; add_child(sc); gates["five"] = sc.right
+	bell(Vector3(6.5, 18, -185), func(): c1.put_back(); c2.put_back())
+	lamp(Vector3(0, 26, -216))
 
 ## a magnet road made of blocks
 func road(parts: Array) -> void:

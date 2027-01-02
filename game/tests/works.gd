@@ -17,7 +17,8 @@ func turn(h: Hub, k: float, limit := 14.0) -> bool:
 	if h.slip == 0.0: await go(h.t * Vector3(side, .5, 2.5), .5); await go(h.t * Vector3(side, .5, -.5), .5)
 	return absf(h.k - k) < .1 + h.slip and h.who == null
 func hook(c: Crate) -> bool:
-	p.cam.yaw = atan2(-(c.now.origin - p.global_position).x, -(c.now.origin - p.global_position).z); p.cam.pitch = -.35; await secs(.2); p.ctl.fake = {"tether": 1.0}; await secs(.2); return p.rope == c.ring
+	p.cam.yaw = atan2(-(c.now.origin - p.global_position).x, -(c.now.origin - p.global_position).z); p.cam.pitch = -.35; await secs(.2); for i in 20: var d := c.ring.global_position - p.cam.eye(); p.cam.yaw = atan2(-d.x, -d.z); p.cam.pitch = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -.6, .3); await tick()
+	p.ctl.fake = {"tether": 1.0}; await secs(.2); return p.rope == c.ring
 func tow(c: Crate, to: Vector3, done: Callable, limit := 16.0) -> bool:
 	var t := 0.0
 	while t < limit and not done.call(): var d := (to - p.global_position).slide(Vector3.UP); p.ctl.fake = {"tether": 1.0, "wish": d.normalized() if d.length() > .4 else Vector3.ZERO}; await tick(); t += 1.0 / 60; if Game.has("trace") and int(t * 60) % 30 == 0: print("    tow %.1f " % t, p.global_position.snappedf(.1), c.now.origin.snappedf(.1), c.v.snappedf(.1), " rope ", p.rope != null, " flat %.1f strain %.2f" % [p.rope_flat, p.strain])
@@ -49,4 +50,33 @@ func run() -> void:
 	p.ctl.fake = {}; var up_ok := p.global_position.y > 18.0; await go(Vector3(-4, 18.5, -137), .6); await go(Vector3(0, 18.5, -141), .5); await secs(.4); var g3: Slab = w.gates["three"]; check(g3.goal == 1.0 and not w.solved.has("three"), "Burr on the plate lifts the door"); await go(Vector3(-4, 18.5, -137), .6); check(g3.goal == 0.0, "and it falls again when Burr leaves"); check(up_ok, "up the wall as a wheel %.1v" % p.global_position); await secs(.5); await go(Vector3(0, 18.5, -134.2), .6); check(await hook(d3), "hooks it from above"); check(await tow(d3, Vector3(0, 18, -147), func(): return w.solved.has("three")), "pulls it onto the plate %.1v" % d3.now.origin); await secs(1.5)
 	m.menu.open("pause"); var said: Array = m.menu.find_children("*", "Button", true, false).map(func(b): return b.text); check(not "Map" in said and "Leave to title" in said, "the pause menu offers what there is here"); m.menu.close(); get_tree().paused = false
 	Game.testing = false; Game.dirty = true; Game.save_game(); var wrote := FileAccess.file_exists(Game.path(Game.set_.slot)); Game.testing = true; check(not wrote, "nothing here writes the valley's journey")
-	check(await go(Vector3(3, 18.5, -144), .8) and await go(Vector3(0, 18.5, -156), 1.0), "out at the end"); check(p.hearts.n == 3, "unhurt")
+	check(await go(Vector3(3, 18.5, -144), .8) and await go(Vector3(0, 18.5, -156), 1.0), "out at the end"); await harder(w); check(p.hearts.n == 3, "unhurt")
+## pushes a crate along a line until it is there
+func push(c: Crate, dir: Vector3, done: Callable, limit := 9.0) -> bool:
+	var at := c.now.origin - dir * (c.size * .5 + 1.3); await go(at, .35); var t := 0.0
+	while t < limit and not done.call(): var off := (c.now.origin - p.global_position).slide(dir).slide(Vector3.UP); p.ctl.fake = {"wish": (dir + off * 1.2).limit_length(1.0)}; await tick(); t += 1.0 / 60
+	p.ctl.fake = {"wish": -dir}; await secs(.25); p.ctl.fake = {}; await secs(.4); return done.call()
+func harder(w: Works) -> void:
+	# the cheat of the first version: off the plate and through the door
+	var g: Slab = w.gates["three"]; w.solved.erase("three"); var cr := w.crates[1]; cr.put_back(); await secs(.5); var best := 1e9
+	for side in [0.0, 1.2]:
+		p.put(Vector3(side, 18.7, -142.4), Vector3.FORWARD); await secs(3.0); check(g.k > .95, "open while Burr stands there"); var t := 0.0
+		while t < 1.5: p.ctl.fake = {"roll": 1.0, "wish": Vector3.FORWARD, "sprint": 1.0}; await tick(); t += 1.0 / 60; best = minf(best, p.global_position.z)
+		p.ctl.fake = {}
+	check(best > -149.0, "nobody dashes through it any more (%.1f)" % best); w.solve("three"); p.put(Vector3(0, 18.7, -153), Vector3.FORWARD); await secs(1.0)
+	# four
+	var h: Hub = w.hubs[5]; var c: Crate = w.crates[2]; var a: Slab = w.gates["four"]; var b: Slab = w.gates["four_b"]; check(b.k > .9 and a.k < .1, "the far gate stands open, the near one is shut")
+	var both := 0.0
+	for i in 11: h.k = i / 10.0; await secs(1.2); both = maxf(both, minf(a.k, b.k))
+	check(both < .1, "never both (%.2f)" % both); h.k = 0.0; await secs(1.5)
+	check(await push(c, Vector3.RIGHT, func(): return c.now.origin.x > -.3), "the crate before the gate %.1v" % c.now.origin); check(await turn(h, 1.0), "the near gate opens"); await secs(1.0); await go(Vector3(-3, 18.5, -156), .6); await go(Vector3(-.2, 18.5, -158), .5)
+	check(await push(c, Vector3.FORWARD, func(): return c.now.origin.z < -169.9), "the crate under it %.1v" % c.now.origin); await go(Vector3(0, 18.5, -160), .8); check(await turn(h, 0.0), "turned back"); await secs(1.5); check(b.k > .9 and a.k > .4, "jammed: %.2f and %.2f" % [a.k, b.k])
+	var x := 1.75 if c.now.origin.x < 0.0 else -1.75; await go(Vector3(x, 18.5, -164), .3); check(await go(Vector3(x, 18.5, -174), .6), "past the crate"); check(await go(Vector3(0, 18.5, -178), .6) and await go(Vector3(0, 18.5, -185), .8), "and through the second %.1v" % p.global_position)
+	# five
+	var sc: Balance = w.find_children("*", "Balance", true, false)[0]; var c1: Crate = w.crates[3]; var c2: Crate = w.crates[4]
+	p.put(Vector3(-2.5, 18.9, -200), Vector3.FORWARD); await secs(3.0); check(sc.u > .9 and p.global_position.y < 12.0, "Burr alone goes down with the left floor"); check(await climb_out(Vector3(-4.0, 10.9, -199.3), 18.3), "and rolls out of the shaft"); await secs(1.5); check(sc.u < .05, "level again")
+	await go(Vector3(0, 18.5, -187), .8); check(await push(c1, Vector3.FORWARD, func(): return c1.now.origin.z < -202.0), "the first crate in line %.1v" % c1.now.origin)
+	await go(Vector3(0, 18.5, -189), .8); await go(Vector3(6.6, 18.5, -190), .5); check(await push(c2, Vector3.LEFT, func(): return c2.now.origin.x < -6.0), "the second across %.1v" % c2.now.origin); await go(Vector3(-4, 18.5, -189.5), .5); await go(Vector3(-6.2, 18.5, -189.4), .3); check(await push(c2, Vector3.FORWARD, func(): return c2.now.origin.z < -199.0), "and in line %.1v" % c2.now.origin)
+	await go(Vector3(0, 18.5, -195), .6); await go(Vector3(2.2, 18.6, -201.5), .4)
+	check(await hook(c1), "takes the first"); check(await tow(c1, Vector3(2.2, 18, -201.5), func(): return c1.now.origin.x > -3.4), "onto the left floor %.1v" % c1.now.origin); await secs(1.0); check(sc.u < .05, "one is not enough")
+	await go(Vector3(2.2, 18.6, -199.5), .3); check(await hook(c2), "takes the second %s" % [w.crates.find_custom(func(q): return p.aim == q.ring or p.rope == q.ring)]); await tow(c2, Vector3(2.2, 18, -199.5), func(): return c2.now.origin.x > -4.0 or sc.u > .05); await secs(3.5); check(sc.u > .95 and p.global_position.y > 25.0, "up it goes with Burr (%.2f, %.1v)" % [sc.u, p.global_position]); check(await go(Vector3(0, 26.5, -216), 1.0), "out on top")

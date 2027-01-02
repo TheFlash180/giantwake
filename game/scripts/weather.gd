@@ -29,7 +29,7 @@ const DUSK := {elev = 7.0, azim = 238.0, energy = .55, color = Color(.75, .72, .
 
 ## the morning a new journey begins in: what stands in it is only a shape
 ## rain by night: dark, low clouds with a little of the moon behind them. (The rain of the day brought its daylight along, and put every lamp and window out)
-const WET_NIGHT := {elev = 38.0, azim = 160.0, energy = .30, color = Color(.60, .74, 1.0), zenith = Color(.022, .032, .055), horizon = Color(.060, .085, .120), glow = Color(.09, .12, .18), lit = Color(.12, .155, .20), dark = Color(.03, .04, .06), cover = .88, fog = .0011, fogc = Color(.050, .072, .10), vol = .0026, stars = .8, aurora = .12, amb = 1.9, exp = 1.9, sat = .95, bright = 1.0}
+const WET_NIGHT := {elev = 38.0, azim = 160.0, energy = .48, color = Color(.60, .74, 1.0), zenith = Color(.040, .055, .085), horizon = Color(.095, .130, .175), glow = Color(.09, .12, .18), lit = Color(.17, .215, .27), dark = Color(.05, .065, .09), cover = .88, fog = .0011, fogc = Color(.070, .098, .135), vol = .0026, stars = .8, aurora = .12, amb = 2.9, exp = 2.15, sat = .95, bright = 1.0}
 const MIST := {elev = 13.0, azim = 60.0, energy = 1.25, color = Color(1.0, .80, .58), zenith = Color(.30, .40, .56), horizon = Color(.96, .76, .55), glow = Color(1.0, .60, .28), lit = Color(1.0, .82, .64), dark = Color(.56, .48, .50), cover = .60, fog = .0055, fogc = Color(.80, .62, .46), vol = .003, stars = 0.0, aurora = 0.0, amb = .9, exp = 1.15, sat = 1.02, bright = 1.0}
 func mist(on: bool) -> void: take({"mood": MIST} if on else {}); force_k = 1.0 if on else 0.0; fast = true; tick = 0.0
 

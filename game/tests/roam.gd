@@ -19,7 +19,7 @@ func legs() -> void:
 		while t < 3.0 and not (p.grounded and t > .1): await tick(); t += 1.0 / 60; top = maxf(top, p.global_position.y); if t > hold: p.ctl.fake["jump"] = 0.0
 		print("  jump, held %.2f s: %.2f m high, %.2f s" % [hold, top - y, t]); await secs(.4)
 func drive() -> void:
-	seed(7); var stuck := 0; var under := 0; var jerks := 0; var inside := 0; var air := 0; var n := 0; var close := 0; var lost := 0; var hits := {}; var knocks := [0]; var ln := 0.0
+	seed(int(Game.opt("seed", "7"))); var stuck := 0; var under := 0; var jerks := 0; var inside := 0; var air := 0; var n := 0; var close := 0; var lost := 0; var hits := {}; var knocks := [0]; var ln := 0.0
 	p.landed.connect(func(s): if s > 9.0 and p.wheel: knocks[0] += 1)
 	for r in int(Game.opt("runs", "40")):
 		var a := Vector3.ZERO

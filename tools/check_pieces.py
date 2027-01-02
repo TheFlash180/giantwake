@@ -45,6 +45,8 @@ for n in ids:
     get=lambda k,w: (lambda r: S[r[0]:r[0]+r[1]].reshape(-1,3,3).astype(float) if r else None)(J['parts'][k].get(w)); marks=J['parts']['hull']['marks']
     for k,m in marks.items():
         kind=k.split('_')[0]
+        if kind=='anchor':      # a hook is no use inside a beam: most ways out of it must be free (from 1 m off, past its own ring)
+            w=[(np.cos(i*2.4)*(1-q*q)**.5,q,np.sin(i*2.4)*(1-q*q)**.5) for i,q in enumerate(np.linspace(-.99,.99,120))]; o=np.mean([seen.ray_cast(Vector(A(m['p'])+A(v)),Vector(v),9)[0] is None for v in w]); s='' if o>.4 else '  !! buried'; bad+=bool(s); print(f'    {k}: {o*100:.0f}% open{s}')
         if kind not in ('perch','clamp','gate'): continue
         p,f,u=A(m['p']),A(m['f']),A(m['u']); r=np.cross(f,u); w=dict(perch=(1.2,1.2),clamp=(1.4,1.0),gate=(3.2,.6))[kind]; pts=[(0,0)]+[(np.cos(a)*w[0],np.sin(a)*w[1]) for a in np.arange(0,6.2,.785)]+([(1.35,0)] if kind=='perch' else []); g=[]
         down=lambda x,z: (lambda h: round(h[3]-.6,2) if h[0] is not None else 9.)(seen.ray_cast(Vector(p+r*x+f*z+u*.6),Vector(-u),3))

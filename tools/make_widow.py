@@ -55,7 +55,7 @@ for a in range(0,360,12):                                                       
 for q in LEGS:
     for d in (24+6,60,90): lancet(hull,pol(DR-.50,7.2,q+d),rad(q+d)*A([1,1,-1])@np.diag([-1.,1,1]),1.35,5.0)
 # --- the deck round its foot
-hoop(hull,[(DR-1,2.18),(14.0,2.18),(14.75,1.65),(15.0,.5),(14.8,-.8),(14.0,-1.7),(12,-1.95),(6,-2.1)][::-1],seg=72,layer=0,tint=1,sharp=30)
+hoop(hull,[(DR-1,2.18),(14.0,2.18),(14.75,1.65),(15.0,.5),(14.8,-.8),(14.0,-1.7),(12,-1.95),(6,-2.1)][::-1],seg=72,layer=1,tint=1,sharp=30)
 turn(hull,(0,.45,0),(0,1,0),[(14.7,-.3),(15.24,-.18),(15.28,.14),(14.7,.3)],seg=72,layer=6,tint=SV)
 for a in range(0,360,6):
     if min(near(a,q) for q in LEGS)<24 or near(a,60)<13: continue
@@ -260,7 +260,7 @@ M('gate',(0,PY,DZ-5.75),(0,0,1)); M('heart',(0,PY+1.12+1.35,DZ),(0,0,-1)); M('dr
 for i,q in enumerate(LEGS): M(f'perch_{i}',pol(12.6,2.2,q+29),-way(q))
 M('perch_terrace',pol(6.4,TY+.08,34),side(34)); M('perch_heart',(-3.6,PY+.02,-6.9),(0,0,1)); M('perch_ledge',pol(30.4,LY+.02,193),way(180)); M('perch_spire',(3.4,YT+.02,TZ+.2),(0,0,1)); M('perch_back',pol(12.6,2.2,180),(0,0,-1))
 hook=lambda n,p,b: (M('anchor_'+n,p),hull.tube(smooth([b,(A(b)+A(p))/2+A([0,1.3,0]),A(p)+A([0,.6,0])],8),.17,seg=5,layer=3,tint=BL))
-hook('terrace',pol(12.6,16.2,300),pol(10.1,TY+.1,300)); hook('dome',(0,PY+7.6,-7.0),(0,PY+6.6,-3.4)); hook('ledge_l',pol(30.2,34.2,196),pol(35.0,33.2,194)); hook('ledge_r',pol(30.2,34.2,164),pol(35.0,33.2,166)); hook('rim',pol(18.2,6.0,180),pol(14.6,2.0,180)); hook('belly',pol(18.0,5.4,60),pol(14.6,2.2,70))
+hook('terrace',pol(12.6,16.2,300),pol(10.1,TY+.1,300)); hook('dome',(0,PY+7.6,-7.0),(0,PY+6.6,-3.4)); hook('ledge_l',pol(30.2,34.2,196),pol(35.0,33.2,194)); hook('ledge_r',pol(30.2,34.2,164),pol(35.0,33.2,166)); hook('rim',pol(19.0,4.7,158),pol(14.6,1.75,158)); hook('belly',pol(18.0,5.4,60),pol(14.6,2.2,70))
 for i,(p_,w_) in enumerate([(pol(5.4,TY+.66,270),hull),(ST[3]+A([0,.6,0]),hull),(pol(24.6,Y1+.72,108),crown),((0,PY+.6,8.75),hull),(pol(15.0,2.8,136),hull),(pol(31.2,LY+.6,158),hull),((0,YT+.6,TZ+4.6),hull),(pol(11.0,20.8,216)+A([0,0,0]),crown)]): w_.mark(f'spark_{i}',p_)
 def onroad(name,road,f):
     r=ROADS[road]; i=int(f*(len(r['p'])-2)); p_=A(r['p'][i]); M(name,p_,unit(A(r['p'][i+1])-p_),r['n'][i])

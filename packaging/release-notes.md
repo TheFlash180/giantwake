@@ -3,6 +3,9 @@
 New in 1.8.8:
 
 - **The lake is water:** the mountains, the shore and the giants are mirrored in it (from Medium up), the wind draws calm and ruffled lanes over it, and from afar it no longer looks like blue grit.
+- **Snow in drifts:** once the Widow walks, snow on the giants gathers in corners and high up, with swept boards in between. Before, it buried the Heron in one flat white coat.
+- **The Widow's round deck** is boards, laid like a fan.
+- **A hook you can use:** one of the Widow's blue hooks was buried inside a beam. It hangs in the open now, beside her back deck.
 
 **Giantwake 1.8.7**
 

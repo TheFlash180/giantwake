@@ -50,6 +50,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
 8. **Steadiness.** Done: after a crash the next start offers a report file to send by hand. Long runs on real machines.
    - **Gate:** 20 hours of play by testers with no crash and no lost journey.
 9. **Comfort and language.** Done: hold or press for the wheel, the tether and the glide. The words in Afrikaans, German, French, Spanish and Portuguese besides English (1.9.0); next, whatever readers of those languages say sounds wrong.
+   - Sound off, looked through for 1.9.0: everything that is heard is also seen (sparks at a road's edge, the glow on Burr's back when the kick is ready, the bell clamp's shiver and light before it opens, a mite's blinking eye, dust and shake with a footfall).
    - **Gate:** the whole game with one hand's fewest buttons, and with sound off, without losing anything.
 
 ## What testers are asked

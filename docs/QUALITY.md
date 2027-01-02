@@ -2,7 +2,7 @@
 Nothing of `ONLINE.md` is built until every **gate** here is passed. A gate is passed by a measurement or by people playing, never by an opinion.
 What this can't be: a game with a big studio's cast, film scenes and hundred hours. What it can be: a short game where nothing that is there feels cheaper than in one.
 
-## Where it stands (2 January 2027, version 1.8.7)
+## Where it stands (2 January 2027, version 1.8.8)
 | Area | Known | Not known, or not good enough |
 |---|---|---|
 | Speed | On an RTX 4070 Ti SUPER at 2560x1440 (1.8.0, four views, all at 100% 3D resolution): Low 301 to 328 pictures a second, Medium 215 to 240, High 147 to 183, Ultra 93 to 139. Slowest 1 in 100: 8.1 ms on High, 12.4 on Ultra. Against 1.3.1 the forest is faster (High 134 to 147, Ultra 80 to 93) though more is drawn; Low and Medium can't be compared, 1.3.1 ran them at 50 and 58%. Dearest on Ultra by a giant: sun shadows 2.5 ms, dark corners 1.5, ground 1.4, giants 1.1 | One very fast card only. The woods and ferns of 1.8.1 are not measured |
@@ -40,8 +40,8 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - Done in 1.8.5: the meadow in flower (`bloom_at` in `common.gdshaderinc`): the last blade of a tuft carries a blossom, and past the last blade the ground takes the drift's colour. No extra objects; about 20% more triangles in the nearest grass. Ledges and cracks on cliffs from 25 m on (`keep` in `terrain.gdshader`), moss in clumps (`clump` in `crag.gdshader`).
    - Done in 1.8.6: Hip and knee casings (`casing` in `tools/legs.py`); faces in one plane are lifted apart when a giant is built (`part_fights` in `tools/kit.py`: 135 m² on the Thresher, none left anywhere); lamp housings stand on their posts; sheaves of single stalks (`sheaf` in `tools/extras.py`). The camera begins on a side with room when Burr wakes at a lamp or hops free (`snap` in `cam_rig.gd`, `tools/test.sh camera_room`).
    - Done in 1.8.7: windows with a room behind the glass (`window.gdshader`), the round hut's shading and doubled house walls (`make_life.py`); ways trodden through the village (`trodden` in `common.gdshaderinc`); rain by night is dark, and lamps and windows burn in it (`WET_NIGHT` in `weather.gd`, test `life`).
-   - Built, for 1.8.8: the lake (`water.gdshader`): waves too small for a dot make it duller instead of gritty, calm lanes between gusts, and from Medium up the shore, mountains and giants mirrored in it (`mirror`; 12, 20 or 28 looks along the ray for each dot of water). Its cost on a card is not known: the speed test's "Water" line tells.
-   - Built, for 1.8.8: snow on giants in drifts (`drift` in `hull.gdshader`), the Widow's deck of boards (`fan`), her buried hook `anchor_rim` moved, and `check_pieces.py` now finds buried hooks (none on the others).
+   - Done in 1.8.8: the lake (`water.gdshader`): waves too small for a dot make it duller instead of gritty, calm lanes between gusts, and from Medium up the shore, mountains and giants mirrored in it (`mirror`; 12, 20 or 28 looks along the ray for each dot of water). Its cost on a card is not known: the speed test's "Water" line tells.
+   - Done in 1.8.8: snow on giants in drifts (`drift` in `hull.gdshader`), the Widow's deck of boards (`fan`), her buried hook `anchor_rim` moved, and `check_pieces.py` now finds buried hooks (none on the others).
    - **Gate:** side by side with three admired games of its size, in stills and moving, no area is clearly the weak one.
 7. **Sound and music.** Mix on real speakers and headphones; music that follows what happens; each giant recognised with eyes closed.
    - **Gate:** testers score both 4 of 5 or better.

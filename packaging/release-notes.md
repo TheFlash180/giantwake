@@ -1,3 +1,9 @@
+**Giantwake 1.8.8**
+
+New in 1.8.8:
+
+- **The lake is water:** the mountains, the shore and the giants are mirrored in it (from Medium up), the wind draws calm and ruffled lanes over it, and from afar it no longer looks like blue grit.
+
 **Giantwake 1.8.7**
 
 New in 1.8.7:

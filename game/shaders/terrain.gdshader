@@ -95,10 +95,18 @@ void fragment() {
 		}
 		float al = mix(wp.x, wp.z, sx), strata = noise2(vec2(wp.y * .21 + mac2 * 6.0 + noise2(vec2(al * .03, wp.y * .02)) * 3.5, 3.0 + al * .022));      // bands that dip, thin out and break off
 		t.c = mix(vec3(dot(t.c, vec3(.33))), t.c, .42) * mix(mix(.72, .84, far), mix(1.2, 1.1, far), strata) * vec3(.88, .9, .92);
-		// from far away a cliff is more than folds: ledges and broken faces, larger than any stone in the picture
-		if (far > .0) {
+		// a cliff is more than folds: ledges and broken faces, larger than any stone in the picture
+		float fm = max(far, smoothstep(14.0, 90.0, dist));
+		{
 			float lg = noise2(vec2(al * .021 + 5.0, wp.y * .085 + mac2 * 5.0)), br = noise2(vec2(al * .055, wp.y * .034 + 17.0)), sm = noise2(vec2(al * .16, wp.y * .21));
-			t.c *= mix(1.0, .55 + .5 * lg + .28 * br + .22 * sm, far); N = normalize(N + vec3(br - .5, (lg - .5) * 1.5 + (sm - .5) * .5, br - .5) * .62 * far * cliff);
+			t.c *= mix(1.0, .55 + .5 * lg + .28 * br + .22 * sm, fm); N = normalize(N + vec3(br - .5, (lg - .5) * 1.5 + (sm - .5) * .5, br - .5) * .62 * fm * cliff);
+			// steps a man high, dark under each edge, and cracks that run down between them
+			float bend = noise2(vec2(al * .05, 9.0)) * 5.0 + noise2(vec2(al * .21, 4.0)) * 1.3, fl = (wp.y + bend) * .30, st = fract(fl), id = floor(fl), on = smoothstep(.35, .6, noise2(vec2(al * .045 + id * 7.3, id * 1.7)));
+			float w = fwidth(fl), edge2 = smoothstep(.0, .10 + w, st) * smoothstep(1.0, .82 - w, st), ck = noise2(vec2(al * .42 + id * 3.1, wp.y * .07)), line = smoothstep(.055 + w * .2, .0, abs(ck - .5));
+			float keep = smoothstep(.9, .25, w) * (1.0 - far * .6);
+			t.c *= mix(1.0, mix(.50, 1.08, edge2), on * keep) * mix(1.0, .62, line * keep * .8);
+			N = normalize(N + vec3(0.0, (st - .55) * .9 * on * keep * cliff, 0.0));
+			cliff *= 1.0 - .9 * smoothstep(.72, .9, st + (noise2(p * .9) - .5) * .35) * on * keep * smoothstep(.50, .66, up) * step(.01, 1.0 - far);      // turf holds on where a step is broad enough
 		}
 		over(s, t, cliff);
 	}

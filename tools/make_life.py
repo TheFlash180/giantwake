@@ -170,9 +170,9 @@ h.box((3.55,5.35,-3.9),(1.5,.14,1.3),layer=2,bevel=.03); beam(h,(3.2,4.3,-4.2),(
 chimney(h,(-1.8,6.6,-1.6),2.9,'smoke'); h.mark('find',(0,9.75,1.2))
 
 h=new('house_c',23)      # a boiler off a giant, stood on end
-h.lathe((0,-1.6,0),Y,[(0,0),(3.5,0),(3.5,1.9),(3.3,2.0),(3.3,5.2),(3.42,5.25),(3.42,5.5),(3.3,5.55),(3.3,6.0),(0,6.0)],seg=22,layer=0,tint=0)
-for y in (.5,3.8): h.ring((0,y,0),Y,3.42,.16,.3,layer=2,seg=24,solid=False)
-for a in range(0,360,15): c,s=math.cos(math.radians(a)),math.sin(math.radians(a)); h.lathe((c*3.4,3.8,s*3.4),(c,0,s),[(.07,0),(.06,.07),(0,.09)],seg=6,layer=6,solid=False)
+h.lathe((0,-1.6,0),Y,[(0,0),(3.5,0),(3.5,1.9),(3.3,2.0),(3.3,2.28),(3.3,2.75),(3.3,3.6),(3.3,4.5),(3.3,5.2),(3.42,5.25),(3.42,5.5),(3.3,5.55),(3.3,6.0),(0,6.0)],seg=22,layer=0,tint=0)
+for y in (.5,3.8): h.ring((0,y,0),Y,3.47,.2,.3,layer=2,seg=24,solid=False)
+for a in range(0,360,15): c,s=math.cos(math.radians(a)),math.sin(math.radians(a)); h.lathe((c*3.45,3.8,s*3.45),(c,0,s),[(.07,0),(.06,.07),(0,.09)],seg=6,layer=6,solid=False)
 h.lathe((0,4.3,0),Y,[(3.95,-.12),(3.95,0),(2.6,1.05),(1.1,2.05),(.5,2.3),(.5,2.7),(0,2.75)],seg=16,layer=1,tint=2,smooth=False)
 for i in range(16): a=math.radians(i*22.5); h.tube([(math.cos(a)*r_,y,math.sin(a)*r_) for r_,y in ((3.97,4.28),(2.6,5.4),(1.1,6.4))],.05,seg=5,layer=6)
 door(h,(0,.35,3.36),Z,1)

@@ -349,7 +349,7 @@ def part_fights(p,lift=.006):
     ks=[k for k in p.m if p.m[k][0]]
     if not ks: return
     for k in ks: p.m[k]=[[np.concatenate(x)] for x in p.m[k]]
-    was=None
+    was=None; lift*=min(1.,np.ptp(np.concatenate([p.m[k][0][0] for k in ks]),axis=0).max()/3)      # less on a small thing
     for turn in range(9):
         n=[len(p.m[k][0][0])//3 for k in ks]; T=np.concatenate([p.m[k][0][0] for k in ks]).reshape(-1,3,3); F,N,ar,pairs=fights(T); pairs={e:a for e,a in pairs.items() if a>.003}
         if was is None: was=(len(pairs),sum(pairs.values()))

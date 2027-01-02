@@ -46,15 +46,15 @@ void fragment() {
 	ROUGHNESS = clamp(.06 + s3.z * .55, .06, .34); SPECULAR = .5; METALLIC = 0.0;
 	if (mirror > 0 && fres > .01) {      // the shore, the trees and the giants stand on their heads in it, as far as they are in the picture
 		vec3 mn = normalize((VIEW_MATRIX * vec4(normalize(vec3(-s.x * .5, 1.0, -s.y * .5)), 0.0)).xyz), r = reflect(-VIEW, mn); r = normalize(r + VIEW_MATRIX[1].xyz * max(0.0, .01 - dot(r, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
-		float far = max(d0 * 6.0, 400.0), grow = pow(far / .8, 1.0 / float(mirror)), t0 = 0.0, t1 = .8 * mix(1.0, grow, fract(52.9829 * fract(dot(floor(FRAGCOORD.xy), vec2(.06711, .00584))))); float hit = 0.0; vec2 at = vec2(0.0);
+		float far = 3200.0, grow = pow(far / .8, 1.0 / float(mirror)), t0 = 0.0, t1 = .8 * mix(1.0, grow, fract(52.9829 * fract(dot(floor(FRAGCOORD.xy), vec2(.06711, .00584))))); float hit = 0.0; vec2 at = vec2(0.0);
 		for (int i = 0; i < mirror; i++) {
 			vec3 v = VERTEX + r * t1; vec4 c = PROJECTION_MATRIX * vec4(v, 1.0); if (c.w <= 0.0) break;
 			vec2 u = c.xy / c.w * .5 + .5; if (any(lessThan(u, vec2(0.0))) || any(greaterThan(u, vec2(1.0)))) break;
 			vec4 k = INV_PROJECTION_MATRIX * vec4(u * 2.0 - 1.0, textureLod(depth, u, 0.0).r, 1.0); float over = k.z / k.w - v.z;
 			if (over > 0.0 && over < (t1 - t0) * 1.5 + 2.0) {
-				float lo = t0, hi = t1; for (int j = 0; j < 4; j++) { float m = (lo + hi) * .5; vec3 v2 = VERTEX + r * m; vec4 c2 = PROJECTION_MATRIX * vec4(v2, 1.0); vec2 u2 = c2.xy / c2.w * .5 + .5; vec4 k2 = INV_PROJECTION_MATRIX * vec4(u2 * 2.0 - 1.0, textureLod(depth, u2, 0.0).r, 1.0); if (k2.z / k2.w > v2.z) { hi = m; at = u2; } else lo = m; }
+				float lo = t0, hi = t1; for (int j = 0; j < 5; j++) { float m = (lo + hi) * .5; vec3 v2 = VERTEX + r * m; vec4 c2 = PROJECTION_MATRIX * vec4(v2, 1.0); vec2 u2 = c2.xy / c2.w * .5 + .5; vec4 k2 = INV_PROJECTION_MATRIX * vec4(u2 * 2.0 - 1.0, textureLod(depth, u2, 0.0).r, 1.0); if (k2.z / k2.w > v2.z) { hi = m; at = u2; } else lo = m; }
 				if (at == vec2(0.0)) at = u;
-				vec2 b = smoothstep(vec2(0.0), vec2(.08), min(at, 1.0 - at)); hit = b.x * b.y; break;
+				vec2 b = smoothstep(vec2(0.0), vec2(.22, .08), min(at, 1.0 - at)); hit = b.x * b.y; break;
 			}
 			t0 = t1; t1 *= grow;
 		}

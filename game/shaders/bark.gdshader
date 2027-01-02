@@ -12,9 +12,10 @@ varying float gr;
 varying vec3 wp;
 varying flat vec3 root;
 void vertex() {
-	vec3 o = MODEL_MATRIX[3].xyz; root = o; float k = clamp((VERTEX.y - o.y) / height, 0.0, 1.2);
-	VERTEX += wind_at(o.xz, TIME) * k * k * 1.1; gr = green_at(o.xz); wp = VERTEX;
-	there = handover(o + vec3(0.0, height * .5, 0.0), band); if (there.x <= 0.0 || there.y >= 1.0) VERTEX = o;
+	vec3 o = MODEL_MATRIX[3].xyz; root = o;
+	there = handover(o + vec3(0.0, height * .5, 0.0), band); if (there.x <= 0.0 || there.y >= 1.0) VERTEX = o; else {
+	float k = clamp((VERTEX.y - o.y) / height, 0.0, 1.2);
+	VERTEX += wind_at(o.xz, TIME) * k * k * 1.1; wp = VERTEX; if (!IN_SHADOW_PASS) gr = green_at(o.xz); }
 }
 void fragment() {
 	if (IN_SHADOW_PASS ? there.x < .5 || there.y >= .5 : gone(there, FRAGCOORD.xy)) discard;

@@ -21,16 +21,17 @@ varying flat float frost;   // as the ground it stands on: no white tree in a gr
 varying flat vec3 lit;      // what the far mountains and clouds leave of the sun
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
-	frost = snow_line(vec3(o.x, o.y + 5.0, o.z), .95) * mix(.45, 1.0, smoothstep(.2, .75, g_snow));
+	there = handover(o + vec3(0.0, height * .5, 0.0), band); if (there.x <= 0.0 || there.y >= 1.0) VERTEX = o; else {      // otherwise another of its shapes stands here, and there is nothing to work out
 	float k = clamp((VERTEX.y - o.y) / height, 0.0, 1.2);
 	vec3 w = wind_at(o.xz, TIME);
 	float ph = hash12(o.xz) * 6.28;
 	VERTEX += w * k * k * 1.1 + vec3(sin(TIME * 1.1 + ph), 0.0, cos(TIME * .9 + ph)) * k * k * .10 * g_wind;
 	VERTEX.y += sin(TIME * 3.1 + VERTEX.x * 1.7 + VERTEX.z * 1.3) * .05 * g_wind * COLOR.g;
 	wp = VERTEX; shade = COLOR.r; up = normalize(NORMAL).y;      // a small tree has short normals: without this no snow lies on it
+	if (!IN_SHADOW_PASS) {      // a shadow has no colour
+	frost = snow_line(vec3(o.x, o.y + 5.0, o.z), .95) * mix(.45, 1.0, smoothstep(.2, .75, g_snow));
 	float r = hash12(o.xz * 1.7), g = green_at(o.xz);
 	vec3 dead = mix(vec3(1.18, .96, .74), vec3(.95, .92, .80), r), live = mix(vec3(.62, .82, .50), vec3(.95, 1.0, .62), r);
-	there = handover(o + vec3(0.0, height * .5, 0.0), band); if (there.x <= 0.0 || there.y >= 1.0) VERTEX = o;
 	// a card has no shade between its branches, and stands in no other tree's: without this a far wood is paler than a near one
 	tint = mix(1.0, .66, flat_card * (1.0 - baking)) * mix(dead, live, g) * mix(.75, 1.1, hash12(o.xz * 5.1));
 	sun = 1.0; float past = smoothstep(wood_from * .78, wood_from, distance(o, g_cam));
@@ -41,6 +42,7 @@ void vertex() {
 	}
 	float away = smoothstep(200.0, 420.0, distance(o, g_cam)); lit = vec3(1.0);
 	if (away > 0.0 && baking < .5) lit = mix(lit, far_light(height_map, o.xz, o.y + height * .5, far_shade, TIME), away);
+	} }
 }
 void fragment() {
 	if (IN_SHADOW_PASS ? there.x < .5 || there.y >= .5 : gone(there, FRAGCOORD.xy)) discard;

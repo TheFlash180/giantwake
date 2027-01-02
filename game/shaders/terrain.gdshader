@@ -37,6 +37,7 @@ void over(inout S s, S t, float w) {
 }
 // from far away a repeated picture shows as a pattern: let it melt into its own average colour, with broad uneven patches
 S melt(S t, float l, float far, vec2 p) {
+	if (far <= 0.0) return t;
 	vec3 av = textureLod(tex_a, vec3(.5, .5, l), 12.0).rgb; float m = .62 + .5 * noise2(p * .045) + .26 * noise2(p * .21 + 8.0);
 	t.c = mix(t.c, av * m, far * .88); t.h = mix(t.h, .25 + .5 * noise2(p * .33), far * .6); t.n = normalize(mix(t.n, vec3(0.0, 0.0, 1.0), far * .8)); return t;
 }
@@ -58,7 +59,7 @@ void fragment() {
 	s.c = turfc * (dot(mix(s.c, s2.c, .35 + far * .5), vec3(.4, .5, .1)) / .062) * .74;
 	s.r = .95;
 	// where the blades end the meadow goes on: tufts with dark between them, as deep in colour as the grass before it
-	{ float px = max(length(dx), length(dy)), tu = mix(noise2(p * vec2(.9, 1.0)), .5, smoothstep(.35, 1.1, px)), cl = mix(noise2(p * .31 + 3.0), .5, smoothstep(1.2, 3.5, px)), bd = noise2(p * .09 + 7.0);
+	if (dist > 40.0) { float px = max(length(dx), length(dy)), tu = mix(noise2(p * vec2(.9, 1.0)), .5, smoothstep(.35, 1.1, px)), cl = mix(noise2(p * .31 + 3.0), .5, smoothstep(1.2, 3.5, px)), bd = noise2(p * .09 + 7.0);
 	s.c *= mix(1.0, (.42 + .48 * tu + .34 * cl + .24 * bd) * .86, smoothstep(40.0, 150.0, dist)); }
 	if (ctl.b > .02) { S t = melt(rd(q / 4.0, 2.0, dx / 4.0, dy / 4.0), 2.0, mid, p); t.c *= mix(vec3(1.0, .86, .62), vec3(.75, 1.0, .6), green_at(p)) * 1.45; over(s, t, ctl.b); }
 	float up = N.y;
@@ -97,7 +98,7 @@ void fragment() {
 		t.c = mix(vec3(dot(t.c, vec3(.33))), t.c, .42) * mix(mix(.72, .84, far), mix(1.2, 1.1, far), strata) * vec3(.88, .9, .92);
 		// a cliff is more than folds: ledges and broken faces, larger than any stone in the picture
 		float fm = max(far, smoothstep(14.0, 90.0, dist));
-		{
+		if (dist > 14.0) {
 			float lg = noise2(vec2(al * .021 + 5.0, wp.y * .085 + mac2 * 5.0)), br = noise2(vec2(al * .055, wp.y * .034 + 17.0)), sm = noise2(vec2(al * .16, wp.y * .21));
 			t.c *= mix(1.0, .55 + .5 * lg + .28 * br + .22 * sm, fm); N = normalize(N + vec3(br - .5, (lg - .5) * 1.5 + (sm - .5) * .5, br - .5) * .62 * fm * cliff);
 			// steps a man high, dark under each edge, and cracks that run down between them
@@ -131,7 +132,7 @@ void fragment() {
 		}
 	}
 	float away = smoothstep(230.0, 520.0, dist);
-	{	// from far off the woods on the lower slopes are a dark coat with ragged edges
+	if (dist > 700.0) {	// from far off the woods on the lower slopes are a dark coat with ragged edges
 		float w = smoothstep(700.0, 1150.0, dist) * smoothstep(.36, .50, fbm2(p * .0052 + 9.0) + (noise2(p * .05) - .5) * .22) * smoothstep(.24, .44, N.y) * smoothstep(330.0, 250.0, wp.y + (noise2(p * .021) - .5) * 90.0) * smoothstep(48.0, 78.0, wp.y);
 		ALBEDO = mix(ALBEDO, vec3(.030, .042, .022) * mix(.6, 1.5, noise2(p * .16)), w * .88); }
 	if (away > .0) {

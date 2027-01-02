@@ -86,8 +86,8 @@ vec2 footing(sampler2D hm, vec3 p, float high) {
 	return vec2(smoothstep(mix(.06, high, rag), 0.0, gh), smoothstep(mix(.1, high * 1.5, rag), 0.0, gh)) * near * smoothstep(.8, .5, length(s) / 1.5);
 }
 float snow_line(vec3 p, float up) {
+	float line = mix(285.0, 175.0, g_snow); if (p.y + 39.0 <= line) return 0.0;      // the valley floor: nothing to work out
 	float n = fbm2(p.xz * .03) * 60.0 + noise2(p.xz * .4) * 9.0;
-	float line = mix(285.0, 175.0, g_snow);
 	return smoothstep(line, line + 26.0, p.y + n - 30.0) * smoothstep(mix(.5, .36, smoothstep(300.0, 430.0, p.y)), mix(.84, .64, smoothstep(300.0, 430.0, p.y)), up + (noise2(p.xz * .06) - .5) * .16);
 }
 vec3 wind_at(vec2 p, float t) {

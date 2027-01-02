@@ -1,3 +1,12 @@
+**Giantwake 1.10.3**
+
+New in 1.10.3:
+
+- **Two harder test rooms** for the second world, after the first three: one hub that works two gates, and a balance. From the first screen: Options, Play.
+- **No more cheating:** the door in the third room drops at once when Burr leaves the plate.
+- **Tether:** of two crates it takes the one you look at, not the nearer one.
+- **Less work for the graphics card** on the ground and the giants, with the same picture.
+
 **Giantwake 1.10.2**
 
 New in 1.10.2:

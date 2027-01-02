@@ -78,11 +78,17 @@ The owner wants the **whole story** to be playable together. `ONLINE.md` already
 |---|---|---|
 | 1 | **Hearts**, in the valley (built, for 1.10: `scripts/hearts.gd`) | A robot and a person lose and win them back; off means exactly today's game; all tests pass |
 | 2 | **Room for more worlds** (begun: height, water, falling out, light and leaving are done; map, music and saving wait for step 4): what the game asks of the valley (ground height, water, start, light, map, music) becomes something any world can answer | The valley plays as before; an empty second world can be entered and left, saved and loaded |
-| 3 | **Three rooms in plain grey** (built, a robot solves them; waiting for people to say whether they are fun): a hub, a crate with water, both together | They are fun without any looks. **If not, the idea changes here, before any art is made** |
+| 3 | **Three rooms in plain grey** (built, a robot solves them; waiting for people to say whether they are fun): a hub, a crate with water, both together | They are fun without any looks. **If not, the idea changes here, before any art is made** | 
 | 4 | **The Sluices**, finished, with the portal and the rocket hall | One whole wing at the quality of the valley; released for people to play |
 | 5 | The other three wings, one release each | The same bar, each with something the others don't have |
 | 6 | The launch, then the Moon the same way: grey first, then finished | The story has its end |
 | 7 | Together online | The gates in `QUALITY.md`, then `ONLINE.md` |
+
+**What the owner said of the first three rooms (2 January 2027):** "Not too bad, did not get stuck", "almost too easy", "a bit bored", and liked that it got harder. The last one was cheated: off the plate and through the door before it was down. So:
+- The idea stays. The teaching gets shorter: one easy room for each new thing, never two.
+- A room is hard because of **one thought to have**, not because of more things to do. Walking back and forth is not difficulty.
+- No timing where a thought was meant: doors on plates drop at once. Where speed *is* the answer (the falling gate), it says so.
+- Two rooms of that kind were added (`_harder` in `works.gd`): one hub for two gates that are never both open, and a balance that Burr and two crates share. **Waiting for what the owner says of them.**
 
 Step 3 decides the most. The loose ends of `QUALITY.md` go on beside all this: speed on ordinary computers and what players report come first when they come in.
 

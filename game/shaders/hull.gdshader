@@ -66,15 +66,17 @@ void fragment() {
 	c *= mix(.42, 1.0, smoothstep(.0, .75, ao));
 	// streaks below edges
 	float st = noise2(vec2(lp.x * 2.3 + lp.z * 2.3, lp.y * .12)); c *= 1.0 - .28 * smoothstep(.55, .85, st) * (1.0 - abs(wn.y)) * (1.0 - clean);
-	float m = smoothstep(.38, .78, wn.y * .72 + (1.0 - ao) * .42 + (fbm2(lp.xz * .55 + lp.y * .3) - .5) * 1.15) * moss * step(COLOR.r, .999);
+	float m = 0.0, mw = wn.y * .72 + (1.0 - ao) * .42; if (mw > -.195 && moss > .0 && COLOR.r < .9990) m = smoothstep(.38, .78, mw + (fbm2(lp.xz * .55 + lp.y * .3) - .5) * 1.15) * moss;
 	if (m > .01) {
 		vec4 g = texture(tex_a, vec3(P.xz * 1.7 + P.yy * .4, 7.0));
 		vec3 mc = mix(vec3(.13, .115, .055), vec3(.052, .088, .02), clamp(g_grow + g_wet * .4, 0.0, 1.0)) * (.55 + g.a * 1.1);
 		c = mix(c, mc, m); rough = mix(rough, .95, m); metal *= 1.0 - m; tn *= 1.0 - m * .5;
 	}
 	// snow in drifts: thick in the corners and high up, swept off in between, and the grain of what it lies on shows through where it is thin
-	float high = clamp((wp.y + g_snow * 140.0 - 300.0) / 150.0, 0.0, 1.0), drift = fbm2(lp.xz * .47 + lp.y * .2 + 5.0) * .8 + fine * .12 + (1.0 - ao) * .35 - (lum - .1) * .25;
-	float s = smoothstep(.55, .8, wn.y + (fine - .5) * .25) * smoothstep(.0, .07, high) * smoothstep(.46, .66, high * .58 + drift * .8 - .04) * (1.0 - clean); if (valley > .0) s = max(s, snow_line(wp, wn.y + (fine - .5) * .2)); c = mix(c, vec3(.74, .78, .84), s); rough = mix(rough, .75, s); metal *= 1.0 - s;
+	float high = clamp((wp.y + g_snow * 140.0 - 300.0) / 150.0, 0.0, 1.0), s = 0.0;
+	if (high > .0) { float drift = fbm2(lp.xz * .47 + lp.y * .2 + 5.0) * .8 + fine * .12 + (1.0 - ao) * .35 - (lum - .1) * .25;
+	s = smoothstep(.55, .8, wn.y + (fine - .5) * .25) * smoothstep(.0, .07, high) * smoothstep(.46, .66, high * .58 + drift * .8 - .04) * (1.0 - clean); }
+	if (valley > .0) s = max(s, snow_line(wp, wn.y + (fine - .5) * .2)); c = mix(c, vec3(.74, .78, .84), s); rough = mix(rough, .75, s); metal *= 1.0 - s;
 	float wet = g_wet * (1.0 - m) * smoothstep(-.4, .6, wn.y + grime * .4); c *= 1.0 - wet * .28; rough = mix(rough, .16, wet * .75);
 	ALBEDO = c; METALLIC = metal; ROUGHNESS = rough; SPECULAR = .45;
 	AO = mix(ao, 1.0, .1) * mix(1.0, b.w, .7); AO_LIGHT_AFFECT = .3;

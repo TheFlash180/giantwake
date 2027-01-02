@@ -191,7 +191,7 @@ func _fireflies() -> void:
 
 # --- the village -----------------------------------------------------------------------
 func _village() -> void:
-	centre = main.ground(VILLAGE.x, VILLAGE.y); window_mat = Props.glow(Color(1.0, .66, .30), .02); var mat := Props.hull_mat([Color("6d7f78"), Color("8a4a30"), Color("4f6a70"), Color("3f5a4c"), Color("a59a80"), Color("c8a04a"), Color("4a4a48"), Color("c9bd9f")], 2.6, .45)
+	centre = main.ground(VILLAGE.x, VILLAGE.y); window_mat = ShaderMaterial.new(); window_mat.shader = load("res://shaders/window.gdshader"); var mat := Props.hull_mat([Color("6d7f78"), Color("8a4a30"), Color("4f6a70"), Color("3f5a4c"), Color("a59a80"), Color("c8a04a"), Color("4a4a48"), Color("c9bd9f")], 2.6, .45)
 	_stand("well", Transform3D(Basis(Vector3.UP, .5), centre), mat, 260.0)
 	for i in HOUSES.size():
 		var q: Array = HOUSES[i]; var at: Vector3 = main.ground(VILLAGE.x + q[1], VILLAGE.y + q[2]); var low := at.y; for k in 8: low = minf(low, Game.world.height(at.x + cos(k * TAU / 8) * 4.0, at.z + sin(k * TAU / 8) * 4.0))

@@ -88,6 +88,7 @@ The owner wants the **whole story** to be playable together. `ONLINE.md` already
 - The idea stays. The teaching gets shorter: one easy room for each new thing, never two.
 - A room is hard because of **one thought to have**, not because of more things to do. Walking back and forth is not difficulty.
 - No timing where a thought was meant: doors on plates drop at once. Where speed *is* the answer (the falling gate), it says so.
+- Help for whoever is stuck is built: after two minutes in a room Burr looks at what matters, which shines; after four one line says it, and it stays in the pause menu (`_help` in `works.gd`, off with the hints).
 - Two rooms of that kind were added (`_harder` in `works.gd`): one hub for two gates that are never both open, and a balance that Burr and two crates share. **Waiting for what the owner says of them.**
 
 Step 3 decides the most. The loose ends of `QUALITY.md` go on beside all this: speed on ordinary computers and what players report come first when they come in.

@@ -152,6 +152,7 @@ func _do(k: String, v: String) -> void:
 			while f.pd < float(v): var a: Transform3D = f.frame(f.pd + 7.0, f.lead); p.ctl.fake = {"roll": 1.0, "wish": (a.origin + a.basis.y * .5 - p.global_position).normalized()}; _gaps(f); await get_tree().physics_frame
 		"way":      # marks on the map: way:x,z+marrow+x,z
 			for w9 in v.split("+"): m.way.toggle(Array(w9.split_floats(",")) if "," in w9 else w9)
+		"stuck": m.stuck = float(v)      # in the second world: how long in this room
 		"env": Game.world.env.set(v.get_slice("=", 0), JSON.parse_string(v.get_slice("=", 1)))      # env:volumetric_fog_enabled=false
 		"young", "bush":      # the n-th group of young trees or bushes, from 9 metres: young:40
 			var ys: Array = Game.world.flora.young.filter(func(q): return (q.multimesh.mesh.get_surface_count() == 1) == (k == "bush")); var yn: MultiMeshInstance3D = ys[int(v)]; var ya := yn.position + yn.multimesh.get_instance_transform(0).origin; var yb := ya + Vector3(7, 0, 6); yb.y = Game.world.height(yb.x, yb.z) + 2.2; await _do("eye", "%f,%f,2.2,%f,%f,.6,60" % [yb.x, yb.z, ya.x, ya.z])

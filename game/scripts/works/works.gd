@@ -1,6 +1,6 @@
 class_name Works
 extends "res://scripts/main.gd"
-## The second world. So far three rooms in plain colours, to find out whether its one idea is fun: Burr is the missing cog.
+## The second world. So far five rooms in plain colours, to find out whether its one idea is fun: Burr is the missing cog.
 ## Reached from the first screen: Options, Play, "Second world: a first try" (or with --place=works).
 
 var crew: Array = []            # every Burr that is here
@@ -39,12 +39,35 @@ func restart() -> void:
 	phase = "leave"; menu.close(); get_tree().paused = false; await hud.fade(1.0, .5).finished; Sound.cut(); Game.S = Game.FRESH.duplicate(true); Game.load_game(); Game.dirty = false; Game.place = "valley"; get_tree().change_scene_to_file("res://scenes/main.tscn")
 func can_skip() -> bool: return false
 func travel_spots() -> Array: return []
-func goal_text() -> String: return "Find what wants turning"
+func goal_text() -> String: return ROOMS[room][1] if told else "Find what wants turning"
 func goals() -> Array: return []
+
+## whoever is stuck: after two minutes in a room Burr looks at what matters, after four the hint says it. Where the room ends, and what is said
+const ROOMS := [[-58.0, "The second hub lifts the door, but it sinks again. Be quick."],
+	[-104.0, "A crate floats. Lead it over the plate with the tether, then let the water out."],
+	[-149.4, "Let the water carry the crate to the lift. The blue wall is for a wheel."],
+	[-181.0, "A door can't close on something that stands under it."],
+	[-204.5, "Burr weighs more than one crate, but less than two."]]
+var keys: Array[Callable] = []   # for each room: what matters in it now
+var room := 0
+var stuck := 0.0
+var told := false
+var eyes := 0.0                  # until Burr looks away again
+func _help(dt: float) -> void:
+	var z := pl.global_position.z; var was := room
+	while room < ROOMS.size() - 1 and z < ROOMS[room][0] - 1.0: room += 1
+	if room != was or z < ROOMS[-1][0]: stuck = 0.0; told = false
+	if eyes > 0.0: eyes -= dt; if eyes <= 0.0: burr.look_at_p = Vector3.INF
+	if z < ROOMS[-1][0] or not Game.set_.hints or pl.frozen: return
+	var t := stuck; stuck += dt
+	if stuck > 120.0 and eyes <= 0.0 and floorf(stuck / 12.0) != floorf(t / 12.0):
+		var at: Vector3 = keys[room].call(); burr.look_at_p = at; eyes = 3.5; Fx.burst("shine", at, Vector3.UP, 1.4 * clampf(at.distance_to(pl.global_position) / 5.0, 1.0, 5.0)); Sound.play("perch", at, 0, 1.4, 30)      # as large from afar as from close by
+	if stuck > 240.0 and not told: told = true; hud.speak(ROOMS[room][1], "", 9.0)
 
 func _process(dt: float) -> void:
 	clock += dt
 	if phase != "play": return
+	_help(dt)
 	if not Game.testing and ctl.hit("pause"): menu.open("pause")
 
 func _physics_process(_dt: float) -> void:
@@ -122,7 +145,11 @@ func _first(_w: World) -> void:
 	var lift := slab(Transform3D(Basis.IDENTITY, Vector3(0, .05, -128.95)), Vector3(4.9, .3, 6.0), Vector3.ZERO, func(k: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3.UP * 17.81 * k), 9.0); var h4 := hub(Vector3(6, 9, -108), Vector3.FORWARD, .16); h4.turned.connect(func(k: float): lift.goal = k)
 	road([[Vector3(-7, 9, -132), Vector3(-4, 18.06, -131.7)], [Vector3(-7, 17.8, -136), Vector3(-4, 18.06, -131.7)]])
 	var p3 := plate(Vector3(0, 18.06, -141), 4.0); door("three", 18, -149.4); p3.pressed.connect(held_by.bind("three")); bell(Vector3(6.5, 9, -106), func(): d.put_back(); h3.put_back(); h4.put_back())
-	_harder()
+	_harder(); _keys(ramp)
+
+## what matters in each room, for whoever is stuck
+func _keys(ramp: Slab) -> void:
+	keys = [func(): return hubs[1 if ramp.k > .8 else 0].t.origin + Vector3.UP * 2.1, func(): return crates[0].now.origin, func(): return crates[1].now.origin, func(): return crates[2].now.origin, func(): return (gates["five"] as Slab).now.origin]
 
 ## the owner found the first three too easy (2 January 2027): each of these is one thought to have, not more things to do
 func _harder() -> void:

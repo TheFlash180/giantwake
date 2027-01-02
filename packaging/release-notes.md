@@ -1,3 +1,10 @@
+**Giantwake 1.10.4**
+
+New in 1.10.4:
+
+- **Help in the test rooms** of the second world: after two minutes in one room Burr looks at what matters and it sparkles; after four minutes one line says it, and it stays in the pause menu. It goes off with the hints.
+- **Less work for the graphics card** in woods and meadows, with the same picture.
+
 **Giantwake 1.10.3**
 
 New in 1.10.3:

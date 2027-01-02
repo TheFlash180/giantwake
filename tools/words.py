@@ -7,7 +7,7 @@ LIT=r'"((?:[^"\\]|\\.)*)"'
 def in_play():
     """what stands in the code inside Words.t("...") or is handed to a label, a note, a title, a prompt or the like"""
     out=[]
-    for f in sorted(glob.glob(H+'scripts/*.gd')):
+    for f in sorted(glob.glob(H+'scripts/*.gd')+glob.glob(H+'scripts/works/*.gd')):
         s=open(f).read()
         if f.endswith(('story.gd','words.gd','bench.gd','gauge.gd','trouble.gd','guide.gd')): continue
         for m in re.finditer(r'(?:Words\.t|\bnote|\btitle|\bprompt|\bspeak|show_toast|Ui\.label|Ui\.button|_say|_b|_again|_pick|_slide|_info|_head|_row|PackedStringArray|names_)\(',s):

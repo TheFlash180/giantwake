@@ -9,7 +9,8 @@ func build() -> void:
 	Game.world = self; start = Vector2.ZERO; lake_y = ABYSS
 	_make_sky(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/glow.gdshader"); mats.append(m); water_mat = ShaderMaterial.new(); water_mat.shader = load("res://shaders/water.gdshader")
 	for k in ["g_grow", "g_wet", "g_snow"]: RenderingServer.global_shader_parameter_set(k, 0.0)
-	RenderingServer.global_shader_parameter_set("g_wind", .3); set_mood(MOODS.fair); progress.emit(.8); await get_tree().process_frame
+	RenderingServer.global_shader_parameter_set("g_wind", .3); set_mood(MOODS.fair); sky_mat.set_shader_parameter("ground", Color(.50, .60, .68));      # there is only air below
+	progress.emit(.8); await get_tree().process_frame
 
 func height(_x: float, _z: float) -> float: return -1000.0
 func normal(_x: float, _z: float) -> Vector3: return Vector3.UP

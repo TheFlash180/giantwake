@@ -1,3 +1,10 @@
+**Giantwake 1.10.6**
+
+New in 1.10.6:
+
+- **A sixth test room, and this one is a ride:** a ring of road in the open air behind the balance, with a thought on the way. What you did in the other rooms is kept.
+- **Mended:** where a magnet road ends on solid ground, the wheel could roll round its end and into the floor.
+
 **Giantwake 1.10.5**
 
 New in 1.10.5:

@@ -562,6 +562,7 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 		global_position += m
 		var h := _ray(global_position + up * .15, global_position - up * (R + .55), L_MAG)
 		if not h: h = _ray(global_position + f * .1, global_position + (f * .35 - up).normalized() * (R + .8), L_MAG)
+		if not h and up.y > .6 and _ray(global_position, global_position - up * (R + .3), L_SOLID): held = false; break      # the road ends on solid ground: on over that, and not round the road's edge inside it
 		if not h: h = _ray(global_position - up * (R + .25) + f * .1, global_position - up * (R + .25) - f * 1.1, L_MAG)   # over an edge
 		if not h: held = false; break
 		_lean_to(h)

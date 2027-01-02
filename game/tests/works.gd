@@ -28,6 +28,7 @@ func climb_out(at: Vector3, y: float) -> bool:
 	while t < 7.0 and not (p.global_position.y > y and p.grounded and p.up.y > .9): p.ctl.fake = {"roll": 1.0, "wish": Vector3.BACK if p.up.y > .7 else Vector3.UP}; await tick(); t += 1.0 / 60
 	p.ctl.fake = {}; await secs(.4); return p.global_position.y > y
 func run() -> void:
+	if Game.opt("only") == "ride": m.room = 5; await ride(m); return
 	var w: Works = m; await secs(.5); check(p.grounded, "stands in the first hall")
 	check(await turn(w.hubs[0], 1.0), "turns the first hub"); check(await go(Vector3(0, .5, -10)) and await go(Vector3(0, 9.5, -35), 1.2), "up the ramp %.1v" % p.global_position)
 	check(await turn(w.hubs[1], 1.0, 4.0), "winds the gate up"); p.ctl.fake = {"wish": Vector3.FORWARD, "roll": 1.0}; var t := 0.0
@@ -56,6 +57,25 @@ func push(c: Crate, dir: Vector3, done: Callable, limit := 9.0) -> bool:
 	var at := c.now.origin - dir * (c.size * .5 + 1.3); await go(at, .35); var t := 0.0
 	while t < limit and not done.call(): var off := (c.now.origin - p.global_position).slide(dir).slide(Vector3.UP); p.ctl.fake = {"wish": (dir + off * 1.2).limit_length(1.0)}; await tick(); t += 1.0 / 60
 	p.ctl.fake = {"wish": -dir}; await secs(.25); p.ctl.fake = {}; await secs(.4); return done.call()
+## along a road as a wheel, until it is done; kicks when told to
+func along(tr: Track, done: Callable, kick := Callable(), limit := 30.0) -> bool:
+	var t := 0.0; var gone := 0.0
+	while t < limit and not done.call():
+		var o := p.global_position; var best := 1e9; var i := 0
+		for j in tr.frames.size(): var d := (tr.now * tr.frames[j].origin).distance_squared_to(o); if d < best: best = d; i = j
+		if best > 150.0: gone += 1.0 / 60; if gone > .7: print("    off the road at ", o.snappedf(.1)); break
+		var f := tr.now * tr.frames[mini(i + 5, tr.frames.size() - 1)]; if i >= tr.frames.size() - 5: f.origin += -f.basis.z * 6.0
+		p.ctl.fake = {"roll": 1.0, "wish": (f.origin + f.basis.y * .5 - o).normalized()}; if kick.is_valid() and kick.call(): p.ctl.fake["kick!"] = true
+		await tick(); t += 1.0 / 60
+	p.ctl.fake = {}; return done.call()
+func ride(w: Works) -> void:
+	p.put(Vector3(0, 26.8, -230), Vector3.FORWARD); await secs(.5); check(w.room == 5, "the sixth room counts"); p.ctl.fake = {"roll": 1.0, "wish": Vector3(.5, 0, -1).normalized()}; await secs(.7)
+	var on_bridge := func() -> bool: return p.ride == w.bridge
+	check(await along(w.ring, on_bridge), "round the ring %.1v" % p.global_position); check(await along(w.bridge, func(): return p.ride == w.ring), "over the orange piece"); check(await along(w.ring, func(): return p.global_position.z > -242.0), "and back to where it began")
+	check(await along(w.ring, func(): return w.bridge.goal > .5, func(): return p.global_position.distance_to(w.points[0].global_position) < 4.6), "a kick in passing throws the points")
+	check(await along(w.ring, on_bridge), "on the way to the raised piece"); check(await along(w.bridge, func(): return p.ride == w.climb), "up over it %.1v" % p.global_position); check(await along(w.climb, func(): return p.global_position.y > 49.5 and p.global_position.x < -4.0), "and up the long turn to the top %.1v" % p.global_position)
+	p.ctl.fake = {"brake": 1.0}; await secs(1.5); check(await go(Vector3(-14, 50.5, -268), 1.2), "out at the top"); await secs(.5)
+	p.put(w.lamps[6][0].origin + Vector3.UP, Vector3.FORWARD); await secs(1.0)
 func harder(w: Works) -> void:
 	# the cheat of the first version: off the plate and through the door
 	var g: Slab = w.gates["three"]; w.solved.erase("three"); var cr := w.crates[1]; cr.put_back(); await secs(.5); var best := 1e9
@@ -82,6 +102,7 @@ func harder(w: Works) -> void:
 	await go(Vector3(0, 18.5, -195), .6); await go(Vector3(2.2, 18.6, -201.5), .4)
 	check(await hook(c1), "takes the first"); check(await tow(c1, Vector3(2.2, 18, -201.5), func(): return c1.now.origin.x > -3.4), "onto the left floor %.1v" % c1.now.origin); await secs(1.0); check(sc.u < .05, "one is not enough")
 	await go(Vector3(2.2, 18.6, -199.5), .3); check(await hook(c2), "takes the second %s" % [w.crates.find_custom(func(q): return p.aim == q.ring or p.rope == q.ring)]); await tow(c2, Vector3(2.2, 18, -199.5), func(): return c2.now.origin.x > -4.0 or sc.u > .05); await secs(3.5); check(sc.u > .95 and p.global_position.y > 25.0, "up it goes with Burr (%.2f, %.1v)" % [sc.u, p.global_position]); check(await go(Vector3(0, 26.5, -216), 1.0), "out on top"); await secs(1.5)
+	await ride(w)
 	# what is remembered: everything stands as it stood
 	var s: Dictionary = JSON.parse_string(JSON.stringify(w.state())); for q in w.crates: q.put_back()
 	for q in w.hubs: q.k = 0.0 if q.k > .5 else 1.0

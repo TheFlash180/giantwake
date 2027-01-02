@@ -1,6 +1,6 @@
 class_name Works
 extends "res://scripts/main.gd"
-## The second world. So far five rooms in plain colours, to find out whether its one idea is fun: Burr is the missing cog.
+## The second world. So far six rooms in plain colours, to find out whether its one idea is fun: Burr is the missing cog.
 ## Reached from the first screen: Options, Play, "Second world: a first try" (or with --place=works).
 
 var crew: Array = []            # every Burr that is here
@@ -24,7 +24,7 @@ func _ready() -> void:
 	gfx = Gfx.new(); gfx.main = self; add_child(gfx); gauge = Gauge.new(self); guide = Guide.new(self); apply_play(); _gifts(); apply_paint(); boot.to(.95); await get_tree().process_frame
 	pl.put(Vector3(0, 1, 2), Vector3.FORWARD); pl.set_perch(pl.global_transform, null)
 	if not Game.testing and not Game.has("film"): restore(_kept())
-	pl.hearts.changed.connect(func(by: int): _heart(by)); pl.hearts.out.connect(_spent); pl.recalled.connect(func(): pl.hearts.fill()); pl.kicked.connect(func(): for c in crates: if c.kicked(pl): break)
+	pl.hearts.changed.connect(func(by: int): _heart(by)); pl.hearts.out.connect(_spent); pl.recalled.connect(func(): pl.hearts.fill()); pl.kicked.connect(func(): for c in crates + points: if c.kicked(pl): break)
 	phase = "play"
 	if Game.has("test"): boot.queue_free(); add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return
 	if Game.has("film"): boot.queue_free(); hud.black.visible = false; add_child(load("res://tests/film.gd").new()); return
@@ -38,17 +38,17 @@ func busy() -> bool: return going
 
 # --- what is remembered: one small list, which is also all a friend's game would have to be told
 const KEPT := "user://works.json"      # of no journey in particular, as long as these are only rooms to try things in
-const ROOMS_V := 1                     # another number whenever a room changes: what was kept of the old ones is then left alone
+const ROOMS_V := 1                     # another number whenever a room changes, and what was kept is left alone. New rooms at the end need none: their things come last in every list
 var at_lamp := -1
 func state() -> Dictionary: return {v = ROOMS_V, lamp = at_lamp, solved = solved.keys(), hubs = hubs.map(func(h: Hub): return h.k), slabs = slabs.map(func(s: Slab): return [s.k, s.goal]), crates = crates.map(func(c: Crate): return [c.now.origin.x, c.now.origin.y, c.now.origin.z])}
 func restore(s: Dictionary) -> void:
 	if int(s.get("v", 0)) != ROOMS_V or not (s.get("hubs") is Array and s.get("slabs") is Array and s.get("crates") is Array and s.get("solved") is Array): return
-	if s.hubs.size() != hubs.size() or s.slabs.size() != slabs.size() or s.crates.size() != crates.size(): return
+	if s.hubs.size() > hubs.size() or s.slabs.size() > slabs.size() or s.crates.size() > crates.size(): return
 	solved.clear(); for k: String in s.solved: if gates.has(k): solved[k] = true
-	for i in hubs.size(): hubs[i].k = clampf(s.hubs[i], 0.0, 1.0); hubs[i].turned.emit(hubs[i].k)
-	for i in slabs.size(): var q := slabs[i]; q.k = clampf(s.slabs[i][0], 0.0, 1.0); q.goal = s.slabs[i][1]; q.fresh = true; q.move_to(q.from * (q.way.call(q.k) as Transform3D))
+	for i in s.hubs.size(): hubs[i].k = clampf(s.hubs[i], 0.0, 1.0); hubs[i].turned.emit(hubs[i].k)
+	for i in s.slabs.size(): var q := slabs[i]; q.k = clampf(s.slabs[i][0], 0.0, 1.0); q.goal = s.slabs[i][1]; q.fresh = true; q.move_to(q.from * (q.way.call(q.k) as Transform3D))
 	for w: Pool in (Game.world as WorksWorld).pools: w.y = w.goal; w._show()
-	for i in crates.size(): var c := crates[i]; c.v = Vector3.ZERO; c.fresh = true; c.move_to(Transform3D(c.home.basis, Vector3(s.crates[i][0], s.crates[i][1], s.crates[i][2])))
+	for i in s.crates.size(): var c := crates[i]; c.v = Vector3.ZERO; c.fresh = true; c.move_to(Transform3D(c.home.basis, Vector3(s.crates[i][0], s.crates[i][1], s.crates[i][2])))
 	at_lamp = clampi(int(s.get("lamp", -1)), -1, lamps.size() - 1)
 	if at_lamp >= 0:
 		var t: Transform3D = lamps[at_lamp][0]; pl.perch_key = str(t.origin); pl.set_perch(t, null); pl.put(t.origin + Vector3.UP, Vector3.FORWARD)
@@ -80,18 +80,20 @@ const ROOMS := [[-58.0, "The second hub lifts the door, but it sinks again. Be q
 	[-104.0, "A crate floats. Lead it over the plate with the tether, then let the water out."],
 	[-149.4, "Let the water carry the crate to the lift. The blue wall is for a wheel."],
 	[-181.0, "A door can't close on something that stands under it."],
-	[-204.5, "Burr weighs more than one crate, but less than two."]]
+	[-204.5, "Burr weighs more than one crate, but less than two."],
+	[-1e9, "A kick at the orange post moves a piece of the road."]]
 var keys: Array[Callable] = []   # for each room: what matters in it now
 var room := 0
 var stuck := 0.0
 var told := false
 var eyes := 0.0                  # until Burr looks away again
+func _top() -> bool: return room == ROOMS.size() - 1 and pl.global_position.y > 48.0      # nothing comes after this yet
 func _help(dt: float) -> void:
 	var z := pl.global_position.z; var was := room
 	while room < ROOMS.size() - 1 and z < ROOMS[room][0] - 1.0: room += 1
-	if room != was or z < ROOMS[-1][0]: stuck = 0.0; told = false
+	if room != was or _top(): stuck = 0.0; told = false
 	if eyes > 0.0: eyes -= dt; if eyes <= 0.0: burr.look_at_p = Vector3.INF
-	if z < ROOMS[-1][0] or not Game.set_.hints or pl.frozen: return
+	if _top() or not Game.set_.hints or pl.frozen: return
 	var t := stuck; stuck += dt
 	if stuck > 120.0 and eyes <= 0.0 and floorf(stuck / 12.0) != floorf(t / 12.0):
 		var at: Vector3 = keys[room].call(); burr.look_at_p = at; eyes = 3.5; Fx.burst("shine", at, Vector3.UP, 1.4 * clampf(at.distance_to(pl.global_position) / 5.0, 1.0, 5.0)); Sound.play("perch", at, 0, 1.4, 30)      # as large from afar as from close by
@@ -182,7 +184,7 @@ func _first(_w: World) -> void:
 
 ## what matters in each room, for whoever is stuck
 func _keys(ramp: Slab) -> void:
-	keys = [func(): return hubs[1 if ramp.k > .8 else 0].t.origin + Vector3.UP * 2.1, func(): return crates[0].now.origin, func(): return crates[1].now.origin, func(): return crates[2].now.origin, func(): return (gates["five"] as Slab).now.origin]
+	keys = [func(): return hubs[1 if ramp.k > .8 else 0].t.origin + Vector3.UP * 2.1, func(): return crates[0].now.origin, func(): return crates[1].now.origin, func(): return crates[2].now.origin, func(): return (gates["five"] as Slab).now.origin, func(): return points[0].global_position + Vector3.UP * 2.0]
 
 ## the owner found the first three too easy (2 January 2027): each of these is one thought to have, not more things to do
 func _harder() -> void:
@@ -200,7 +202,32 @@ func _harder() -> void:
 	var c1 := crate(Vector3(-6.3, 18.76, -189)); var c2 := crate(Vector3(4, 18.76, -192))
 	var sc := Balance.new(Vector3(-2.5, 17.9, -201.0), Vector3(3.3, 18.05, -201.0), Vector3(3.9, .3, 6.9), 8.0, mat(MOVES)); sc.things = [c1, c2]; sc.by = crew; add_child(sc); gates["five"] = sc.right; slabs.append(sc.left); slabs.append(sc.right)
 	bell(Vector3(6.5, 18, -185), func(): c1.put_back(); c2.put_back())
-	lamp(Vector3(0, 26, -216))
+	lamp(Vector3(0, 26, -216)); _ride()
+
+# --- six: a ride, and a thought on the way. The road leads round and round until a kick throws the points
+const RING := Vector3(0, 26, -263.05)
+const SPLIT := [deg_to_rad(248.0), deg_to_rad(274.0)]
+var points: Array[Points] = []
+var ring: Track                  # for the robot
+var bridge: Track
+var climb: Track
+func _ride() -> void:
+	var at := func(t: float) -> Vector3: return RING + Vector3(sin(t) * 24.0, 3.5 * (1.0 - cos(t)), cos(t) * 24.0)
+	var lean := func(t: float) -> float: return .55 * pow(sin(t * .5), 2.0)
+	ring = Track.new(Track.along(at, lean, SPLIT[1], SPLIT[0] + TAU)); add_child(ring)
+	var piece := Track.along(at, lean, SPLIT[0], SPLIT[1]); var h := piece[0]; var up := deg_to_rad(25.0)
+	bridge = Track.new(piece, Color(1.0, .30, .06), func(k: float) -> Transform3D: return h * Transform3D(Basis(Vector3.RIGHT, up * smoothstep(0.0, 1.0, k)), Vector3.ZERO) * h.affine_inverse()); bridge.speed = .9; add_child(bridge); slabs.append(bridge)
+	var e: Transform3D = (bridge.way.call(1.0) as Transform3D) * piece[-1]; var y0 := e.origin.y; var y1 := RING.y + 24.01; var turn := deg_to_rad(266.0)
+	var slope := -e.basis.z.y / Vector2(e.basis.z.x, e.basis.z.z).length() * 24.0 * turn
+	var line := func(k: float) -> Vector3:
+		var t: float = SPLIT[1] + turn * k; var r := lerpf(24.0, 11.1, smoothstep(.1, 1.0, k)); var k2 := k * k; var k3 := k2 * k
+		return Vector3(RING.x + sin(t) * r, (2 * k3 - 3 * k2 + 1) * y0 + (k3 - 2 * k2 + k) * slope + (3 * k2 - 2 * k3) * y1, RING.z + cos(t) * r)
+	var off: Vector3 = e.origin - line.call(0.0); var path := func(k: float) -> Vector3: return (line.call(k) as Vector3) + off * (1.0 - smoothstep(0.0, .25, k))
+	var way_up := Track.along(path, func(k: float) -> float: return lerpf(lean.call(SPLIT[1]), .5, smoothstep(0.0, .2, k)) * (1.0 - smoothstep(.75, 1.0, k)), 0.0, 1.0)
+	for i in 4: way_up.append(Transform3D(Basis.looking_at(Vector3.LEFT, Vector3.UP), Vector3(-1.25 * (i + 1), y1, way_up[-1].origin.z)))      # on over the platform: where a road just ends, the wheel rolls round its edge
+	climb = Track.new(way_up); add_child(climb)
+	var s := 2.65; var f := Track.along(at, lean, s, s + .1)[0]; var post := Points.new(f * Transform3D(Basis.IDENTITY, Vector3(-3.5, 0, 0)), mat(MOVES), bridge); add_child(post); points.append(post)
+	block(Vector3(-36, 49, -281), Vector3(0, 50, -252), FLOOR); block(Vector3(-37, 49, -281), Vector3(-36, 53, -252)); block(Vector3(-5, 0, -268), Vector3(5, 49, -258)); lamp(Vector3(-14, 50, -268))
 
 ## a magnet road made of blocks
 func road(parts: Array) -> void:

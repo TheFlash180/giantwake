@@ -91,6 +91,7 @@ The owner wants the **whole story** to be playable together. `ONLINE.md` already
 - Help for whoever is stuck is built: after two minutes in a room Burr looks at what matters, which shines; after four one line says it, and it stays in the pause menu (`_help` in `works.gd`, off with the hints).
 - The rooms remember how they stand (`state`, `restore` in `works.gd`, kept in `user://works.json`): one small list, the same that the bell, saving and later a friend's game need. Raise `ROOMS_V` whenever a room changes. It belongs to no journey yet; step 4 moves it into one.
 - Two rooms of that kind were added (`_harder` in `works.gd`): one hub for two gates that are never both open, and a balance that Burr and two crates share. **Waiting for what the owner says of them.**
+- None of the five had anything to ride, and riding is what this game does best. So a sixth was added (`_ride`): a ring of road in the open air that goes round and round until a kick in passing throws the points (`points.gd`), then a long climb to the top. Roads for this world are made with `Track.along` (`track.gd`) from a line and a lean; a road that arrives on a floor runs on over it for a few metres.
 
 Step 3 decides the most. The loose ends of `QUALITY.md` go on beside all this: speed on ordinary computers and what players report come first when they come in.
 

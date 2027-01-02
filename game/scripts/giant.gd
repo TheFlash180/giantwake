@@ -171,7 +171,7 @@ func place(d: float) -> void:
 func _treed(l: Leg) -> bool:
 	if Game.world.flora == null: return false
 	var c: Vector3 = l.parts[4][0].now.origin
-	for t: Vector3 in Game.world.flora.tree_spots: if absf(t.x - c.x) < 6.5 and absf(t.y - c.z) < 6.5: return true
+	for t: Vector3 in Game.world.flora.stood + Game.world.flora.tree_spots: if absf(t.x - c.x) < 6.5 and absf(t.y - c.z) < 6.5: return true
 	return false
 
 ## asleep on a hillside: the nearest spot from where the road on this leg comes down to the ground

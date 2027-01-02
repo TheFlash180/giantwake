@@ -221,6 +221,18 @@ func _built() -> void:
 func is_built(x: float, z: float, more := 0.0) -> bool:
 	for q in built: var dx := q.x - x; var dz := q.y - z; var r := q.z + more; if dx * dx + dz * dz < r * r: return true
 	return false
+## trees that would stand in a giant's way, asleep or walking: found by tests/trees.gd --fell
+var felled: PackedVector2Array = []
+var stood: PackedVector3Array = []      # and where they were: a sleeping giant still lies the way it did round them
+func _felled() -> void:
+	if FileAccess.file_exists(World.DIR + "felled.json"): for q in JSON.parse_string(FileAccess.get_file_as_string(World.DIR + "felled.json")): felled.append(Vector2(q[0], q[1]))
+	felled.sort()
+func is_felled(x: float, z: float) -> bool:
+	var i := felled.bsearch(Vector2(x - 1.0, -INF))
+	while i < felled.size() and felled[i].x < x + 1.0:
+		if absf(felled[i].y - z) < 1.0: return true
+		i += 1
+	return false
 func is_open(x: float, z: float) -> bool: return open_ground[clampi(int(x / 8.0) + 200, 0, 399) + 400 * clampi(int(z / 8.0) + 200, 0, 399)] == 1
 
 var leaf := PackedByteArray()
@@ -228,7 +240,7 @@ var leaf := PackedByteArray()
 func canopy(x: float, z: float) -> float: return minf(leaf[clampi(int(x / 8.0) + 200, 0, 399) + 400 * clampi(int(z / 8.0) + 200, 0, 399)] / 6.0, 1.0) if leaf.size() else 0.0
 
 func _trees() -> void:
-	_clear(); _built(); var gone := 0
+	_clear(); _built(); _felled(); var gone := 0
 	var lods := [tree_meshes(0), tree_meshes(1)]
 	if ResourceLoader.exists("res://assets/tex/firfar_a.png"): lods.append(tree_meshes(2))
 	for l in lods.size(): for q: ArrayMesh in lods[l]: for i in q.get_surface_count(): tree_mats[l].append(q.surface_get_material(i)); (q.surface_get_material(i) as ShaderMaterial).set_shader_parameter("height_map", w.height_tex)
@@ -247,6 +259,7 @@ func _trees() -> void:
 			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * rng.randf_range(.9, 1.1), s, s * rng.randf_range(.9, 1.1)))
 			b = Basis(Vector3(1, 0, 0), rng.randf_range(-.04, .04)) * b
 			var key := Vector2i(int(floor(x / CELL)), int(floor(z / CELL))); var v := rng.randi() % 3
+			if is_felled(x, z): stood.append(Vector3(x, z, s)); gone += 1; continue
 			if is_built(x, z): gone += 1; continue      # after the dice, so that every other tree stays where it was
 			if not cells.has(key): cells[key] = [[], [], []]
 			cells[key][v].append(Transform3D(b, Vector3(x, y, z)))

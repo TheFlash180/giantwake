@@ -23,7 +23,7 @@ void fragment() {
 	vec3 c = texture(bark_a, u).rgb; vec3 n = texture(bark_n, u).xyz * 2.0 - 1.0;
 	float moss = smoothstep(.45, .95, noise2(UV * vec2(5.0, 1.1)) + (1.4 - UV.y) * .25) * mix(.3, 1.0, gr);
 	ALBEDO = mix(c * .62, c.g * vec3(.55, .78, .22), moss * .7) * mix(1.0, .6, g_wet);
-	ROUGHNESS = .92; SPECULAR = .25;
+	ROUGHNESS = .92; SPECULAR = .05;
 	vec3 round_ = NORMAL; NORMAL = normalize(NORMAL * max(n.z, .2) + (TANGENT * n.x + BINORMAL * n.y) * 1.2);
 	float ds = distance(wp, g_cam), near = smoothstep(90.0, 55.0, ds);
 	vec3 wn = mat3(INV_VIEW_MATRIX) * NORMAL; float snows = snow_line(wp, .95);

@@ -5,10 +5,10 @@ extends Node
 const NAMES := ["Low", "Medium", "High", "Ultra"]
 # dots: how many millions of dots are worked out for each picture; on a larger screen FSR makes up the rest. stones: how fine they are, and how far the small ones are seen. body: how fine the giants are. props: how far a thing of one metre on them is seen
 const P := [
-	{dots = .93, shadow = 1024, dist = 130.0, splits = 2, soft = 0, ssao = false, vol = false, grass = .30, near = 38.0, far = 130.0, parts = .4, lod = 3.0, aniso = 1, stones = [.35, .6], body = .35, props = 80.0},
-	{dots = 1.23, shadow = 2048, dist = 220.0, splits = 3, soft = 1, ssao = true, vol = false, grass = .55, near = 55.0, far = 170.0, parts = .7, lod = 2.0, aniso = 2, stones = [.6, .8], body = .7, props = 110.0},
-	{dots = 3.7, shadow = 4096, dist = 360.0, splits = 4, soft = 2, ssao = true, vol = true, grass = .85, near = 95.0, far = 290.0, parts = 1.0, lod = 1.0, aniso = 3, stones = [1.0, 1.0], body = 1.5, props = 150.0},
-	{dots = 8.3, shadow = 8192, dist = 560.0, splits = 4, soft = 3, ssao = true, vol = true, grass = 1.0, near = 160.0, far = 520.0, parts = 1.0, lod = .7, aniso = 4, stones = [1.6, 1.2], body = 2.6, props = 240.0},
+	{dots = .93, shadow = 1024, dist = 130.0, splits = 2, soft = 0, ssao = false, vol = false, grass = .30, near = 30.0, far = 130.0, parts = .4, lod = 3.0, aniso = 1, stones = [.35, .6], body = .35, props = 80.0},
+	{dots = 1.23, shadow = 2048, dist = 220.0, splits = 3, soft = 1, ssao = true, vol = false, grass = .55, near = 42.0, far = 170.0, parts = .7, lod = 2.0, aniso = 2, stones = [.6, .8], body = .7, props = 110.0},
+	{dots = 3.7, shadow = 4096, dist = 360.0, splits = 4, soft = 2, ssao = true, vol = true, grass = .85, near = 62.0, far = 290.0, parts = 1.0, lod = 1.0, aniso = 3, stones = [1.0, 1.0], body = 1.5, props = 150.0},
+	{dots = 8.3, shadow = 8192, dist = 560.0, splits = 4, soft = 3, ssao = true, vol = true, grass = 1.0, near = 105.0, far = 520.0, parts = 1.0, lod = .7, aniso = 4, stones = [1.6, 1.2], body = 2.6, props = 240.0},
 ]
 var main: Node
 var level := 2                 # the preset in use

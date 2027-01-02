@@ -21,7 +21,5 @@ Beside the main road: lost sparks (upgrades), runs against the clock, old waysto
 
 Rules: our own names, shapes, story and music. Costs nothing to make or play. Every screen works with a controller alone and with keyboard and mouse.
 
-## Ideas for later (the owner's; nothing of this is started)
-- **A second world**, where Burr has something else to do than climb and wake.
-- **A third world in space**, reached by a space mission.
-Each needs its own thing to do, not the same giants in other colours. They come after the gates in `QUALITY.md`.
+## What comes after the valley
+A portal at the end of the last road, a second world of puzzles (the Works), a rocket, the Moon, hearts, and the story with friends: planned in `WORLDS.md`, nothing of it built yet.

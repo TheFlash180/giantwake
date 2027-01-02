@@ -44,6 +44,8 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - Done in 1.8.8: snow on giants in drifts (`drift` in `hull.gdshader`), the Widow's deck of boards (`fan`), her buried hook `anchor_rim` moved, and `check_pieces.py` now finds buried hooks (none on the others).
    - Done in 1.8.9: the Wether's horns are horn, not masonry (rings, threads, dark tip: `horn` in `hull.gdshader`); the Thresher's planters hold knee-high reeds instead of big spikes in front of the camera.
    - Done in 1.9.0: every lamp of every giant looked at close up (48); hanging vines with real leaves and side shoots on the Thresher and the Heron (`vine`, `ivy` in `tools/extras.py`).
+   - Built, for 1.9.1: firs close by (`_bough`, `_spray` in `flora.gd`): every bough a hanging, folded spray with smaller ones along it instead of one flat card; undersides dark, dark inside the crown, needles that stand apart (`under`, `near` in `tree.gdshader`). About 3,100 triangles a tree instead of 960, so they end nearer (`near` in `gfx.gd`).
+   - Built, for 1.9.1: on Low and Medium sunlit needles and bark shone pale as ghosts wherever no shadow lay (the edge shine of `SPECULAR`); cut in `tree.gdshader` and `bark.gdshader`, and young trees throw shadows on Medium.
    - **Gate:** side by side with three admired games of its size, in stills and moving, no area is clearly the weak one.
 7. **Sound and music.** Mix on real speakers and headphones; music that follows what happens; each giant recognised with eyes closed.
    - **Gate:** testers score both 4 of 5 or better.

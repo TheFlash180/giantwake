@@ -93,7 +93,7 @@ func tree_reach(a: float, b: float) -> void:
 	a *= .8; b *= .85; cast = b if b > 130.0 else a; var bands := [Vector4(-2, -1, a - 12.0, a), Vector4(a - 12.0, a, b - 28.0, b), Vector4(b - 28.0, b, 1e7, 2e7)]
 	for l in 3: for m in tree_mats[l]: m.set_shader_parameter("band", bands[l])
 	var y := b * .75; for m in young_mats: m.set_shader_parameter("band", Vector4(-2, -1, y - 25.0, y))
-	for m: MultiMeshInstance3D in young: m.visibility_range_end = y + wide; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if b > 150.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m: MultiMeshInstance3D in young: m.visibility_range_end = y + wide; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if b > 140.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for t in tree_nodes:
 		var m: MultiMeshInstance3D = t[0]
 		if t[1] == 0: m.visibility_range_end = a + wide
@@ -102,7 +102,31 @@ func tree_reach(a: float, b: float) -> void:
 		else: m.visibility_range_begin = b + wide + t[2]
 
 # --- trees ---------------------------------------------------------------------
-func _fir(sd: int, h: float, whorls: int, per: int, cards: ShaderMaterial, bark: ShaderMaterial) -> ArrayMesh:
+## a bough as it is seen from close by: a spray whose two sides hang down from its middle, and smaller ones along it, each leaning its own way.
+## One flat card was enough from thirty metres, but beside the camera it was a green sheet.
+func _bough(st: SurfaceTool, r: RandomNumberGenerator, o: Vector3, dir: Vector3, side: Vector3, l: float, droop: float, k: float) -> void:
+	var line := func(f: float) -> Vector3: return o + (dir + Vector3(0, droop * lerpf(1.1, 1.0, f) - .08 * f * f, 0)) * l * f
+	_spray(st, r, o, line.call(.5), line.call(1.0), side, l * .34, .26, .12, 1.0, k)
+	var n := 5 if l > 1.6 else 3 if l > .8 else 0
+	for i in n:
+		var f := lerpf(.24, .78, (i + r.randf() * .6) / n); var hand := -1.0 if i % 2 else 1.0; var at: Vector3 = line.call(f); var m := l * lerpf(.56, .36, f) * r.randf_range(.85, 1.15)
+		var go := (dir * r.randf_range(.65, 1.0) + side * hand * r.randf_range(.55, .95) + Vector3(0, droop + r.randf_range(-.34, .12), 0)).normalized()
+		var s2 := go.cross(Vector3.UP).normalized().rotated(go, r.randf_range(-.6, .6))
+		_spray(st, r, at, at + go * m * .5 + Vector3(0, .03 * m, 0), at + go * m - Vector3(0, .10 * m, 0), s2, m * .40, .22, lerpf(.25, .6, f), 1.0, k, false)
+## one picture of a twig, bent along its length and folded along its middle
+func _spray(st: SurfaceTool, r: RandomNumberGenerator, o: Vector3, mid: Vector3, end: Vector3, side: Vector3, hw: float, hang: float, dark: float, light: float, k: float, whole := true) -> void:
+	var cu := float(r.randi() % 3) / 3.0; var up := side.cross(end - o).normalized(); if up.y < 0.0: up = -up
+	var rows := [o, mid, end] if whole else [o, end]; var last := rows.size() - 1
+	for i in last: for h in [-1.0, 1.0]:
+		var q := []
+		for c in [[i, 0.0], [i, h], [i + 1, h], [i + 1, 0.0]]:
+			var x: float = c[1]; var v: float = 1.0 - c[0] / float(last); var p: Vector3 = rows[c[0]] + side * hw * x - up * hw * hang * absf(x)
+			var sh := lerpf(light, dark, v) * (1.0 if x != 0.0 else .86)
+			# round like the whole crown, and a little like the spray itself: its two halves take the light differently
+			var nn := (Vector3(p.x, 0, p.z).normalized() * .55 + Vector3(0, .55, 0) + up * .55 + side * x * .45).normalized()
+			q.append([p, Vector2(cu + (x * .5 + .5) / 3.0, v * .985), Color(sh * lerpf(.72, 1.0, k), 1.0 - v, 0), nn])
+		for t in ([0, 1, 2, 0, 2, 3] if h > 0.0 else [0, 2, 1, 0, 3, 2]): st.set_uv(q[t][1]); st.set_color(q[t][2]); st.set_normal(q[t][3]); st.add_vertex(q[t][0])
+func _fir(sd: int, h: float, whorls: int, per: int, cards: ShaderMaterial, bark: ShaderMaterial, fine := false) -> ArrayMesh:
 	var r := RandomNumberGenerator.new(); r.seed = sd
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in whorls:
@@ -114,6 +138,7 @@ func _fir(sd: int, h: float, whorls: int, per: int, cards: ShaderMaterial, bark:
 			var l := ln * r.randf_range(.78, 1.12); var dir := Vector3(cos(a), 0, sin(a)); var side := Vector3(-dir.z, 0, dir.x).rotated(dir, r.randf_range(-.45, .45))
 			var droop := lerpf(-.34, .55, k) + r.randf_range(-.1, .1); var o := Vector3(0, y, 0)
 			var mid := o + (dir + Vector3(0, droop * .6, 0)) * l * .5; var end := o + (dir + Vector3(0, droop - .08, 0)) * l
+			if fine: _bough(st, r, o, dir, side, l, droop, k); continue
 			var hw := l * .42; var cu := float(r.randi() % 3) / 3.0
 			var pts := [o - side * hw, o + side * hw, mid + side * hw, mid - side * hw, end + side * hw, end - side * hw]
 			var vv := [1.0, 1.0, .5, .5, 0.0, 0.0]; var uu := [0.0, 1.0, 1.0, 0.0, 1.0, 0.0]; var sh := [.12, .12, .62, .62, 1.0, 1.0]
@@ -122,7 +147,7 @@ func _fir(sd: int, h: float, whorls: int, per: int, cards: ShaderMaterial, bark:
 				st.set_uv(Vector2(cu + uu[t] / 3.0, vv[t] * .985)); st.set_color(Color(sh[t] * lerpf(.72, 1.0, k), 1.0 - vv[t], 0))
 				st.set_normal((Vector3(p.x, 0, p.z).normalized() * .75 + Vector3(0, .75, 0) + dir * .1).normalized()); st.add_vertex(p)
 	st.set_material(cards); st.index()
-	var mesh := st.commit()
+	var mesh := st.commit(); if Game.has("count"): print("fir ", sd, " boughs ", whorls * per, " triangles ", mesh.surface_get_array_index_len(0) / 3)
 	st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# height, thickness, how far the roots spread: the foot goes down into the ground, so it also meets a slope
 	var n := 12 if whorls > 20 else 6; var rings := [[-1.9, 2.0, .5], [0.0, 1.75, .34], [.45, 1.35, .18], [1.3, 1.08, .06], [h * .3, .74, 0.0], [h * .62, .42, 0.0], [h * .97, .07, 0.0]]
@@ -168,7 +193,7 @@ func tree_meshes(lod: int) -> Array:
 		var h: float = tree_h[i]
 		var bark := ShaderMaterial.new(); bark.shader = load("res://shaders/bark.gdshader"); bark.set_shader_parameter("height", h); bark.set_shader_parameter("bark_a", load("res://assets/tex/bark_a.jpg")); bark.set_shader_parameter("bark_n", load("res://assets/tex/bark_n.jpg")); bark.set_shader_parameter("ground_a", load("res://assets/tex/ground_a.webp"))
 		var cards := _card_mat(h, "res://assets/tex/fir_a.webp", "res://assets/tex/fir_n.webp", false)
-		if lod == 0: out.append(_fir(40 + i, h, [30, 26, 34][i], [8, 9, 7][i], cards, bark))
+		if lod == 0: out.append(_fir(40 + i, h, [21, 18, 24][i], [7, 8, 6][i], cards, bark, true))
 		elif lod == 1: out.append(_fir(40 + i, h, [17, 15, 19][i], [6, 6, 5][i], cards, bark))
 		else: out.append(_cross(h, _card_mat(h, "res://assets/tex/firfar_a.png", "res://assets/tex/firfar_n.png", true), i))
 	return out

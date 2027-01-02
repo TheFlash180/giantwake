@@ -43,7 +43,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - Done in 1.8.8: the lake (`water.gdshader`): waves too small for a dot make it duller instead of gritty, calm lanes between gusts, and from Medium up the shore, mountains and giants mirrored in it (`mirror`; 12, 20 or 28 looks along the ray for each dot of water). Its cost on a card is not known: the speed test's "Water" line tells.
    - Done in 1.8.8: snow on giants in drifts (`drift` in `hull.gdshader`), the Widow's deck of boards (`fan`), her buried hook `anchor_rim` moved, and `check_pieces.py` now finds buried hooks (none on the others).
    - Done in 1.8.9: the Wether's horns are horn, not masonry (rings, threads, dark tip: `horn` in `hull.gdshader`); the Thresher's planters hold knee-high reeds instead of big spikes in front of the camera.
-   - Built, for 1.9.0: every lamp of every giant looked at close up (44); hanging vines with real leaves and side shoots on the Thresher and the Heron (`vine`, `ivy` in `tools/extras.py`).
+   - Built, for 1.9.0: every lamp of every giant looked at close up (48); hanging vines with real leaves and side shoots on the Thresher and the Heron (`vine`, `ivy` in `tools/extras.py`).
    - **Gate:** side by side with three admired games of its size, in stills and moving, no area is clearly the weak one.
 7. **Sound and music.** Mix on real speakers and headphones; music that follows what happens; each giant recognised with eyes closed.
    - **Gate:** testers score both 4 of 5 or better.

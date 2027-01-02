@@ -319,6 +319,47 @@ def settle(p,most=.45):
     i=0
     for k,c in zip(ks,n): keep=np.repeat(~gone[i:i+c],3); p.m[k]=[[T[i:i+c].reshape(-1,3)[keep]]]+[[x[0][keep]] for x in p.m[k][1:]]; i+=c
     if moved or gone.any(): print(f'  {p.name}: {moved} pieces pushed home, {int(gone.sum())} loose triangles dropped')
+def fights(T,near=.003):
+    """faces that lie in one another: pairs of flat faces (number of each triangle's face, pairs with the shared area in m2). Two such faces flicker over who is seen"""
+    from mathutils import Vector
+    X=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); l=np.linalg.norm(X,axis=1); ar=l/2; N=X/np.maximum(l,1e-12)[:,None]
+    _,ix=np.unique(np.round(T.reshape(-1,3)*500).astype(np.int64),axis=0,return_inverse=True); ix=ix.reshape(-1,3); up=list(range(len(T)))
+    def f(i):
+        while up[i]!=i: up[i]=up[up[i]]; i=up[i]
+        return i
+    at={}      # triangles that share a corner and look the same way are one face
+    for i in range(len(T)):
+        if ar[i]<1e-6: continue
+        for v in ix[i]:
+            for j in at.setdefault(v,[]):
+                if N[i]@N[j]>.9998: up[f(i)]=f(j); break
+            else: at[v].append(i)
+    F=A([f(i) for i in range(len(T))]); full=tree(T); pairs={}
+    for i in np.where(ar>.004)[0]:
+        k=int(min(6,max(1,math.ceil(math.sqrt(ar[i])/.35)))); a,b,c=T[i]; w=ar[i]/(k*k)
+        for u in range(k):
+            for v in range(2*(k-u)-1):      # the middle of each of k*k equal parts
+                q=v//2; s1,s2=((u+1/3)/k,(q+1/3)/k) if v%2==0 else ((u+2/3)/k,(q+2/3)/k); pt=a+(b-a)*s1+(c-a)*s2; got=set()
+                for h in full.find_nearest_range(Vector(pt),near):
+                    j=h[2]
+                    if F[j]!=F[i] and N[j]@N[i]>.9995 and F[j] not in got: got.add(F[j]); e=(min(F[i],F[j]),max(F[i],F[j])); pairs[e]=pairs.get(e,0)+w/2
+    return F,N,ar,pairs
+def part_fights(p,lift=.006):
+    """of two faces in one plane the smaller is lifted a hair, in looks only"""
+    ks=[k for k in p.m if p.m[k][0]]
+    if not ks: return
+    for k in ks: p.m[k]=[[np.concatenate(x)] for x in p.m[k]]
+    was=None
+    for turn in range(9):
+        n=[len(p.m[k][0][0])//3 for k in ks]; T=np.concatenate([p.m[k][0][0] for k in ks]).reshape(-1,3,3); F,N,ar,pairs=fights(T); pairs={e:a for e,a in pairs.items() if a>.003}
+        if was is None: was=(len(pairs),sum(pairs.values()))
+        if not pairs: break
+        size=np.bincount(F,ar,minlength=len(T)); up={}
+        for a,b in sorted(pairs,key=lambda e:-max(size[e[0]],size[e[1]])): s,g=(a,b) if (size[a],a)<(size[b],b) else (b,a); up[s]=max(up.get(s,0),up.get(g,0)+1)
+        i=0
+        h=A([up.get(f,0) for f in F]).clip(0,4)*lift*(1+.37*turn); T=T+(N*h[:,None])[:,None]
+        for k,c in zip(ks,n): p.m[k][0]=[T[i:i+c].reshape(-1,3)]; i+=c
+    print(f'  {p.name}: {was[0]} pairs of faces in one plane ({was[1]:.1f} m2), {len(pairs)} left ({sum(pairs.values()):.2f} m2)')
 # ---- shade and write -------------------------------------------------------------
 def shade(parts,rays=40,reach=9.,groups=None,home=False):
     """soft shade: how much sky each corner sees, against its own part only (parts move)"""
@@ -405,6 +446,7 @@ def write_glb(path,parts,extra=None):
         if norm: q['normalized']=True
         if typ=='VEC3': q['min']=[float(x) for x in a.min(0)];q['max']=[float(x) for x in a.max(0)]
         acc.append(q); return len(acc)-1
+    for p in parts: part_fights(p)
     tot=0
     for p in parts:
         pr=[]

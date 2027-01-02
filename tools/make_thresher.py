@@ -40,7 +40,7 @@ def deck_end(p,sz,seed,x=8.2,z0=11.4):
     """planks at an end, and the low bumper you leap from"""
     a,b=sorted((sz*z0,sz*(ZE+.15))); planks(p,-x,x,a,b,2.32,along='z',seed=seed,w=1.3)
     beam(p,(-x-.1,1.75,sz*(ZE+.1)),(x+.1,1.75,sz*(ZE+.1)),.5,.8,layer=0,tint=3)
-    for s in (-1,1): p.cyl((s*(x+.2),.8,sz*(ZE-.3)),(s*(x+.2),4.2,sz*(ZE-.3)),.24,layer=2,seg=10); bowl(p,(s*(x+.2),4.5,sz*(ZE-.3)),(0,0,sz),.42,seg=12); 
+    for s in (-1,1): p.cyl((s*(x+.2),.8,sz*(ZE-.3)),(s*(x+.2),4.2,sz*(ZE-.3)),.15,layer=2,seg=10); bowl(p,(s*(x+.2),4.62,sz*(ZE-.3)),(0,0,sz),.42,seg=12); 
 def vents(p,s,x,z0,z1,y,n=5):
     for i in range(n):
         z=z0+(z1-z0)*(i+.5)/n; p.box((x,y,z),(.3,1.9,(z1-z0)/n*.62),R=rot(Z,s*18),layer=2,bevel=.06,solid=False)
@@ -149,7 +149,7 @@ def head():
     for s in (-1,1): shoulder(p,s,HZ,tint=1 if s>0 else 0); tines_down(p,s,-4.5,3.2,s*8.0,-3.0,8); vents(p,s,s*8.2,-4,3,-.4,6)
     planks(p,-8.2,8.2,6.4,ZE+.15,2.32,along='z',seed=2,w=1.3); beam(p,(-8.3,1.75,ZE+.1),(8.3,1.75,ZE+.1),.5,.8,layer=0,tint=3)
     for s in (-1,1):
-        p.cyl((s*8.4,.8,ZE-.3),(s*8.4,4.2,ZE-.3),.24,layer=2,seg=10); bowl(p,(s*8.4,4.5,ZE-.3),(0,0,1),.42,seg=12)
+        p.cyl((s*8.4,.8,ZE-.3),(s*8.4,4.2,ZE-.3),.15,layer=2,seg=10); bowl(p,(s*8.4,4.62,ZE-.3),(0,0,1),.42,seg=12)
         planks(p,min(s*5.9,s*8.7),max(s*5.9,s*8.7),-9.5,6.4,2.32,seed=8+s); rail(p,[(s*8.65,2.32,z) for z in np.linspace(3.2,-9.0,6)])
     # the tower: a bellows chest that carries the organ
     tw=[(5.9,4.9),(1.5,5.6),(-3,5.7),(-7.0,5.2),(-9.6,3.9)]
@@ -263,7 +263,7 @@ def tail():
         planks(p,min(s*3.75,s*8.4),max(s*3.75,s*8.4),-3.4,13.2,2.32,seed=20+s)
     p.loft([body_sec(z,w,2.05,bb) for z,w,bb in ((13.4,6.4,-2.6),(16,5.6,-1.6),(18.2,4.0,-.4))],tint=1,tints=(1,0),lift=.24,skip=0,var=VAR); planks(p,-5.8,5.8,13.2,17.4,2.32,along='z',seed=23)
     planks(p,-8.3,8.3,-ZE-.15,-3.4,2.32,along='z',seed=3,w=1.3); beam(p,(-8.4,1.75,-ZE-.1),(8.4,1.75,-ZE-.1),.5,.8,layer=0,tint=3)
-    for s in (-1,1): p.cyl((s*8.4,.8,-ZE+.3),(s*8.4,4.2,-ZE+.3),.24,layer=2,seg=10); bowl(p,(s*8.4,4.5,-ZE+.3),(0,0,-1),.42,seg=12)
+    for s in (-1,1): p.cyl((s*8.4,.8,-ZE+.3),(s*8.4,4.2,-ZE+.3),.15,layer=2,seg=10); bowl(p,(s*8.4,4.62,-ZE+.3),(0,0,-1),.42,seg=12)
     # rollers the wheel stands on, and the two frames that hold it
     for a in (-128,-52): 
         v=A([0,math.sin(math.radians(a)),math.cos(math.radians(a))]); c=HC+v*(RH+1.55)

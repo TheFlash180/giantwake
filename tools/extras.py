@@ -108,6 +108,7 @@ def sheaf(p,c,h=3.4,r=.9,seed=0,tint=2,lean=(0,0,0)):
 def rail(p,pts,h=1.1,layer=2,r=.07,every=None,**k): p.railing(pts,h,every,r,layer,post=2,**k)
 def bowl(p,c,axis,r,layer=6,tint=0,glow=0,seg=24,depth=.6):
     """a lamp in its brass bowl"""
+    seg=max(seg,30)
     p.lathe(c,axis,[(0,-r*.55*depth/.6),(r*.6,-r*.45*depth/.6),(r*.95,-r*.1),(r*1.08,r*.1),(r*1.08,r*.34),(r*.90,r*.38),(r*.84,r*.2),(0,r*.2)],seg=seg,layer=layer,tint=tint); p.lathe(c,axis,[(r*.82,r*.21),(r*.6,r*.42),(0,r*.52)],seg=seg,mat='glow',tint=glow,solid=False)
 def planks(p,x0,x1,z0,z1,y,along='x',w=1.15,gap=.09,th=.24,seed=0,layer=5,joist=True):
     """a floor of planks, top at y"""

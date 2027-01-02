@@ -7,9 +7,15 @@ var shots: Array = []
 var clamp_: Clamp
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; m = Game.main; var steps: Array = JSON.parse_string(FileAccess.get_file_as_string(Game.opt("film"))); get_viewport().disable_3d = true
+	if Game.has("sharp"): _sharp()
 	for s: String in steps:
 		var t0 := Time.get_ticks_msec(); await _do(s.get_slice(":", 0), s.substr(s.find(":") + 1) if ":" in s else ""); if Game.has("times"): print(s, "  ", Time.get_ticks_msec() - t0)
 	get_tree().quit()
+## The software driver here doesn't sharpen textures seen at a shallow angle when they are read with textureGrad; graphics cards do. So the ground looks smeared in the pictures made here, and is not. ARGS=--sharp shows it as a card does, but takes many minutes a picture: small RES, little warm.
+func _sharp() -> void:
+	for n in ["terrain", "crag", "rock", "hull"]:
+		var sh: Shader = load("res://shaders/%s.gdshader" % n); var at := sh.code.find(";", sh.code.find("render_mode") if "render_mode" in sh.code else 0) + 1
+		sh.code = sh.code.insert(at, "\n#define textureGrad(s, u, x, y) texture(s, u)\n")
 func _t(s: float) -> void:
 	# six steps of the game to every frame: a frame costs time here even when it is not drawn
 	Engine.time_scale = 6.0

@@ -1,7 +1,7 @@
 class_name Works
 extends "res://scripts/main.gd"
 ## The second world. So far three rooms in plain colours, to find out whether its one idea is fun: Burr is the missing cog.
-## Reached only with --place=works: nobody gets here from the game yet.
+## Reached from the first screen: Options, Play, "Second world: a first try" (or with --place=works).
 
 var crew: Array = []            # every Burr that is here
 var crates: Array[Crate] = []

@@ -1,3 +1,11 @@
+**Giantwake 1.10.2**
+
+New in 1.10.2:
+
+- **Second world, a first try:** three plain grey rooms to test the idea of the next world. From the first screen: Options, Play, "Second world: a first try". Your journey is left alone.
+- **Big stones:** no giant walks through one any more.
+- **Speed test:** looking at another window while it runs no longer slows the test itself, and the report says when that happened. It also measures the card with a small fixed sum, so that two reports can be compared fairly.
+
 **Giantwake 1.10.1**
 
 New in 1.10.1:

@@ -176,6 +176,10 @@ func quit() -> void:
 func restart() -> void:
 	if phase == "leave": return
 	phase = "leave"; menu.close(); Game.save_game(); Sound.tune("", .5); get_tree().paused = false; await hud.fade(1.0, .5).finished; Sound.cut(); get_tree().reload_current_scene()
+## from the first screen to the test rooms of the second world; `restart` there comes back (works.gd)
+func to_works() -> void:
+	if phase != "title": return
+	phase = "leave"; menu.close(); Game.save_game(); Sound.tune("", .5); await hud.fade(1.0, .5).finished; Sound.cut(); Game.place = "works"; get_tree().change_scene_to_file("res://scenes/works.tscn")
 ## a scene is running: no travelling away from it
 func busy() -> bool: return going or finale.on or (rest and rest.sitting) or (yard and yard.fly.size() > 0) or levels.values().any(func(l): return l.waking)
 var going := false

@@ -89,9 +89,10 @@ var hz_in := 0.0
 var top := 3                   # the best level this computer has shown it can hold
 var easy := 0.0
 var away := false              # another window has the keyboard
+var free := false              # the speed test is running: no limit of any kind
 
 ## the limit from the options; and while the game waits behind another window it leaves the computer alone
-func _limit() -> void: Engine.max_fps = Game.set_.fps if not away else mini(30, Game.set_.fps) if Game.set_.fps > 0 else 30
+func _limit() -> void: Engine.max_fps = 0 if free else Game.set_.fps if not away else mini(30, Game.set_.fps) if Game.set_.fps > 0 else 30
 
 func _notification(what: int) -> void:
 	if Game.testing or DisplayServer.get_name() == "headless": return

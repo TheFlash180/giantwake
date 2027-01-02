@@ -269,6 +269,9 @@ func set_lake(y: float) -> void:
 	if absf(y - lake_y) < .0005 and water.position.y == y: return
 	lake_y = y; water.position.y = y
 
+## how high the water stands here, and whether a place is past saving: another world answers these in its own way
+func surface(_p: Vector3) -> float: return lake_y
+func lost(_p: Vector3) -> bool: return false
 ## how deep the water is here; below zero when dry
 func depth(p: Vector3) -> float:
 	if p.x < -1000.0 or p.x > 500.0 or p.z < -900.0 or p.z > 2000.0: return -1.0

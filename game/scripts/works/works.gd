@@ -1,0 +1,128 @@
+class_name Works
+extends "res://scripts/main.gd"
+## The second world. So far three rooms in plain colours, to find out whether its one idea is fun: Burr is the missing cog.
+## Reached only with --place=works: nobody gets here from the game yet.
+
+var crew: Array = []            # every Burr that is here
+var crates: Array[Crate] = []
+var hubs: Array[Hub] = []
+var lamps := []                 # [place, its light]
+var bells := []                 # [place, what it puts back]
+var gates := {}                 # name -> Slab
+var solved := {}
+var mats_ := {}
+
+func _ready() -> void:
+	Game.main = self; Game.player = null; Engine.time_scale = 1.0; get_tree().paused = false
+	var boot := Boot.new(); add_child(boot); await get_tree().process_frame
+	var w := WorksWorld.new(); w.name = "World"; add_child(w); w.progress.connect(boot.to); await w.build()
+	fx = Fx.new(); add_child(fx); weather = Weather.new(w); weather.main = self; runs = Runs.new(self); finale = Finale.new(self); rest = null      # these three belong to the valley: here they only say "not now"
+	ctl = Controls.new(); add_child(ctl); pl = Player.new(); pl.ctl = ctl; add_child(pl); crew.append(pl); cam = CamRig.new(pl, ctl); add_child(cam); feel = Feel.new(pl, ctl); add_child(feel); burr = Burr.new(pl); pl.add_child(burr); add_child(BurrSound.new(self))
+	hud = Hud.new(self); add_child(hud); menu = Menu.new(self); add_child(menu); way = Way.new(self); add_child(way)
+	_first(w)
+	gfx = Gfx.new(); gfx.main = self; add_child(gfx); gauge = Gauge.new(self); guide = Guide.new(self); apply_play(); _gifts(); apply_paint(); boot.to(.95); await get_tree().process_frame
+	pl.put(Vector3(0, 1, 2), Vector3.FORWARD); pl.set_perch(pl.global_transform, null)
+	pl.hearts.changed.connect(func(by: int): _heart(by)); pl.hearts.out.connect(_spent); pl.recalled.connect(func(): pl.hearts.fill()); pl.kicked.connect(func(): for c in crates: if c.kicked(pl): break)
+	phase = "play"
+	if Game.has("test"): boot.queue_free(); add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return
+	if Game.has("film"): boot.queue_free(); hud.black.visible = false; add_child(load("res://tests/film.gd").new()); return
+	boot.go(); hud.black.modulate.a = 1.0; hud.fade(0.0, 1.0)
+
+func _exit_tree() -> void: for n: Node in [weather, runs, finale, gauge, guide]: if n and not n.is_inside_tree(): n.queue_free()
+## whoever gets this far has woken all five
+func _gifts() -> void: apply_gifts(); pl.can_tether = true; pl.strong = true; pl.can_glide = true
+func apply_gifts() -> void: super(); if pl: pl.can_tether = true; pl.strong = true; pl.can_glide = true
+func busy() -> bool: return going
+## back to the valley, as it was left
+func restart() -> void:
+	if phase == "leave": return
+	phase = "leave"; menu.close(); get_tree().paused = false; await hud.fade(1.0, .5).finished; Sound.cut(); Game.S = Game.FRESH.duplicate(true); Game.load_game(); Game.dirty = false; Game.place = "valley"; get_tree().change_scene_to_file("res://scenes/main.tscn")
+func can_skip() -> bool: return false
+func travel_spots() -> Array: return []
+func goal_text() -> String: return "Find what wants turning"
+func goals() -> Array: return []
+
+func _process(dt: float) -> void:
+	clock += dt
+	if phase != "play": return
+	if not Game.testing and ctl.hit("pause"): menu.open("pause")
+
+func _physics_process(_dt: float) -> void:
+	for p: Player in crew:
+		var o := p.global_position
+		for l in lamps: if o.distance_squared_to(l[0].origin) < 5.0 and p.grounded and not p.frozen:
+			p.hearts.fill()
+			if p.perch_key != str(l[0].origin):
+				p.perch_key = str(l[0].origin); p.set_perch(l[0], null); Sound.play("perch")
+				for q in lamps: q[1].set_shader_parameter("power", 1.3 if q == l else .1)
+		for b in bells: if o.distance_squared_to(b[0]) < 6.0:
+			prompt("use", "Put everything back")
+			if p.ctl.hit("use"): Sound.play("gong", b[0], -4, 1.6, 20); (b[1] as Callable).call(); return
+
+# --- building ---------------------------------------------------------------------------
+func mat(c: Color) -> StandardMaterial3D:
+	if mats_.has(c): return mats_[c]
+	var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = .9; m.uv1_triplanar = true; m.uv1_world_triplanar = true; m.uv1_scale = Vector3.ONE * .25
+	var im := Image.create(64, 64, true, Image.FORMAT_RGB8); for y in 64: for x in 64: im.set_pixel(x, y, Color(.80, .80, .80) if x < 2 or y < 2 else Color(.97, .97, .97) if (x < 32) == (y < 32) else Color.WHITE)
+	im.generate_mipmaps(); m.albedo_texture = ImageTexture.create_from_image(im); mats_[c] = m; return m
+const WALL := Color(.62, .60, .56)
+const FLOOR := Color(.50, .50, .48)
+const MOVES := Color(.74, .46, .20)      # whatever a hub moves
+const LOOSE := Color(.80, .66, .30)      # whatever Burr can push
+const MAGNET := Color(.55, .80, .95)
+
+## a block from one corner to the other
+func block(a: Vector3, b: Vector3, c := WALL) -> void:
+	var s := StaticBody3D.new(); s.collision_layer = 3; s.collision_mask = 0; s.position = (a + b) * .5; var m := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = (b - a).abs(); m.mesh = bm; m.material_override = mat(c); s.add_child(m)
+	var q := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = bm.size; q.shape = sh; s.add_child(q); add_child(s)
+func hub(at: Vector3, look: Vector3, rate := .3, slip := 0.0) -> Hub: var h := Hub.new(Transform3D(Basis.looking_at(look, Vector3.UP), at), mat(MOVES), rate, slip); h.by = crew; add_child(h); hubs.append(h); return h
+func crate(at: Vector3) -> Crate: var c := Crate.new(Transform3D(Basis.IDENTITY, at), mat(LOOSE)); c.by = crew; add_child(c); crates.append(c); return c
+func plate(at: Vector3, s := 2.4) -> Plate: var p := Plate.new(at, s); p.things = crates; p.by = crew; add_child(p); return p
+func slab(at: Transform3D, size: Vector3, off: Vector3, w: Callable, speed := 1.0) -> Slab: var s := Slab.new(at, size, off, mat(MOVES), w); s.speed = speed; add_child(s); return s
+func pool(a: Vector3, b: Vector3, y: float) -> Pool: var p := Pool.new(AABB(a, b - a), y); add_child(p); (Game.world as WorksWorld).pools.append(p); return p
+func lamp(at: Vector3) -> void:
+	var g := Props.glow(Color(1.0, .7, .3), .1); var n := Props.make("perch", g); n.position = at; add_child(n); lamps.append([Transform3D(Basis.IDENTITY, at), g])
+func bell(at: Vector3, f: Callable) -> void:
+	var g := Props.glow(Color(.5, 1.0, .7), .6); var m := MeshInstance3D.new(); var s := CylinderMesh.new(); s.top_radius = .12; s.bottom_radius = .16; s.height = 1.5; m.mesh = s; m.material_override = mat(WALL); m.position = at + Vector3.UP * .75; add_child(m)
+	var b := MeshInstance3D.new(); var q := SphereMesh.new(); q.radius = .3; q.height = .6; b.mesh = q; b.material_override = g; b.position = at + Vector3.UP * 1.7; add_child(b); bells.append([at, f])
+## a door in the wall between two rooms, x from -2.5 to 2.5
+func door(key: String, y: float, z: float) -> Slab:
+	block(Vector3(-8, y, z - .5), Vector3(-2.5, y + 13, z + .5)); block(Vector3(2.5, y, z - .5), Vector3(8, y + 13, z + .5)); block(Vector3(-2.5, y + 4.4, z - .5), Vector3(2.5, y + 13, z + .5))
+	var s := slab(Transform3D(Basis.IDENTITY, Vector3(0, y + 2.2, z)), Vector3(4.9, 4.3, .5), Vector3.ZERO, func(k: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3.UP * 4.3 * k), .8); gates[key] = s; return s
+func solve(key: String) -> void:
+	if solved.has(key): return
+	solved[key] = true; gates[key].goal = 1.0; Sound.play("clamp_break", gates[key].global_position, 2); Fx.burst("shine", gates[key].global_position, Vector3.UP, 2.0); pl.ctl.rumble(.5, .6, .3); burr.mood = 1.0
+
+## a door held open by a plate: it falls shut when Burr steps off, and stays open once something lies there
+func held_by(on: bool, stays: bool, key: String) -> void:
+	if stays: solve(key)
+	elif not solved.has(key): gates[key].goal = 1.0 if on else 0.0; gates[key].speed = .5 if on else 3.0
+
+func _first(_w: World) -> void:
+	# --- one: a hub raises a ramp, and a second holds a gate for as long as it takes to roll there
+	block(Vector3(-8, -1, -45), Vector3(8, 0, 6), FLOOR); block(Vector3(-9, -1, -150), Vector3(-8, 32, 6)); block(Vector3(8, -1, -150), Vector3(9, 32, 6)); block(Vector3(-9, -1, 6), Vector3(9, 16, 7)); lamp(Vector3(-3, 0, 1))
+	block(Vector3(-8, 0, -58), Vector3(8, 9, -32.2), FLOOR)
+	var a := hub(Vector3(5, 0, -8), Vector3.FORWARD, .35); var top := asin(8.8 / 20.0)
+	var ramp := slab(Transform3D(Basis.IDENTITY, Vector3(0, .2, -12)), Vector3(4, .4, 20), Vector3(0, 0, -10), func(k: float) -> Transform3D: return Transform3D(Basis(Vector3.RIGHT, top * k), Vector3(0, 0, -20.0 * (1.0 - cos(top * k)))), 9.0)
+	a.turned.connect(func(k: float): ramp.goal = k)
+	lamp(Vector3(-4, 9, -35)); var b := hub(Vector3(5, 9, -40), Vector3.FORWARD, .9, .2); var g := door("one", 9, -58); g.speed = 9.0; b.turned.connect(func(k: float): g.goal = maxf(k, 1.0 if solved.has("one") else 0.0))
+	# --- two: a crate must lie on a plate that only water can carry it to
+	block(Vector3(-8, -1, -65.7), Vector3(8, 9, -58), FLOOR); block(Vector3(-8, -1, -66), Vector3(-2.5, 9, -65.7), FLOOR); block(Vector3(2.5, -1, -66), Vector3(8, 9, -65.7), FLOOR); block(Vector3(-8, -1, -96), Vector3(-2.5, 9, -66), FLOOR); block(Vector3(2.5, -1, -96), Vector3(8, 9, -66), FLOOR); block(Vector3(-2.5, -1, -96), Vector3(2.5, 0, -66), FLOOR); block(Vector3(-8, -1, -109.7), Vector3(8, 9, -96), FLOOR); block(Vector3(-8, -1, -110), Vector3(-2.5, 9, -109.7), FLOOR); block(Vector3(2.5, -1, -110), Vector3(8, 9, -109.7), FLOOR)
+	block(Vector3(-2.5, 0, -96), Vector3(2.5, 4, -87), FLOOR); lamp(Vector3(-3, 9, -60)); var c := crate(Vector3(0, 9.76, -63)); var w2 := pool(Vector3(-2.5, 0, -96), Vector3(2.5, 9, -66), .3)
+	var h2 := hub(Vector3(-6, 9, -63), Vector3.FORWARD, .35); h2.turned.connect(func(k: float): w2.goal = lerpf(.3, 7.6, k)); var p2 := plate(Vector3(0, 4.06, -91)); door("two", 9, -104); p2.pressed.connect(held_by.bind("two"))
+	road([[Vector3(-2.5, 0, -66.004), Vector3(2.5, 9.004, -65.7)], [Vector3(-2.5, 8.8, -66.004), Vector3(2.5, 9.004, -64.2)]])      # whoever falls in dry rolls out again
+	bell(Vector3(6.5, 9, -60), func(): c.put_back(); h2.put_back())
+	# --- three: water, a lift, and a wall only a wheel can climb
+	lamp(Vector3(-3, 9, -106)); block(Vector3(-8, -1, -132), Vector3(-2.5, 9, -110), FLOOR); block(Vector3(2.5, -1, -132), Vector3(8, 9, -110), FLOOR); block(Vector3(-2.5, -1, -132), Vector3(2.5, 0, -110), FLOOR); block(Vector3(-8, -1, -150), Vector3(8, 18, -132), FLOOR)
+	road([[Vector3(-2.5, 0, -110.004), Vector3(2.5, 9.004, -109.7)], [Vector3(-2.5, 8.8, -110.004), Vector3(2.5, 9.004, -108.2)]])
+	var d := crate(Vector3(0, .76, -113)); var w3 := pool(Vector3(-2.5, 0, -132), Vector3(2.5, 9, -110), .3); var h3 := hub(Vector3(-6, 9, -108), Vector3.FORWARD, .35); h3.turned.connect(func(k: float): w3.goal = lerpf(.3, 7.6, k))
+	var lift := slab(Transform3D(Basis.IDENTITY, Vector3(0, .05, -128.95)), Vector3(4.9, .3, 6.0), Vector3.ZERO, func(k: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3.UP * 17.81 * k), 9.0); var h4 := hub(Vector3(6, 9, -108), Vector3.FORWARD, .16); h4.turned.connect(func(k: float): lift.goal = k)
+	road([[Vector3(-7, 9, -132), Vector3(-4, 18.06, -131.7)], [Vector3(-7, 17.8, -136), Vector3(-4, 18.06, -131.7)]])
+	var p3 := plate(Vector3(0, 18.06, -141), 4.0); door("three", 18, -149.4); p3.pressed.connect(held_by.bind("three")); bell(Vector3(6.5, 9, -106), func(): d.put_back(); h3.put_back(); h4.put_back())
+	block(Vector3(-8, 17, -170), Vector3(8, 18, -150), FLOOR); lamp(Vector3(0, 18, -156))
+
+## a magnet road made of blocks
+func road(parts: Array) -> void:
+	var m := MovingPart.new(); m.collision_layer = 1 | 2 | 4; m.move_to(Transform3D.IDENTITY); add_child(m)
+	for q in parts:
+		var s := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = (q[1] - q[0]).abs(); s.mesh = b; s.material_override = mat(MAGNET); s.position = (q[0] + q[1]) * .5; m.add_child(s); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = b.size; c.shape = x; c.position = s.position; m.add_child(c)

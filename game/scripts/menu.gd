@@ -175,7 +175,8 @@ func _p_sure() -> void:
 	_b(v, "No, go back", back); _b(v, "Yes, begin again", func(): Game.choose(again_); Game.new_game(); main.restart())
 
 func _p_pause() -> void:
-	var v := _col(110, _hh() * (.13 if Updates.state in [Updates.NONE, Updates.LOOKING] or Game.set_.text < 1.1 else .03)); _head(v, "Resting"); v.add_child(Ui.label(main.goal_text(), 26, Ui.AMBER)); v.add_child(Ui.gap(14)); _b(v, "Carry on", close, 38); _b(v, "Map", open.bind("map")); _b(v, "Journal", open.bind("journal")); _b(v, "Paint", open.bind("paint")); _b(v, "Take a photo", main.photo.bind(true))
+	var v := _col(110, _hh() * (.13 if Updates.state in [Updates.NONE, Updates.LOOKING] or Game.set_.text < 1.1 else .03)); _head(v, "Resting"); v.add_child(Ui.label(main.goal_text(), 26, Ui.AMBER)); v.add_child(Ui.gap(14)); _b(v, "Carry on", close, 38); if Game.place == "valley": _b(v, "Map", open.bind("map")); _b(v, "Journal", open.bind("journal"))
+	_b(v, "Paint", open.bind("paint")); _b(v, "Take a photo", main.photo.bind(true))
 	_b(v, "Options", open.bind("options")); _b(v, "Leave to title", func(): Game.save_game(); main.restart()); _b(v, "Quit the game", main.quit); _update_line(v)
 
 ## one more line under the others, only while there is something new

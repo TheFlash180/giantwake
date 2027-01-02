@@ -77,8 +77,8 @@ The owner wants the **whole story** to be playable together. `ONLINE.md` already
 | | Step | Done when |
 |---|---|---|
 | 1 | **Hearts**, in the valley (built, for 1.10: `scripts/hearts.gd`) | A robot and a person lose and win them back; off means exactly today's game; all tests pass |
-| 2 | **Room for more worlds**: what the game asks of the valley (ground height, water, start, light, map, music) becomes something any world can answer | The valley plays as before; an empty second world can be entered and left, saved and loaded |
-| 3 | **Three rooms in plain grey**: a hub, a crate with water, both together | They are fun without any looks. **If not, the idea changes here, before any art is made** |
+| 2 | **Room for more worlds** (begun: height, water, falling out, light and leaving are done; map, music and saving wait for step 4): what the game asks of the valley (ground height, water, start, light, map, music) becomes something any world can answer | The valley plays as before; an empty second world can be entered and left, saved and loaded |
+| 3 | **Three rooms in plain grey** (built, a robot solves them; waiting for people to say whether they are fun): a hub, a crate with water, both together | They are fun without any looks. **If not, the idea changes here, before any art is made** |
 | 4 | **The Sluices**, finished, with the portal and the rocket hall | One whole wing at the quality of the valley; released for people to play |
 | 5 | The other three wings, one release each | The same bar, each with something the others don't have |
 | 6 | The launch, then the Moon the same way: grey first, then finished | The story has its end |

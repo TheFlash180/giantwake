@@ -139,6 +139,7 @@ const SEAT := 1.27             # how far from the middle a wheel sits against th
 ## where a wheel sits against it, on the side s, in the space of the part it stands on
 func seat(s: float) -> Transform3D: return t * Transform3D(Basis.looking_at(Vector3(0, 0, -s), Vector3.UP), Vector3(0, Player.R, s * SEAT))
 var side := 1.0
+func turning() -> float: return WIND
 func _drive(dt: float, p: Player) -> void:
 	cool = maxf(0.0, cool - dt); var mine := p.grip == self; var turn := 0.0
 	var l := at().affine_inverse() * p.global_position; var to := -signf(l.z) * at().basis.z; var by := absf(l.x) < 1.5 and absf(l.z) < 2.3 and l.y > -.6 and l.y < 1.7

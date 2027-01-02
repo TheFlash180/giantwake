@@ -1,3 +1,12 @@
+**Giantwake 1.10.0**
+
+New in 1.10:
+
+- **Hearts:** Burr has three hearts now. A mite's bite takes one, and for a moment after that nothing can hurt Burr again. With none left, Burr wakes at the last lamp it touched, and nothing else is lost.
+- **Getting them back:** every lamp fills all the hearts, and kicking a mite to pieces gives one. Three small lights on Burr's back show them too.
+- **No hearts, if you like:** Options, Play turns them off. Runs and the last road never use them.
+- **Magnet walls:** rolling straight at an upright magnet wall takes Burr up it. Before, the wheel could stop dead at its foot.
+
 **Giantwake 1.9.1**
 
 New in 1.9.1:

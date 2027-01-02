@@ -24,6 +24,9 @@ func _do(k: String, v: String) -> void:
 				kam.global_transform = Transform3D(Basis.IDENTITY, at).looking_at(b.origin + b.basis.y * .12, b.basis.y)
 			m.burr.look_at_p = m.burr.to_global(Vector3(0, .5, -6)); if o[2] != 9.0: m.burr.mood = o[2]
 			await _t(.35)
+		"at": var o := v.split_floats(","); p.put(Vector3(o[0], o[1], o[2]), Vector3(o[3], 0, o[4])); m.cam.snap(); await _t(.6)      # the second world: at:x,y,z,dx,dz
+		"hub": var o := v.split_floats(","); var hb: Hub = m.hubs[int(o[0])]; hb.k = o[1]; hb.turned.emit(hb.k); await _t(4.0)      # hub:<which>,<how far>
+		"crate": var o := v.split_floats(","); var cr: Crate = m.crates[int(o[0])]; cr.fresh = true; cr.move_to(Transform3D(Basis.IDENTITY, Vector3(o[1], o[2], o[3]))); await _t(1.0)
 		"wait": await _t(float(v))
 		"slope":      # the first ground about this steep (up part of its normal) near Burr, across it: slope:.8
 			var c0 := p.global_position; for i in 4000:

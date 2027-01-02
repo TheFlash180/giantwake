@@ -20,13 +20,14 @@ var S := {}                             # the saved journey
 var set_ := {"quality": -1, "learned": "", "scale": -1.0, "vsync": 1, "fps": 0, "window": 0, "fov": 68.0, "sens": 1.0, "pad_sens": 1.0, "invert": false, "invert_x": false, "shake": 1.0, "rumble": 1.0, "assist": 1.0, "steer": 1.0, "hearts": true, "updates": "ask", "version": "", "road_speed": 1.0, "keep": 1.0, "master": .9, "music": .8, "effects": .9, "voices": 1.0, "hints": true, "timer": false, "roll_toggle": false, "taps": false, "contrast": false, "flashes": 1.0, "rush": 1.0, "bright": 1.0, "back_sound": true, "text": 1.0, "tilt": 1.0, "lang": "", "mark": 0, "slot": 1, "keys": {}, "pads": {}}
 var first_ := {}                        # the options as they come out of the box
 var testing := false
+var place := "valley"               # which world is open: valley or works
 var dirty := false
 
 func _enter_tree() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1); opts[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	testing = has("test") or has("shot") or has("bake") or has("film") or has("fetch")
-	S = FRESH.duplicate(true); first_ = set_.duplicate(true)
+	place = opt("place", "valley"); S = FRESH.duplicate(true); first_ = set_.duplicate(true)
 	if not testing:
 		load_options(); load_game(); Trouble.start()
 		if Trouble.early >= 2: set_.quality = 0      # twice in a row it never got to the first screen: the lightest picture
@@ -63,7 +64,7 @@ func choose(i: int) -> void:
 func started() -> bool: return S.played > 5.0
 
 func save_game() -> void:
-	if testing or not dirty: return
+	if testing or not dirty or place != "valley": return      # the other worlds keep nothing yet, and must never write over the valley
 	dirty = false
 	var f := FileAccess.open(path(set_.slot) + ".new", FileAccess.WRITE)
 	if f == null: dirty = true; return     # not written: try again

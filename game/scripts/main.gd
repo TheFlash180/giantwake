@@ -42,6 +42,7 @@ const BODIES := {  # one body, or several in a line: [model, metres behind the f
 const WAY := Vector3(.83, 0, -.55)    # out of the hollow, where Burr wakes
 
 func _ready() -> void:
+	if Game.place == "works" and not self is Works: get_tree().change_scene_to_file.call_deferred("res://scenes/works.tscn"); return
 	if Game.has("fetch"): return      # no window and nobody here: only the rest of an update is being fetched
 	Game.main = self; Game.player = null; Engine.time_scale = 1.0; get_tree().paused = false
 	var boot := Boot.new(); add_child(boot); await get_tree().process_frame

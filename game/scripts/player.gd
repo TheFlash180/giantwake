@@ -91,7 +91,7 @@ var rope_flat := 0.0
 var slack := 9.0               # how long the rope has hung loose
 var tug := 0.0                 # how much this rope has been pulled since the clamp last asked
 var strain := 0.0              # how near the pin is to coming out
-var grip: Clamp = null         # the roller Burr is winding
+var grip: Object = null        # the roller or the hub Burr is turning (Clamp, Hub)
 signal splashed(big: bool)
 signal knocked
 signal tethered(on: bool)
@@ -178,6 +178,7 @@ func _physics_process(dt: float) -> void:
 	if wheel and (brake > 0.0 and grounded or driving and coast > 0.0): want_wheel = true
 	var wish := _drive(mv, gas) if driving and wheel else _wish(mv)
 	if not wheel or (not driving and wish.length() < .1): turn_v = 0.0
+	if grip is Hub: want_wheel = true      # in there only a jump lets Burr out
 	if want_wheel != wheel: _shift(want_wheel)
 	var leap := ctl.hit("jump"); buffer = .15 if leap else maxf(0.0, buffer - dt)
 	if grounded or mag or rope or not Game.set_.taps: sail = false
@@ -190,7 +191,7 @@ func _physics_process(dt: float) -> void:
 	# one press while walking; it lasts until the stick is let go, Burr stops, or it folds into the wheel
 	if ctl.hit("sprint") and wish.length() > .5 and not wheel: sprint = not sprint
 	if wish.length() < .5 or wheel: sprint = false
-	_tether(dt)
+	if not grip is Hub: _tether(dt)      # its left trigger turns the machine back
 	if rope and not haul: pass
 	elif grip: _wind(dt)
 	elif wheel and mag_off <= 0.0 and (mag or lost_mag > 0.0 or _near_mag()): _mag_move(wish, dt)
@@ -200,7 +201,7 @@ func _physics_process(dt: float) -> void:
 	_carry()
 	_water(dt); _wedged(wish, dt)
 	var h := global_position.y
-	if not global_position.is_finite() or maxf(absf(global_position.x), absf(global_position.z)) > 2040.0: go_perch(); return   # past the edge of the world
+	if not global_position.is_finite() or maxf(absf(global_position.x), absf(global_position.z)) > 2040.0 or Game.world.lost(global_position): go_perch(); return   # past the edge of the world
 	if h < Game.world.height(global_position.x, global_position.z) - 6.0: put(Vector3(global_position.x, Game.world.height(global_position.x, global_position.z) + 1.5, global_position.z), face)
 	_basis()
 
@@ -219,12 +220,12 @@ func _water(dt: float) -> void:
 		wet_t = 0.0; dry_t -= dt
 		if grounded and not ride and deep < -.6 and dry_t < 0.0: dry_t = .4; dry = global_position
 		return
-	var over := global_position.y - R - Game.world.lake_y
+	var over := global_position.y - R - Game.world.surface(global_position)
 	if over > .06: wet_t = maxf(0.0, wet_t - dt); return
 	var flat := Vector3(vel.x, 0, vel.z)
 	if wheel and flat.length() > 11.0:
 		# a fast wheel runs over water
-		global_position.y = Game.world.lake_y + R; skimming = true; if vel.y < -4.0: splashed.emit(false)
+		global_position.y = Game.world.surface(global_position) + R; skimming = true; if vel.y < -4.0: splashed.emit(false)
 		vel.y = 0.0; vel -= flat.normalized() * 2.2 * dt; grounded = true; ground_n = Vector3.UP; coyote = .12; hops = air_hops; air_t = 0.0; wet_t = 0.0; return
 	if over < -.5:
 		if wet_t == 0.0: splashed.emit(true)
@@ -524,6 +525,7 @@ func _mag_move(wish: Vector3, dt: float) -> void:
 		mag = true; _swap(h.collider, dt)
 		var s := vel.length(); var hard := -vel.dot(h.normal); up = h.normal
 		vel = vel - up * vel.dot(up); vel = vel.normalized() * lerpf(vel.length(), s, .6) if vel.length() > .2 else vel
+		if absf(up.y) < .7 and vel.length() < maxf(.5, s * .2): vel = Vector3.UP.slide(up).normalized() * maxf(s * .6, 1.0); face = vel.normalized()      # square into a wall: the speed turns up it
 		landed.emit(hard); ctl.rumble(.25, .35, .08); global_position = h.position + up * R
 	var top := mag_top if ride and ride.giant else open_top; var sp := vel.length(); var dir := vel / sp if sp > .5 else (face - up * face.dot(up)).normalized()
 	var w := wish - up * wish.dot(up)
@@ -637,6 +639,10 @@ func _taut(wish: Vector3, dt: float) -> void:
 	if grounded: d -= up * d.dot(up); lim = rope_flat + .25
 	var l := d.length(); if l < .2: return
 	var n := d / l
+	if rope.has_meta("tow"):      # something that comes along: Burr goes at its pace and is never dragged, not even off a bank
+		var away := -vel.dot(n); var pace: float = rope.get_meta("tow"); pace *= 1.0 - .25 * smoothstep(4.5, 7.0, l); if grounded and l > 3.0 and away > pace: vel *= pace / away
+		if l > 11.0: let_go()
+		return
 	if l > lim - .3: tug += dt * (1.15 * clampf(-wish.dot(n), 0.0, 1.0) if grounded else .8)
 	if l < lim: slack += dt; return
 	var out := -vel.dot(n); if out > 3.0 and slack > .1: tug += (out - 3.0) * .17      # a running start tears it out at once
@@ -646,13 +652,13 @@ func _taut(wish: Vector3, dt: float) -> void:
 	if wheel and grounded: spin += -wish.dot(n) * 11.0 * dt / R
 
 ## holding on to a roller, turning it
-func take(c: Clamp) -> void: grip = c; _swap(c.on, get_physics_process_delta_time()); vel = Vector3.ZERO
+func take(c: Object) -> void: grip = c; _swap(c.on, get_physics_process_delta_time()); vel = Vector3.ZERO
 func let_go() -> void:
 	var had := rope != null; rope = null; haul = false; strain = 0.0; grip = null; if had: tethered.emit(false)
 func wish_now() -> Vector3: return _drive(ctl.move(), ctl.strength("roll")) if driving and wheel else _wish(ctl.move())
 func _wind(dt: float) -> void:
-	var s := grip.on.seen * grip.seat(grip.side); vel = Vector3.ZERO; global_position = global_position.lerp(s.origin, 1.0 - exp(-18.0 * dt)); up = s.basis.y if mag or s.basis.y.y < .6 else Vector3.UP; face = -s.basis.z
-	grounded = true; ground_n = up; coyote = .12; hops = air_hops; air_t = 0.0; steer_lean = lerpf(steer_lean, 0.0, 1.0 - exp(-7.0 * dt)); spin += Clamp.WIND * dt * 9.0
+	var s: Transform3D = grip.on.seen * grip.seat(grip.side); vel = Vector3.ZERO; global_position = global_position.lerp(s.origin, 1.0 - exp(-18.0 * dt)); up = s.basis.y if mag or s.basis.y.y < .6 else Vector3.UP; face = -s.basis.z
+	grounded = true; ground_n = up; coyote = .12; hops = air_hops; air_t = 0.0; steer_lean = lerpf(steer_lean, 0.0, 1.0 - exp(-7.0 * dt)); spin += grip.turning() * dt * 9.0
 	if buffer > 0.0: let_go(); vel = -face * 5.0; _jumps(dt)
 
 func _part_of(n: Node) -> MovingPart:

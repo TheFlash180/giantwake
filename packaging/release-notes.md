@@ -1,3 +1,10 @@
+**Giantwake 1.10.1**
+
+New in 1.10.1:
+
+- **A new first screen:** the game opens with Marrow's face, seen from the grass, and keeps it in view when Marrow walks.
+- **Room to walk:** no tree stands in a giant's way any more. About 150 of them did, and legs went straight through.
+
 **Giantwake 1.10.0**
 
 New in 1.10:

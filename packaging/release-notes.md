@@ -1,3 +1,11 @@
+**Giantwake 1.8.6**
+
+New in 1.8.6:
+
+- **Steadier surfaces:** on every giant some plates lay in exactly the same place and could flicker as you moved, most of all on the Thresher. None do now.
+- **The camera has room** from the first moment when Burr wakes at a lamp, also with a post right behind.
+- **Finer giants:** hips and knees with rolled rims, steel bands and bolts, round lamps that stand on their posts, and straw sheaves made of single stalks.
+
 **Giantwake 1.8.5**
 
 New in 1.8.5:

@@ -51,6 +51,16 @@ func eye() -> Vector3: return cam.global_position
 
 func snap() -> void:
 	frame = Basis.IDENTITY; yaw = atan2(-p.face.x, -p.face.z); pitch = -.2; target = p.global_position + Vector3.UP * .5; _view()
+	dist = 5.4; _near = 1.0; _lift = 0.0; round_to = 0.0; round_in = 0.0; if not (is_inside_tree() and p.is_inside_tree()): return
+	# a fresh start with a post or a wall right behind: begin on a side that has room
+	var ss := p.get_world_3d().direct_space_state; q2.transform = Transform3D(Basis.IDENTITY, target); var way := view.z * dist + view.x * .35; var best := _clear(ss, way)
+	if best * dist < 2.8:
+		var turn := 0.0; var high := 0.0
+		for h: float in [0.0, .5]: for a: float in [0.0, .35, -.35, .7, -.7, 1.1, -1.1, 1.5, -1.5, 2.2, -2.2]:
+			var k := _clear(ss, way.rotated(view.x, -h).rotated(Vector3.UP, a)) - absf(a) * .1 - h * .3
+			if k > best + .1: best = k; turn = a; high = h
+		yaw += turn; pitch -= high; _view()
+	_near = _clear(ss, view.z * dist + view.x * .35)
 
 func carried(b: Basis) -> void: frame = (b * frame).orthonormalized()
 

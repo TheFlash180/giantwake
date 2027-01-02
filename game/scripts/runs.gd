@@ -80,8 +80,8 @@ func begin(i: int) -> void:
 	for k in range(1, r.pts.size()): var g := Props.glow(Color(1.0, .62, .2), .25); var h := _hoop(i, k, g); h.set_meta("glow", g); hoops.append(h)
 	ghost = PackedFloat32Array(Game.S.ghosts.get("run%d" % i, [])); if _moved(i): ghost.clear()
 	var mine: float = Game.S.times.get("run%d" % i, 0.0) if not _moved(i) else 0.0; rival = rivals.ahead(i, mine); _start(ghost_node, ghost); _start(rival_node, rival.get("line", PackedFloat32Array())); rival_tag.text = rival.get("name", "")
-	Sound.tune("chase", 1.0); start_nodes[i].get_meta("glow").set_shader_parameter("power", 1.6); main.hud.note(r.name, "Best " + Ui.clock(Game.S.times.get("run%d" % i, 0.0)) if Game.S.times.has("run%d" % i) and not _moved(i) else "Gold " + Ui.clock(par(i)[0])); _light()
-	if rival.size(): main.hud.split_l.text = "%s rides along: %s" % [rival.name, Ui.clock(rival.time)]
+	Sound.tune("chase", 1.0); start_nodes[i].get_meta("glow").set_shader_parameter("power", 1.6); main.hud.note(r.name, Words.t("Best %s") % Ui.clock(Game.S.times.get("run%d" % i, 0.0)) if Game.S.times.has("run%d" % i) and not _moved(i) else Words.t("Gold %s") % Ui.clock(par(i)[0])); _light()
+	if rival.size(): main.hud.split_l.text = Words.t("%s rides along: %s") % [rival.name, Ui.clock(rival.time)]
 
 func _start(n: Node3D, line: PackedFloat32Array) -> void:
 	n.visible = line.size() > 7; if n.visible: n.position = Vector3(line[0], line[1], line[2]); n.reset_physics_interpolation()
@@ -111,10 +111,10 @@ func _physics_process(dt: float) -> void:
 	if on < 0:
 		for i in list.size():
 			var o: Vector3 = list[i].pts[0]; var d := p.global_position.distance_to(o + Vector3.UP * 1.2); start_nodes[i].visible = d < 700.0 and not main.levels.values().any(func(l): return l.waking)
-			if d < 5.0 and p.grounded and not main.busy(): main.prompt("use", "Run: " + list[i].name); if p.ctl.hit("use"): begin(i)
+			if d < 5.0 and p.grounded and not main.busy(): main.prompt("use", Words.t("Run: ") + Words.t(list[i].name)); if p.ctl.hit("use"): begin(i)
 		return
 	if count > 0.0:
-		var c0 := ceilf(count); count -= dt; main.hud.time_l.text = str(int(ceilf(maxf(count, 0.0)))) if count > 0.0 else "Go"
+		var c0 := ceilf(count); count -= dt; main.hud.time_l.text = str(int(ceilf(maxf(count, 0.0)))) if count > 0.0 else Words.t("Go")
 		if ceilf(count) != c0 and count > 0.0: Sound.play("ready")
 		if count <= 0.0: main.hud.split_l.text = ""; p.frozen = false; Sound.play("gong", Vector3.INF, -4, 1.4)
 		return
@@ -134,8 +134,8 @@ func _finish() -> void:
 	var best := old == 0.0 or tm < old
 	if _moved(i): best = m >= held(i); old = 0.0      # the first ride of a new route as good as the old one takes its place
 	if best: Game.S.times[k] = tm; Game.S.ghosts[k] = Array(rec); Game.ghost_text = ""; Game.dirty = true; Game.changed.emit("medal"); Game.save_game()
-	var p := par(i); var need := "" if m == 3 else "   %s at %s" % [["Bronze", "Silver", "Gold"][m], Ui.clock(p[2 - m])]
-	var riv := rival; stop(false); main.hud.title(Ui.clock(tm), ("Gold" if m == 3 else ["Finished", "Bronze", "Silver"][m]) + need, 3.5); main.hud.split_l.text = "Ahead of %s" % riv.name if riv.size() and tm < riv.time and (old <= 0.0 or old >= riv.time) else ("%s was %.2f s faster" % [riv.name, tm - riv.time] if riv.size() and tm > riv.time else ("New best" if best and old > 0.0 else "")); get_tree().create_timer(4.0).timeout.connect(func(): main.hud.split_l.text = ""); if golds() > g0: main.check_paints()
+	var p := par(i); var need := "" if m == 3 else Words.t("   %s at %s") % [Words.t(["Bronze", "Silver", "Gold"][m]), Ui.clock(p[2 - m])]
+	var riv := rival; stop(false); main.hud.title(Ui.clock(tm), Words.t("Gold" if m == 3 else ["Finished", "Bronze", "Silver"][m]) + need, 3.5); main.hud.split_l.text = Words.t("Ahead of %s") % riv.name if riv.size() and tm < riv.time and (old <= 0.0 or old >= riv.time) else (Words.t("%s was %.2f s faster") % [riv.name, tm - riv.time] if riv.size() and tm > riv.time else (Words.t("New best") if best and old > 0.0 else "")); get_tree().create_timer(4.0).timeout.connect(func(): main.hud.split_l.text = ""); if golds() > g0: main.check_paints()
 
 # --- up a giant, from the first touch of its leg to the heart
 func start_climb(id: String) -> void: climb = id; climb_t = 0.0; fair = false
@@ -147,5 +147,5 @@ func _climbing(dt: float, p: Player) -> void:
 	if p.global_position.distance_to(tt) < 4.2:
 		var k := "climb_" + climb; var old: float = Game.S.times.get(k, 0.0); var tm := snappedf(climb_t, .01); var md := _rank(CLIMBS[climb], tm)
 		if old == 0.0 or tm < old: Game.S.times[k] = tm; Game.dirty = true
-		main.hud.time_l.text = ""; main.hud.title(Ui.clock(tm), ("Up " + climb.capitalize() + ", " + ["", "bronze", "silver", "gold"][md] + ("   new best" if old > 0.0 and tm < old else "")) if md else "Up %s   Bronze at %s" % [climb.capitalize(), Ui.clock(CLIMBS[climb][2])], 3.5); Sound.play("medal"); climb = ""
+		main.hud.time_l.text = ""; main.hud.title(Ui.clock(tm), (Words.t("Up %s, %s") % [climb.capitalize(), Words.t(["", "bronze", "silver", "gold"][md])] + (Words.t("   new best") if old > 0.0 and tm < old else "")) if md else Words.t("Up %s   Bronze at %s") % [climb.capitalize(), Ui.clock(CLIMBS[climb][2])], 3.5); Sound.play("medal"); climb = ""
 	elif (p.ride == null and p.grounded and climb_t > 1.0) or climb_t > 900.0: climb = ""; main.hud.time_l.text = ""

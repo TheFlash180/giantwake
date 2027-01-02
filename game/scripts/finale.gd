@@ -357,7 +357,7 @@ var end_t := 0.0
 func _end() -> void:
 	ending = true; end_t = 0.0; bead_mm.hide(); for q in gates.slice(0, -1): q.node.hide()
 	for hk in hooks: hk.node.hide(); hk.node.remove_from_group("anchor")
-	main.hud.note("The Round", "%d of %d lights gathered" % [got, beads.size()]); var p: Player = Game.player; var best: float = Game.S.times.get("round", 0.0)
+	main.hud.note("The Round", Words.t("%d of %d lights gathered") % [got, beads.size()]); var p: Player = Game.player; var best: float = Game.S.times.get("round", 0.0)
 	if best == 0.0 or t < best: Game.S.times["round"] = t
 	Game.S.ended = true; Game.save_game(); p.ctl.rumble(1, 1, .8); Sound.tune("end", 2.0); Sound.play("wake"); main.phase = "end"; main.hud.cinema(true); main.cam.held = _film
 	Fx.burst("boom", p.global_position, Vector3.UP, 2.5); await main.wait(1.6 if not Game.testing else .1); p.frozen = true; p.to_legs(); main.burr.mood = 1.0

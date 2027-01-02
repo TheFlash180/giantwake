@@ -1,3 +1,11 @@
+**Giantwake 1.9.0**
+
+New in 1.9.0:
+
+- **Six languages:** the whole game can be played in English, Afrikaans, German, French, Spanish or Portuguese. It starts in the language of your computer, and Options, Comfort has the choice. No native speaker has read the translations yet: if something sounds wrong, please say so.
+- **Real vines:** the plants that hang from the Thresher and the Heron have leaves and side shoots now.
+- **Long texts** are broken over two lines instead of running off the picture.
+
 **Giantwake 1.8.9**
 
 New in 1.8.9:

@@ -108,10 +108,10 @@ func _tell(i: int) -> void:
 		"giant":
 			var id: String = q.id; sub = Story.TITLES[id]; var on := Game.is_awake(id); lines.append(["", "Awake" if on else "Asleep"]); var l: Level = main.levels.get(id)
 			if l and not on: lines.append(["Clamps left", str(l.left())])
-			if l: var have: int = S.sparks.filter(func(s): return str(s).begins_with(id + "/")).size(); lines.append(["Lost sparks", "%d of %d" % [have, _all_sparks(l)]])
+			if l: var have: int = S.sparks.filter(func(s): return str(s).begins_with(id + "/")).size(); lines.append(["Lost sparks", Words.t("%d of %d") % [have, _all_sparks(l)]])
 			if S.times.has("climb_" + id): lines.append(["Fastest climb", Ui.clock(S.times["climb_" + id])])
 			act = "Go to its heart"
-		"stone": sub = "“" + str(Story.STONES[q.stone][1 + 1]).replace("\n", " ") + "”"; act = "Go there"
+		"stone": sub = "“" + Words.t(str(Story.STONES[q.stone][1 + 1])).replace("\n", " ") + "”"; act = "Go there"
 		"round": sub = "All five giants walk together. The last ride goes over all of them."; act = "Ride it"
 		"run":
 			sub = "A ride against the clock"; var k := "run%d" % q.run; var par: Array = main.runs.held_par(q.run)
@@ -214,6 +214,7 @@ func _mouse(e: InputEvent) -> void:
 
 # --- what is drawn on it ---------------------------------------------------------------
 func _text(p: Vector2, t: String, px: float, c: Color, f: Font, wide := 0.0) -> void:
+	t = Words.t(t)
 	var fs := Ui.size(px); var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + wide * (t.length() - 1); var x := p.x - w * .5
 	if wide <= 0.0: marks.draw_string_outline(f, Vector2(x, p.y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(.03, .035, .04, .8 * c.a)); marks.draw_string(f, Vector2(x, p.y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c); return
 	for pass_ in 2:
@@ -226,7 +227,7 @@ func _text(p: Vector2, t: String, px: float, c: Color, f: Font, wide := 0.0) -> 
 func _draw_marks() -> void:
 	var big := smoothstep(.9, 2.6, zoom); var u := lerpf(1.0, 1.5, big) * lerpf(1.0, Game.set_.text, .5); var P: Player = Game.player; var me := at(P.global_position); var D := marks
 	for l in LANDS:      # names of the land, wide and quiet
-		var c := _to(Vector2(l[1], l[2]), mid, zoom); var a: float = [.9, .85, smoothstep(1.3, 1.9, zoom) * .85][l[3]]; if a > .02: _text(c, l[0].to_upper() if l[3] < 2 else l[0], [30, 27, 22][l[3]] * lerpf(.62, 1.0, smoothstep(.7, 1.2, zoom)), Color(.98, .95, .86, a), Ui.f_title, [9.0, 8.0, 1.5][l[3]] * lerpf(1.0, 1.7, big) * lerpf(.35, 1.0, smoothstep(.7, 1.2, zoom)))
+		var c := _to(Vector2(l[1], l[2]), mid, zoom); var a: float = [.9, .85, smoothstep(1.3, 1.9, zoom) * .85][l[3]]; if a > .02: _text(c, Words.t(l[0]).to_upper() if l[3] < 2 else l[0], [30, 27, 22][l[3]] * lerpf(.62, 1.0, smoothstep(.7, 1.2, zoom)), Color(.98, .95, .86, a), Ui.f_title, [9.0, 8.0, 1.5][l[3]] * lerpf(1.0, 1.7, big) * lerpf(.35, 1.0, smoothstep(.7, 1.2, zoom)))
 	# the way to go: from Burr to the giant that is next
 	var goal: Variant = _goal()
 	if goal != null and _flat(goal).distance_to(_flat(P.global_position)) > 60.0:
@@ -245,11 +246,11 @@ func _draw_marks() -> void:
 				D.draw_colored_polygon(_stone(c + Vector2(0, 1.5), 10.5 * u), Color(.05, .06, .07, .8)); D.draw_colored_polygon(_stone(c, 8.0 * u), Ui.AMBER if on else Color(.95, .92, .85)); D.draw_line(c + Vector2(-3, -3) * u, c + Vector2(3, -3) * u, Color(.2, .2, .2), 1.5); D.draw_line(c + Vector2(-3, 1) * u, c + Vector2(3, 1) * u, Color(.2, .2, .2), 1.5)
 			"run":
 				D.draw_arc(c + Vector2(0, 5) * u, 9.0 * u, PI, TAU, 20, Color(.05, .06, .07, .8), 7.0, true); D.draw_arc(c + Vector2(0, 5) * u, 9.0 * u, PI, TAU, 20, _medal(q.run), 3.5, true)
-				if zoom > 2.0 or on: _text(c + Vector2(0, 24) * u, q.name, 20, Color(.85, .95, 1.0), Ui.f_bold)
+				if zoom > 2.0 or on: _text(c + Vector2(0, 50 if on else 24) * u, q.name, 20, Color(.85, .95, 1.0), Ui.f_bold)
 			"round": D.draw_arc(c, 13.0 * u, 0, TAU, 32, Ui.AMBER, 4.0, true)
 		if on and q.kind != "giant" and q.kind != "unmet":
 			var rr := 19.0 * u + sin(clock * 4.0) * 1.5; D.draw_arc(c, rr, 0, TAU, 40, Color(.05, .05, .06, .6), 6.0, true); D.draw_arc(c, rr, 0, TAU, 40, Ui.AMBER, 2.5, true)
-			if q.kind == "stone": _text(c + Vector2(0, -26) * u, q.name, 21, Ui.PALE, Ui.f_bold)
+			if q.kind == "stone": _text(c + Vector2(0, -38 if on else -26) * u, q.name, 21, Ui.PALE, Ui.f_bold)
 	var f := _flat(P.face).normalized(); if f.length() < .5: f = Vector2.UP
 	var sd := Vector2(-f.y, f.x); var pulse := fmod(clock * .7, 1.0); D.draw_arc(me, 12.0 + pulse * 26.0, 0, TAU, 40, Color(1, 1, 1, .6 * (1.0 - pulse)), 2.0, true)
 	D.draw_colored_polygon([me + f * 19.0 * u, me - f * 12.0 * u + sd * 13.0 * u, me - f * 5.5 * u, me - f * 12.0 * u - sd * 13.0 * u], Color(.05, .055, .06, .9)); D.draw_colored_polygon([me + f * 14.5 * u, me - f * 8.5 * u + sd * 9.0 * u, me - f * 3.5 * u, me - f * 8.5 * u - sd * 9.0 * u], Color(1, 1, 1))

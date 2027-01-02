@@ -17,7 +17,7 @@ var world: World
 var player: Node3D
 var main: Node
 var S := {}                             # the saved journey
-var set_ := {"quality": -1, "learned": "", "scale": -1.0, "vsync": 1, "fps": 0, "window": 0, "fov": 68.0, "sens": 1.0, "pad_sens": 1.0, "invert": false, "invert_x": false, "shake": 1.0, "rumble": 1.0, "assist": 1.0, "steer": 1.0, "updates": "ask", "version": "", "road_speed": 1.0, "keep": 1.0, "master": .9, "music": .8, "effects": .9, "voices": 1.0, "hints": true, "timer": false, "roll_toggle": false, "taps": false, "contrast": false, "flashes": 1.0, "rush": 1.0, "bright": 1.0, "back_sound": true, "text": 1.0, "tilt": 1.0, "mark": 0, "slot": 1, "keys": {}, "pads": {}}
+var set_ := {"quality": -1, "learned": "", "scale": -1.0, "vsync": 1, "fps": 0, "window": 0, "fov": 68.0, "sens": 1.0, "pad_sens": 1.0, "invert": false, "invert_x": false, "shake": 1.0, "rumble": 1.0, "assist": 1.0, "steer": 1.0, "updates": "ask", "version": "", "road_speed": 1.0, "keep": 1.0, "master": .9, "music": .8, "effects": .9, "voices": 1.0, "hints": true, "timer": false, "roll_toggle": false, "taps": false, "contrast": false, "flashes": 1.0, "rush": 1.0, "bright": 1.0, "back_sound": true, "text": 1.0, "tilt": 1.0, "lang": "", "mark": 0, "slot": 1, "keys": {}, "pads": {}}
 var first_ := {}                        # the options as they come out of the box
 var testing := false
 var dirty := false
@@ -30,6 +30,7 @@ func _enter_tree() -> void:
 	if not testing:
 		load_options(); load_game(); Trouble.start()
 		if Trouble.early >= 2: set_.quality = 0      # twice in a row it never got to the first screen: the lightest picture
+	Words.use(opt("lang", set_.lang))
 	if has("awake"): for id in opt("awake").split(","): S.awake.append(id)
 
 func opt(k: String, d := "") -> String: return opts.get(k, d)
@@ -55,7 +56,7 @@ func used(i: int) -> bool: return started() if i == set_.slot else _read(i).get(
 func tell(i: int) -> String:
 	var s := S if i == set_.slot else _read(i)
 	if s.get("played", 0.0) <= 5.0: return ""
-	var t := int(s.played); return "%s,  %d sparks,  %s" % ["The valley is awake" if s.ended else "%d of 5 giants awake" % s.awake.size(), s.sparks.size(), "%d h %02d min" % [t / 3600, t / 60 % 60] if t >= 3600 else "%d min" % maxi(1, t / 60)]
+	var t := int(s.played); return Words.t("%s,  %d sparks,  %s") % [Words.t("The valley is awake") if s.ended else Words.t("%d of 5 giants awake") % s.awake.size(), s.sparks.size(), Words.t("%d h %02d min") % [t / 3600, t / 60 % 60] if t >= 3600 else Words.t("%d min") % maxi(1, t / 60)]
 func choose(i: int) -> void:
 	save_game(); set_.slot = clampi(i, 1, SLOTS); S = FRESH.duplicate(true); spoilt = false; dirty = false; if not testing: load_game()
 	save_options(); straight = true

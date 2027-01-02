@@ -195,7 +195,7 @@ var _was_on := false
 
 ## the first sight of a giant: its name, and a slow look up at it
 func _meet(id: String, g: Giant) -> void:
-	Game.add("met", id); hud.title(id, Story.TITLES[id] + (", walking in its sleep" if g.rise > .5 and not Game.is_awake(id) else ""), 3.5)
+	Game.add("met", id); hud.title(id, Words.t(Story.TITLES[id]) + (Words.t(", walking in its sleep") if g.rise > .5 and not Game.is_awake(id) else ""), 3.5)
 	if cam.auto > 0.0 and pl.ride == null: cam.glance = g.pos + Vector3.UP * lerpf(g.rest, g.stand, g.rise); cam.glance_t = 4.4
 	if Game.S.awake.is_empty(): get_tree().create_timer(6.0, false).timeout.connect(func(): if playing() and not hud.cine: hud.note(goal_text()))
 
@@ -272,7 +272,7 @@ func check_paints() -> void:
 func _changed(what: String) -> void:
 	if what == "sparks":
 		var n: int = Game.S.sparks.size(); hud.sparks(n); hint("spark", 6.0); check_paints(); apply_gifts()
-		for g in Game.GIFTS: if g[0] == n: Sound.play("spark_all"); hud.title(g[2].split(":")[0], g[2].split(":")[1].strip_edges() if ":" in g[2] else "", 3.0); apply_paint()
+		for g in Game.GIFTS: if g[0] == n: Sound.play("spark_all"); var gt := Words.t(g[2]); hud.title(gt.get_slice(":", 0).strip_edges(), gt.get_slice(":", 1).strip_edges() if ":" in gt else "", 3.0); apply_paint()
 
 func touched_perch() -> void: hint("recall", 6.0); runs.fair = true
 
@@ -312,12 +312,12 @@ func goal_text() -> String:
 		if Game.is_awake(id) or not id in S.met: continue
 		var g: Giant = giants[id]; var on_it: bool = pl.ride != null and pl.ride.giant in levels[id].bodies
 		if on_it or S.awake.is_empty() or Vector2(g.pos.x - pl.global_position.x, g.pos.z - pl.global_position.z).length() < 210.0:
-			var n: int = levels[id].left(); return "Climb %s and break its clamps: %d left" % [id.capitalize(), n] if n else "Wake the heart of %s" % id.capitalize()
+			var n: int = levels[id].left(); return Words.t("Climb %s and break its clamps: %d left") % [id.capitalize(), n] if n else Words.t("Wake the heart of %s") % id.capitalize()
 	if S.awake.is_empty(): return "Find Marrow, the first giant"
 	if S.awake.size() == 5: return "Ride the Round: choose it on the map" if not S.ended else ("Sit a while at the keeper's chair" if Rest.whole(self) and not Rest.paint() in S.paints else "The valley is awake. Ride where you like.")
 	if S.awake.size() == 4 and not "widow" in S.awake: return "Climb into the snow and wake Widow"
 
-	return "Wake the giants, in any order: %d still sleep" % (5 - S.awake.size())
+	return Words.t("Wake the giants, in any order: %d still sleep") % (5 - S.awake.size())
 
 # --- where to go ---------------------------------------------------------------------------
 func goals() -> Array:
@@ -347,7 +347,7 @@ func goals() -> Array:
 
 func travel_spots() -> Array:
 	var out := []; if busy(): return out
-	for i in valley.stones.size(): var s: Dictionary = valley.stones[i]; if s.read: out.append({name = "Waystone %d" % (i + 1), at = s.at, stone = i})
+	for i in valley.stones.size(): var s: Dictionary = valley.stones[i]; if s.read: out.append({name = Words.t("Waystone %d") % (i + 1), at = s.at, stone = i})
 	for id in levels: if Game.is_awake(id): out.append({name = id.capitalize() + "'s heart", at = giants[id].pos, giant = id})
 	for i in runs.list.size(): if Game.S.times.has("run%d" % i): out.append({name = runs.list[i].name, at = runs.list[i].pts[0], run = i})      # a ride that was ridden once
 	if finale.ready_to_go(): out.append({name = "The Round", at = Vector3(-60, 0, 180), round = true})

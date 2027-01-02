@@ -137,7 +137,7 @@ func _physics_process(dt: float) -> void:
 		var pw := (1.1 + k * .5) if Game.is_awake(id) else (.10 + k * .35 + (.2 if free else 0.0)); if waking: pw += clampf(wt / 4.0, 0, 1) * 2.0
 		heart.m.set_shader_parameter("power", pw); heart.light.light_energy = pw * 2.4; heart.core.rotation.y += dt * .5; heart.node.rotation.y += dt * .06 if waking else 0.0
 		if not Game.is_awake(id) and free and d < 3.6 and not waking:
-			main.prompt("use", "Wake %s" % id.capitalize())
+			main.prompt("use", Words.t("Wake %s") % id.capitalize())
 			if p.ctl.hit("use"): wake()
 	if Game.is_awake(id) and not waking:
 		call_in -= dt
@@ -162,7 +162,7 @@ func _snap(c: Clamp, o: Vector3) -> void:
 	var tw := main.create_tween(); tw.tween_method(func(s: float): n.global_transform = Transform3D(Basis(ax, s * 4.0) * t.basis, t.origin + v * s + Vector3.DOWN * 11.0 * s * s), 0.0, 4.0, 4.0); tw.tween_callback(n.queue_free)
 	Sound.play("clamp_break", o, 4, 1.0, 26); Fx.burst("boom", o); Fx.burst("dust", o, Vector3.UP, 2.0); main.cam.shake = .6; main.hold(.09); (Game.player as Player).charge = 1.0
 	shiver(1.0); Sound.play("voice/" + id, first.hull.global_position, -5, 1.12, VOICE_SIZE)
-	var l := left(); _lamps(); main.hud.note("A clamp gives way", ("%d left" % l) if l else "The way to the heart is open"); main.burr.mood = 1.0
+	var l := left(); _lamps(); main.hud.note("A clamp gives way", (Words.t("%d left") % l) if l else "The way to the heart is open"); main.burr.mood = 1.0
 	if l == 0: _open()
 	Game.save_game()
 

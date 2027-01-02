@@ -17,7 +17,7 @@ static func _fonts() -> void:
 static func size(px: float) -> int: return int(px * Game.set_.text)
 
 static func label(text: String, px := 26.0, col := PALE, kind := 0) -> Label:
-	_fonts(); var l := Label.new(); l.text = text; var s := LabelSettings.new(); s.font = [f_ui, f_title, f_bold][kind]; s.font_size = size(px); s.font_color = col; s.shadow_color = Color(0, 0, 0, .55); s.shadow_size = 6; s.shadow_offset = Vector2(0, 1); s.line_spacing = 3
+	_fonts(); var l := Label.new(); l.text = Words.t(text); var s := LabelSettings.new(); s.font = [f_ui, f_title, f_bold][kind]; s.font_size = size(px); s.font_color = col; s.shadow_color = Color(0, 0, 0, .55); s.shadow_size = 6; s.shadow_offset = Vector2(0, 1); s.line_spacing = 3
 	s.outline_size = maxi(3, int(s.font_size * .2)); s.outline_color = Color(.03, .05, .07, .72)      # pale words over snow and bright sky
 	l.label_settings = s; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
 
@@ -36,7 +36,7 @@ static func theme() -> Theme:
 	return t
 
 static func button(text: String, act: Callable, px := 30.0) -> Button:
-	var b := Button.new(); b.text = text; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", size(px)); b.focus_mode = Control.FOCUS_ALL
+	var b := Button.new(); b.text = Words.t(text); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", size(px)); b.focus_mode = Control.FOCUS_ALL
 	b.pressed.connect(func(): Sound.play("ui_ok"); act.call()); b.focus_entered.connect(func(): Sound.play("ui_move", Vector3.INF, -6)); b.mouse_entered.connect(b.grab_focus); return b
 
 static func gap(h: float) -> Control: var c := Control.new(); c.custom_minimum_size.y = h; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; return c
@@ -44,6 +44,9 @@ static func gap(h: float) -> Control: var c := Control.new(); c.custom_minimum_s
 static func line(w := 0.0) -> ColorRect: var r := ColorRect.new(); r.color = Color(AMBER, .7); r.custom_minimum_size = Vector2(w, 2); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; return r
 
 static func clock(t: float) -> String: return "%d:%05.2f" % [int(t) / 60, fmod(t, 60.0)]
+
+## a line that is wider than there is room for is broken, never cut off: languages differ by a third in length
+static func fit(l: Label, room: float) -> void: if l.autowrap_mode == TextServer.AUTOWRAP_OFF and l.get_minimum_size().x > room: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = room
 
 ## the picture of a button, drawn for whichever device is in use
 class Glyph extends Control:
@@ -81,8 +84,13 @@ class Row extends Button:
 	var step: Callable
 	var drag := false
 	func _init(name_: String, show: Callable, change: Callable) -> void:
-		text = name_; show_ = show; step = change; alignment = HORIZONTAL_ALIGNMENT_LEFT; add_theme_font_size_override("font_size", Ui.size(26)); size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		focus_entered.connect(func(): Sound.play("ui_move", Vector3.INF, -6)); mouse_entered.connect(grab_focus)
+		text = Words.t(name_); show_ = show; step = change; alignment = HORIZONTAL_ALIGNMENT_LEFT; add_theme_font_size_override("font_size", Ui.size(26)); size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		focus_entered.connect(func(): Sound.play("ui_move", Vector3.INF, -6)); mouse_entered.connect(grab_focus); resized.connect(_squeeze)
+	## a long name beside a long choice is written a little smaller
+	func _squeeze() -> void:
+		var v: Variant = show_.call(); var fs := Ui.size(26); var w := func(t: String) -> float: return Ui.f_ui.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var room: float = size.x - 60.0 - (Ui.size(220) + 30.0 + w.call(Words.t(str(v[1]))) if v is Array else maxf(Ui.size(300), Ui.size(150) + w.call(Words.t(str(v))) * .5)); var k: float = clampf(room / maxf(w.call(text), 1.0), .6, 1.0)
+		if absf(get_theme_font_size("font_size") - int(fs * k)) > 0: add_theme_font_size_override("font_size", int(fs * k))
 	func _gui_input(e: InputEvent) -> void:
 		var d := 0
 		if e.is_action_pressed("ui_left", true): d = -1
@@ -101,7 +109,7 @@ class Row extends Button:
 	func _draw() -> void:
 		var v: Variant = show_.call(); var on := has_focus(); var col := Ui.PALE if on else Color(Ui.PALE, .74); var fs := Ui.size(26); var right := size.x - 24.0; var y := size.y * .5
 		if v is Array:
-			var w := float(Ui.size(220)); var tv := str(v[1]); draw_string(Ui.f_ui, Vector2(right - w - 24 - Ui.f_ui.get_string_size(tv, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, y + fs * .34), tv, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col); v = v[0]; draw_rect(Rect2(right - w, y - 2, w, 4), Color(Ui.PALE, .2)); draw_rect(Rect2(right - w, y - 2, w * v, 4), Ui.AMBER); draw_circle(Vector2(right - w + w * v, y), 8 if on else 6, Ui.PALE)
+			var w := float(Ui.size(220)); var tv := Words.t(str(v[1])); draw_string(Ui.f_ui, Vector2(right - w - 24 - Ui.f_ui.get_string_size(tv, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, y + fs * .34), tv, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col); v = v[0]; draw_rect(Rect2(right - w, y - 2, w, 4), Color(Ui.PALE, .2)); draw_rect(Rect2(right - w, y - 2, w * v, 4), Ui.AMBER); draw_circle(Vector2(right - w + w * v, y), 8 if on else 6, Ui.PALE)
 		else:
-			var tw := Ui.f_ui.get_string_size(str(v), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; var mid := right - Ui.size(150); draw_string(Ui.f_ui, Vector2(mid - tw * .5, y + fs * .34), str(v), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+			v = Words.t(str(v)); var tw := Ui.f_ui.get_string_size(v, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; var mid := right - Ui.size(150); draw_string(Ui.f_ui, Vector2(mid - tw * .5, y + fs * .34), v, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 			if on: for sg in [-1.0, 1.0]: var x: float = mid + sg * Ui.size(140); draw_colored_polygon([Vector2(x + sg * 9, y), Vector2(x, y - 8), Vector2(x, y + 8)], Ui.AMBER)

@@ -24,9 +24,9 @@ VIAddVersionKey "LegalCopyright" "TheFlash180"
 !define MUI_HEADERIMAGE
 !define MUI_HEADERIMAGE_RIGHT
 !define MUI_HEADERIMAGE_BITMAP "head.bmp"
-!define MUI_WELCOMEPAGE_TEXT "This puts Giantwake on your computer.$\r$\n$\r$\nA controller is welcome. A keyboard and mouse work too.$\r$\n$\r$\nClick Next to go on."
+!define MUI_WELCOMEPAGE_TEXT "$(Welcome)"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Giantwake.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Play now"
+!define MUI_FINISHPAGE_RUN_TEXT "$(PlayNow)"
 ; /UPDATE: the game itself started this, to replace itself. No questions, only the bar (or nothing at all with /S). /RUN: open the game again.
 Var Update
 Var Run
@@ -39,7 +39,55 @@ Var Run
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
+; Windows' own language is taken if it is one of these, otherwise English (the first)
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "Afrikaans"
+!insertmacro MUI_LANGUAGE "German"
+!insertmacro MUI_LANGUAGE "French"
+!insertmacro MUI_LANGUAGE "Spanish"
+!insertmacro MUI_LANGUAGE "PortugueseBR"
+LangString Welcome ${LANG_ENGLISH} "This puts Giantwake on your computer.$\r$\n$\r$\nA controller is welcome. A keyboard and mouse work too.$\r$\n$\r$\nClick Next to go on."
+LangString Welcome ${LANG_AFRIKAANS} "Dit sit Giantwake op jou rekenaar.$\r$\n$\r$\n’n Kontroleerder is welkom. ’n Sleutelbord en muis werk ook.$\r$\n$\r$\nKlik Volgende om verder te gaan."
+LangString Welcome ${LANG_GERMAN} "Damit kommt Giantwake auf deinen Computer.$\r$\n$\r$\nEin Controller ist willkommen. Tastatur und Maus gehen auch.$\r$\n$\r$\nKlicke auf Weiter."
+LangString Welcome ${LANG_FRENCH} "Ceci met Giantwake sur ton ordinateur.$\r$\n$\r$\nUne manette est la bienvenue. Un clavier et une souris marchent aussi.$\r$\n$\r$\nClique sur Suivant pour continuer."
+LangString Welcome ${LANG_SPANISH} "Esto pone Giantwake en tu ordenador.$\r$\n$\r$\nUn mando es bienvenido. Teclado y ratón también sirven.$\r$\n$\r$\nPulsa Siguiente para seguir."
+LangString Welcome ${LANG_PORTUGUESEBR} "Isto põe Giantwake no seu computador.$\r$\n$\r$\nUm controle é bem-vindo. Teclado e mouse também funcionam.$\r$\n$\r$\nClique em Próximo para continuar."
+LangString PlayNow ${LANG_ENGLISH} "Play now"
+LangString PlayNow ${LANG_AFRIKAANS} "Speel nou"
+LangString PlayNow ${LANG_GERMAN} "Jetzt spielen"
+LangString PlayNow ${LANG_FRENCH} "Jouer maintenant"
+LangString PlayNow ${LANG_SPANISH} "Jugar ahora"
+LangString PlayNow ${LANG_PORTUGUESEBR} "Jogar agora"
+LangString Running ${LANG_ENGLISH} "Giantwake is still running, perhaps without a window.$\r$\n$\r$\nChoose OK to close it and go on."
+LangString Running ${LANG_AFRIKAANS} "Giantwake loop nog, dalk sonder ’n venster.$\r$\n$\r$\nKies OK om dit toe te maak en verder te gaan."
+LangString Running ${LANG_GERMAN} "Giantwake läuft noch, vielleicht ohne Fenster.$\r$\n$\r$\nWähle OK, um es zu schließen und fortzufahren."
+LangString Running ${LANG_FRENCH} "Giantwake tourne encore, peut-être sans fenêtre.$\r$\n$\r$\nChoisis OK pour le fermer et continuer."
+LangString Running ${LANG_SPANISH} "Giantwake sigue abierto, quizá sin ventana.$\r$\n$\r$\nElige Aceptar para cerrarlo y seguir."
+LangString Running ${LANG_PORTUGUESEBR} "Giantwake ainda está aberto, talvez sem janela.$\r$\n$\r$\nEscolha OK para fechá-lo e continuar."
+LangString Closing ${LANG_ENGLISH} "Closing Giantwake"
+LangString Closing ${LANG_AFRIKAANS} "Maak Giantwake toe"
+LangString Closing ${LANG_GERMAN} "Giantwake wird geschlossen"
+LangString Closing ${LANG_FRENCH} "Fermeture de Giantwake"
+LangString Closing ${LANG_SPANISH} "Cerrando Giantwake"
+LangString Closing ${LANG_PORTUGUESEBR} "Fechando Giantwake"
+LangString Held ${LANG_ENGLISH} "Something still holds the game's files (Windows says $R6).$\r$\n$\r$\nRestart the computer and run this again, or choose Retry."
+LangString Held ${LANG_AFRIKAANS} "Iets hou nog die spel se lêers vas (Windows sê $R6).$\r$\n$\r$\nHerbegin die rekenaar en laat dit weer loop, of probeer weer."
+LangString Held ${LANG_GERMAN} "Etwas hält die Dateien des Spiels noch fest (Windows meldet $R6).$\r$\n$\r$\nStarte den Computer neu und führe dies noch einmal aus, oder wähle Wiederholen."
+LangString Held ${LANG_FRENCH} "Quelque chose tient encore les fichiers du jeu (Windows dit $R6).$\r$\n$\r$\nRedémarre l’ordinateur et relance ceci, ou choisis Réessayer."
+LangString Held ${LANG_SPANISH} "Algo retiene aún los archivos del juego (Windows dice $R6).$\r$\n$\r$\nReinicia el ordenador y ejecuta esto otra vez, o elige Reintentar."
+LangString Held ${LANG_PORTUGUESEBR} "Algo ainda segura os arquivos do jogo (o Windows diz $R6).$\r$\n$\r$\nReinicie o computador e execute isto de novo, ou escolha Repetir."
+LangString HeldEnd ${LANG_ENGLISH} "Something still holds the game's files (Windows says $R6). Nothing was changed. Restart the computer and run this again."
+LangString HeldEnd ${LANG_AFRIKAANS} "Iets hou nog die spel se lêers vas (Windows sê $R6). Niks is verander nie. Herbegin die rekenaar en laat dit weer loop."
+LangString HeldEnd ${LANG_GERMAN} "Etwas hält die Dateien des Spiels noch fest (Windows meldet $R6). Nichts wurde geändert. Starte den Computer neu und führe dies noch einmal aus."
+LangString HeldEnd ${LANG_FRENCH} "Quelque chose tient encore les fichiers du jeu (Windows dit $R6). Rien n’a été changé. Redémarre l’ordinateur et relance ceci."
+LangString HeldEnd ${LANG_SPANISH} "Algo retiene aún los archivos del juego (Windows dice $R6). No se ha cambiado nada. Reinicia el ordenador y ejecuta esto otra vez."
+LangString HeldEnd ${LANG_PORTUGUESEBR} "Algo ainda segura os arquivos do jogo (o Windows diz $R6). Nada foi mudado. Reinicie o computador e execute isto de novo."
+LangString Full ${LANG_ENGLISH} "The new files could not be written. Is the disk full? Nothing was changed."
+LangString Full ${LANG_AFRIKAANS} "Die nuwe lêers kon nie geskryf word nie. Is die skyf vol? Niks is verander nie."
+LangString Full ${LANG_GERMAN} "Die neuen Dateien konnten nicht geschrieben werden. Ist die Festplatte voll? Nichts wurde geändert."
+LangString Full ${LANG_FRENCH} "Les nouveaux fichiers n’ont pas pu être écrits. Le disque est-il plein ? Rien n’a été changé."
+LangString Full ${LANG_SPANISH} "No se pudieron escribir los archivos nuevos. ¿Está lleno el disco? No se ha cambiado nada."
+LangString Full ${LANG_PORTUGUESEBR} "Não foi possível gravar os novos arquivos. O disco está cheio? Nada foi mudado."
 Function .onInit
   StrCpy $Update 0
   StrCpy $Run 0
@@ -110,24 +158,24 @@ Section "Giantwake"
   StrCmp $R9 1 unpack
   ; still there. The game saves as it goes, so ending it loses nothing, but whoever may be playing is asked first
   StrCmp $Update 1 end
-    MessageBox MB_OKCANCEL|MB_ICONINFORMATION "Giantwake is still running, perhaps without a window.$\r$\n$\r$\nChoose OK to close it and go on." /SD IDOK IDOK end
+    MessageBox MB_OKCANCEL|MB_ICONINFORMATION "$(Running)" /SD IDOK IDOK end
     Goto giveup
   end:
-  DetailPrint "Closing Giantwake"
+  DetailPrint "$(Closing)"
   Call EndGame
   StrCpy $R8 40
   Call WaitFree
   StrCmp $R9 1 unpack
   StrCmp $Update 1 giveup
-    MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION "Something still holds the game's files (Windows says $R6).$\r$\n$\r$\nRestart the computer and run this again, or choose Retry." /SD IDCANCEL IDRETRY end
+    MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION "$(Held)" /SD IDCANCEL IDRETRY end
   giveup:
     Delete "$INSTDIR\*.new"
     SetErrorLevel 3
-    Abort "Something still holds the game's files (Windows says $R6). Nothing was changed. Restart the computer and run this again."
+    Abort "$(HeldEnd)"
   full:
     Delete "$INSTDIR\*.new"
     SetErrorLevel 4
-    Abort "The new files could not be written. Is the disk full? Nothing was changed."
+    Abort "$(Full)"
   unpack:
   ; the new files come in beside the old ones and take their places at the end, so a computer switched off halfway still has a game
   Delete "${STOP}"

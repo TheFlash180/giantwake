@@ -154,7 +154,7 @@ func _next() -> void:
 	turn += 1; var me := turn; var r: Array = await http.request_completed; if me != turn: return
 	if state != LOADING: busy = false; return
 	var body: PackedByteArray = r[3]; ahead = 0.0
-	if r[0] != OK or r[1] != 206 or body.size() != b - a + 1: busy = false; _again("No connection." if r[0] != OK else "The download page answered %d." % r[1]); return
+	if r[0] != OK or r[1] != 206 or body.size() != b - a + 1: busy = false; _again("No connection." if r[0] != OK else Words.t("The download page answered %d.") % r[1]); return
 	# to the disk on another thread: the game is being played
 	var ok := [false]; var p := _part(); await _off(func(): return _store(p, a, body), func(v): ok[0] = v); busy = false
 	if not ok[0]: _again("The disk may be full."); return
@@ -243,9 +243,9 @@ func _may_tell() -> bool:
 
 func _tell() -> void:
 	var here: bool = Game.main.menu.page == "title"
-	if state == READY and plan == "close": show_toast("Giantwake %s is ready" % new_.version, "It goes in when you close the game.")
-	elif here: show_toast("Giantwake %s is out" % new_.version, "Choose “Update” in this menu.")
-	else: show_toast("Giantwake %s is out" % new_.version, "{pause} then “Update”, whenever it suits you.")
+	if state == READY and plan == "close": show_toast(Words.t("Giantwake %s is ready") % new_.version, "It goes in when you close the game.")
+	elif here: show_toast(Words.t("Giantwake %s is out") % new_.version, "Choose “Update” in this menu.")
+	else: show_toast(Words.t("Giantwake %s is out") % new_.version, "{pause} then “Update”, whenever it suits you.")
 
 ## a small card in the top right corner. It never takes the controls.
 func show_toast(a: String, b: String, secs := 9.0) -> void:
@@ -255,7 +255,7 @@ func show_toast(a: String, b: String, secs := 9.0) -> void:
 	var p := PanelContainer.new(); p.theme = Ui.theme(); var s := Ui.box(Color(.04, .048, .056, .93), 18, 4); s.content_margin_left = 24; s.content_margin_right = 28; s.border_width_left = 4; s.border_color = Ui.AMBER; p.add_theme_stylebox_override("panel", s); p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := VBoxContainer.new(); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(Ui.label(a, 30, Ui.PALE, 2)); p.add_child(v)
 	var h := HBoxContainer.new(); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_theme_constant_override("separation", 10); v.add_child(h)
-	if b.begins_with("{"): h.add_child(Ui.Glyph.new(b.get_slice("}", 0).trim_prefix("{"), ctl, 30)); b = b.get_slice("}", 1).strip_edges()
+	b = Words.t(b); if b.begins_with("{"): h.add_child(Ui.Glyph.new(b.get_slice("}", 0).trim_prefix("{"), ctl, 30)); b = b.get_slice("}", 1).strip_edges()
 	h.add_child(Ui.label(b, 24, Color(Ui.PALE, .85)))
 	toast = p; layer.add_child(p); p.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); p.grow_horizontal = Control.GROW_DIRECTION_BEGIN; p.offset_right = -40; p.offset_left = -40; p.offset_top = 40
 	p.modulate.a = 0.0; Sound.play("ui_open", Vector3.INF, -8)
@@ -266,6 +266,6 @@ func welcome() -> void:
 	var was: String = Game.set_.version; if was == mine() or http == null: return
 	Game.set_.version = mine(); Game.save_options()
 	if FileAccess.file_exists(DIR + "tried"): DirAccess.remove_absolute(DIR + "tried")
-	if is_version(was) and newer(mine(), was): await get_tree().create_timer(3.0).timeout; show_toast("Updated to %s" % mine(), "Your journey is as you left it.", 6.0)
+	if is_version(was) and newer(mine(), was): await get_tree().create_timer(3.0).timeout; show_toast(Words.t("Updated to %s") % mine(), "Your journey is as you left it.", 6.0)
 ## "Update now" was chosen and yet this is the old version
 func missed() -> bool: return FileAccess.file_exists(DIR + "tried")

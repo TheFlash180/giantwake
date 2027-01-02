@@ -11,7 +11,7 @@ const DEFAULT := {
 	"use": [KEY_E, 0, JOY_BUTTON_Y], "recall": [KEY_R, 0, JOY_BUTTON_B], "map": [KEY_TAB, KEY_M, JOY_BUTTON_BACK], "photo": [KEY_P, 0, JOY_BUTTON_DPAD_UP], "recentre": [KEY_C, -MOUSE_BUTTON_MIDDLE, JOY_BUTTON_RIGHT_STICK], "sprint": [KEY_X, 0, JOY_BUTTON_LEFT_STICK],
 	"pause": [KEY_ESCAPE, 0, JOY_BUTTON_START], "fwd": [KEY_W, 0, -1], "back": [KEY_S, 0, -1], "left": [KEY_A, 0, -1], "right": [KEY_D, 0, -1],
 }
-const LABELS := {"jump": "Jump, glide", "kick": "Kick", "roll": "Wheel, and its speed", "brake": "Brake", "sprint": "Run faster", "tether": "Tether", "use": "Use, read", "recall": "Back to the last lamp", "map": "Map", "photo": "Photo", "recentre": "Look ahead", "fwd": "Forward", "back": "Back", "left": "Left", "right": "Right"}
+const LABELS := {"jump": "Jump, glide", "kick": "Kick", "roll": "Wheel, and its speed", "brake": "Brake", "sprint": "Run faster", "tether": "Tether", "use": "Use, read", "recall": "Back to the last lamp", "map": "Map", "photo": "Photo", "recentre": "Look ahead", "fwd": "Forward", "back": "Backward", "left": "Left", "right": "Right"}
 var pad := false            # is a controller being used right now?
 var kind := "xbox"          # xbox, ps, nintendo, deck
 var device := 0
@@ -131,7 +131,7 @@ const PADS := {
 	"nintendo": {0: "B", 1: "A", 2: "Y", 3: "X", 4: "Minus", 6: "Plus", 7: "LS", 8: "RS", 9: "L", 10: "R", 11: "Up", 12: "Down", 13: "Left", 14: "Right", 104: "ZL", 105: "ZR"},
 }
 func key_name(c: int) -> String:
-	if c < 0: return {-1: "Left click", -2: "Right click", -3: "Middle click"}.get(c, "Mouse %d" % -c)
+	if c < 0: return Words.t({-1: "Left click", -2: "Right click", -3: "Middle click"}.get(c, "Mouse %d" % -c))
 	if c == 0: return "-"
 	return {KEY_ESCAPE: "Esc", KEY_CTRL: "Ctrl"}.get(c, OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(c as Key) if DisplayServer.get_name() != "headless" else c as Key))
 func pad_name(c: int) -> String: return PADS[kind].get(c, "Button %d" % c)

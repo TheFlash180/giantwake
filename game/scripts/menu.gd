@@ -104,6 +104,7 @@ func _build() -> void:
 	for c in body.get_children(): body.remove_child(c); c.queue_free()
 	n_ = 0; tip.text = ""; tip.label_settings.font_size = Ui.size(24); keys_.clear(); (shade.material as ShaderMaterial).set_shader_parameter("full", 1.0 if page in ["map", "credits"] else (.62 if page in ["options", "journal", "rivals"] else 0.0))
 	main.paint_view(page == "paint"); call("_p_" + page); _foot(); _focus()
+	for v in body.get_children(): if v is VBoxContainer: for l in v.get_children(): if l is Label: Ui.fit(l, root.size.x - v.position.x - 90.0)
 	body.modulate.a = 0.0; body.position.x = -16; if tw: tw.kill()
 	tw = create_tween().set_parallel().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS); tw.tween_property(body, "modulate:a", 1.0, .16); tw.tween_property(body, "position:x", 0.0, .2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
@@ -136,7 +137,7 @@ func _b(v: Container, text: String, act: Callable, px := 32.0) -> Button: var b 
 func _tabs(v: Container) -> void:
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 26); v.add_child(h)
 	for i in TABS[page].size():
-		var b := Button.new(); b.text = TABS[page][i]; b.flat = true; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_size_override("font_size", Ui.size(28)); b.add_theme_color_override("font_color", Ui.AMBER if i == tab else Color(Ui.PALE, .5)); b.pressed.connect(_tab.bind(i)); h.add_child(b)
+		var b := Button.new(); b.text = Words.t(TABS[page][i]); b.flat = true; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_size_override("font_size", Ui.size(28)); b.add_theme_color_override("font_color", Ui.AMBER if i == tab else Color(Ui.PALE, .5)); b.pressed.connect(_tab.bind(i)); h.add_child(b)
 	v.add_child(Ui.gap(14))
 func _scroll(v: Container, h: float) -> VBoxContainer:
 	var s := ScrollContainer.new(); s.custom_minimum_size = Vector2(v.custom_minimum_size.x, h); s.follow_focus = true; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(s)
@@ -151,7 +152,7 @@ func _p_title() -> void:
 	if range(1, Game.SLOTS + 1).any(func(i): return i != Game.set_.slot and Game.used(i)): _b(v, "Journeys", open.bind("journeys"))
 	_b(v, "Options", open.bind("options")); _b(v, "Credits", open.bind("credits")); _b(v, "Quit", main.quit); _update_line(v)
 	if Trouble.found: v.add_child(Ui.gap(10)); var tb := Ui.button("The game stopped by itself last time", open.bind("trouble"), 26); tb.set_meta("n", 91); v.add_child(tb)
-	var ver := Ui.label("Version " + str(ProjectSettings.get_setting("application/config/version")), 20, Color(Ui.PALE, .7)); ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); ver.position += Vector2(-40, -30); ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN; body.add_child(ver)
+	var ver := Ui.label(Words.t("Version ") + str(ProjectSettings.get_setting("application/config/version")), 20, Color(Ui.PALE, .7)); ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); ver.position += Vector2(-40, -30); ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN; body.add_child(ver)
 
 ## a new journey goes where nothing is lost; only when all three are in use must one make room
 func _fresh() -> void:
@@ -162,7 +163,7 @@ func _go(i: int) -> void:
 	else: Game.choose(i); main.restart()
 func _slots(v: Container, act: Callable) -> void:
 	for i in range(1, Game.SLOTS + 1):
-		var t := Game.tell(i); var b := _b(v, "Journey %d" % i, act.bind(i), 36); b.set_meta("slot", i); _say(b, ("The one you played last." if i == Game.set_.slot else "") if t != "" else "Nobody has set out here yet.")
+		var t := Game.tell(i); var b := _b(v, Words.t("Journey %d") % i, act.bind(i), 36); b.set_meta("slot", i); _say(b, ("The one you played last." if i == Game.set_.slot else "") if t != "" else "Nobody has set out here yet.")
 		var m := MarginContainer.new(); m.add_theme_constant_override("margin_left", 22); m.add_child(Ui.label(t if t != "" else "New", 26, Ui.AMBER if i == Game.set_.slot else Ui.DIM)); v.add_child(m); v.add_child(Ui.gap(12))
 func _p_journeys() -> void: var v := _col(110, _hh() * .2, 760); _head(v, "Journeys"); _slots(v, _go); _b(v, "Back", back, 28)
 func _p_room() -> void:
@@ -170,7 +171,7 @@ func _p_room() -> void:
 var again_ := 1
 
 func _p_sure() -> void:
-	var v := _col(110, _hh() * .3); _head(v, "Begin journey %d again?" % again_); var l := Ui.label("The giants go back to sleep. Your run times and paints stay.", 28, Ui.DIM); v.add_child(l); v.add_child(Ui.gap(24))
+	var v := _col(110, _hh() * .3); _head(v, Words.t("Begin journey %d again?") % again_); var l := Ui.label("The giants go back to sleep. Your run times and paints stay.", 28, Ui.DIM); v.add_child(l); v.add_child(Ui.gap(24))
 	_b(v, "No, go back", back); _b(v, "Yes, begin again", func(): Game.choose(again_); Game.new_game(); main.restart())
 
 func _p_pause() -> void:
@@ -180,7 +181,7 @@ func _p_pause() -> void:
 ## one more line under the others, only while there is something new
 func _update_line(v: Container) -> void:
 	var u := Updates; if not u.state in [u.FOUND, u.LOADING, u.READY, u.STUCK]: return
-	v.add_child(Ui.gap(10)); var b := Ui.button("Update to %s" % u.new_.version, open.bind("update"), 30); b.add_theme_color_override("font_color", Ui.AMBER); b.set_meta("n", 90); v.add_child(b)
+	v.add_child(Ui.gap(10)); var b := Ui.button(Words.t("Update to %s") % u.new_.version, open.bind("update"), 30); b.add_theme_color_override("font_color", Ui.AMBER); b.set_meta("n", 90); v.add_child(b)
 
 func _p_trouble() -> void:
 	var v := _col(110, _hh() * .2, 860); _head(v, "Sorry about last time")
@@ -190,7 +191,7 @@ func _p_trouble() -> void:
 
 func _p_update() -> void:
 	if is_instance_valid(Updates.toast): Updates.toast.queue_free()
-	var u := Updates; var nw: String = u.new_.get("version", ""); var mb := " (%d MB)" % roundi(u.new_.get("size", 0) / 1048576.0)
+	var u := Updates; var nw: String = u.new_.get("version", ""); var mb := Words.t(" (%d MB)") % roundi(u.new_.get("size", 0) / 1048576.0)
 	var v := _col(110, _hh() * .13, 900); _head(v, "Giantwake %s" % nw if nw != "" else "Up to date")
 	if nw == "" or u.state == u.NONE: _b(v, "Back", back); return
 	if u.missed(): v.add_child(Ui.label("The last try did not go in. Nothing is lost, and you can try again.", 26, Ui.AMBER)); v.add_child(Ui.gap(12))
@@ -199,22 +200,22 @@ func _p_update() -> void:
 	if u.by_hand: _b(v, "Open the download page", func(): OS.shell_open(u.HOME + "/latest"), 36); _b(v, "Back", back); return
 	match u.state:
 		u.FOUND:
-			_say(_b(v, "Update now" + mb, u.begin.bind("now"), 36), "The game closes, updates and opens again. Your journey is kept.")
-			_say(_b(v, "Update when I close the game" + mb, func(): u.begin("close"); back()), "It is fetched while you play and goes in after you leave. Your journey is kept.")
+			_say(_b(v, Words.t("Update now") + mb, u.begin.bind("now"), 36), "The game closes, updates and opens again. Your journey is kept.")
+			_say(_b(v, Words.t("Update when I close the game") + mb, func(): u.begin("close"); back()), "It is fetched while you play and goes in after you leave. Your journey is kept.")
 			_say(_b(v, "Not now", func(): u.later(); back()), "Your version goes on working. The choice stays in this menu.")
 		u.LOADING:
 			var l := Ui.label("", 27, Ui.PALE); var bar := ColorRect.new(); bar.color = Color(Ui.PALE, .14); bar.custom_minimum_size = Vector2(620, 6); bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; var k := ColorRect.new(); k.color = Ui.AMBER; k.size = Vector2(0, 6); bar.add_child(k)
 			v.add_child(l); v.add_child(Ui.gap(8)); v.add_child(bar); v.add_child(Ui.gap(20))
-			var show_ := func(): k.size.x = 620.0 * u.share(); l.text = "Fetching the update: %d%%" % int(u.share() * 100.0) + ("" if u.plan == "now" else ".  You can go on playing.")
+			var show_ := func(): k.size.x = 620.0 * u.share(); l.text = Words.t("Fetching the update: %d%%") % int(u.share() * 100.0) + ("" if u.plan == "now" else Words.t(".  You can go on playing."))
 			show_.call(); var t := Timer.new(); t.wait_time = .1; t.autostart = true; t.timeout.connect(show_); bar.add_child(t)
 			if u.plan == "now": _say(_b(v, "Go on playing, update when I close the game", func(): u.begin("close"); back(), 32), "Going back does the same.")
 			else: _say(_b(v, "Update now, as soon as it is here", u.begin.bind("now"), 32), "The game closes, updates and opens again. Your journey is kept."); _b(v, "Back", back)
 			_b(v, "Stop", func(): u.later(); back())
 		u.READY:
 			v.add_child(Ui.label("It is here, and goes in when you close the game.", 27, Ui.PALE)); v.add_child(Ui.gap(10))
-			_say(_b(v, "Back", back, 34), ""); _say(_b(v, "Update now", u.begin.bind("now")), "The game closes, updates and opens again. Your journey is kept.")
+			_say(_b(v, "Back", back, 34), ""); _say(_b(v, Words.t("Update now"), u.begin.bind("now")), "The game closes, updates and opens again. Your journey is kept.")
 		u.STUCK:
-			v.add_child(Ui.label(u.last_fail + " What has arrived is kept.", 27, Ui.PALE)); v.add_child(Ui.gap(10))
+			v.add_child(Ui.label(Words.t(u.last_fail) + Words.t(" What has arrived is kept."), 27, Ui.PALE)); v.add_child(Ui.gap(10))
 			_b(v, "Try again", func(): u.begin(u.plan if u.plan != "" else "now"), 36); _b(v, "Open the download page", func(): OS.shell_open(u.HOME + "/latest")); _b(v, "Not now", func(): u.later(); back())
 
 ## the speed test: what it is, then only a thin bar while it runs, then what came out
@@ -226,7 +227,7 @@ func _p_bench() -> void:
 	var v := _col(110, _hh() * .13, 900); _head(v, "Speed test"); var go := func(): main.speed_test()
 	if main.benched.is_empty():
 		v.add_child(Ui.label("Four views in all four qualities, then two of them again and again with one thing left out. It takes about two minutes. Leave the game alone meanwhile.", 27, Color(Ui.PALE, .88))); v.add_child(Ui.gap(22)); _b(v, "Start", go, 36); _b(v, "Back", back); return
-	for r in main.benched: _info(v, r[0] + (" (chosen now)" if r[0] == Gfx.NAMES[main.gfx.level] else ""), "%d pictures a second, slowest 1 in 100: %d" % [r[1], roundi(1000.0 / maxf(r[2], .01))], true)
+	for r in main.benched: _info(v, Words.t(r[0]) + (Words.t(" (chosen now)") if r[0] == Gfx.NAMES[main.gfx.level] else ""), Words.t("%d pictures a second, slowest 1 in 100: %d") % [r[1], roundi(1000.0 / maxf(r[2], .01))], true)
 	v.add_child(Ui.gap(16)); _say(_b(v, "Open the folder with the report", main.gauge.show_folder, 32), "The file speed_test.txt says it all in full. Send it along with what you think of the game: it is never sent by itself."); _b(v, "Once more", go, 28); _b(v, "Back", back, 28)
 
 func _p_credits() -> void:
@@ -237,7 +238,7 @@ func _p_credits() -> void:
 func _p_paint() -> void:
 	var v := _col(110, 110, 560); _head(v, "Paint"); var s := _scroll(v, _hh() - 420)
 	for i in Story.PAINTS.size():
-		var p: Array = Story.PAINTS[i]; var ok: bool = main.has_paint(i); var b := _b(s, p[0] + ("" if ok else ("   everything" if i == Rest.paint() else "   %d sparks" % p[3] if p[3] else "   %d gold runs" % p[4])), func(): Game.S.paint = i; Game.dirty = true; main.apply_paint(); _build(), 28)
+		var p: Array = Story.PAINTS[i]; var ok: bool = main.has_paint(i); var b := _b(s, Words.t(p[0]) + ("" if ok else (Words.t("   everything") if i == Rest.paint() else Words.t("   %d sparks") % p[3] if p[3] else Words.t("   %d gold runs") % p[4])), func(): Game.S.paint = i; Game.dirty = true; main.apply_paint(); _build(), 28)
 		b.disabled = not ok; b.focus_mode = Control.FOCUS_ALL if ok else Control.FOCUS_NONE; if Game.S.paint == i: b.add_theme_color_override("font_color", Ui.AMBER)
 		b.focus_entered.connect(func(): main.try_paint(i))
 
@@ -245,36 +246,36 @@ func _p_journal() -> void:
 	var v := _col(110, 100, 900); _head(v, "Journal"); _tabs(v); var s := _scroll(v, _hh() - 420)
 	if tab == 0:
 		var n: int = Game.S.sparks.size()
-		for id in Game.ORDER: var on: bool = Game.is_awake(id); _info(s, id.capitalize() if on or id in Game.S.met else "?", (Story.TITLES[id] + "   gave you " + Story.GIFT[id][0].to_lower()) if on else ("asleep" if id in Game.S.met else "not yet found"), on)
-		s.add_child(Ui.gap(16)); _info(s, "The whole journey", "%d%%" % Rest.percent(main), true); _info(s, "Sparks", "%d of %d" % [n, main.spark_total()], n > 0)
-		for g in Game.GIFTS: _info(s, "   at %d sparks" % g[0], g[2] if n >= g[0] else g[2].get_slice(":", 0), n >= g[0])
-		s.add_child(Ui.gap(16)); _info(s, "Mites knocked off", str(Game.S.mites), true); _info(s, "Time on the road", "%d h %02d min" % [int(Game.S.played) / 3600, (int(Game.S.played) / 60) % 60], true)
+		for id in Game.ORDER: var on: bool = Game.is_awake(id); _info(s, id.capitalize() if on or id in Game.S.met else "?", (Words.t(Story.TITLES[id]) + Words.t("   gave you ") + Words.low(Words.t(Story.GIFT[id][0]))) if on else (Words.t("asleep") if id in Game.S.met else Words.t("not yet found")), on)
+		s.add_child(Ui.gap(16)); _info(s, "The whole journey", "%d%%" % Rest.percent(main), true); _info(s, "Sparks", Words.t("%d of %d") % [n, main.spark_total()], n > 0)
+		for g in Game.GIFTS: _info(s, Words.t("   at %d sparks") % g[0], Words.t(g[2]) if n >= g[0] else Words.t(g[2]).get_slice(":", 0).strip_edges(), n >= g[0])
+		s.add_child(Ui.gap(16)); _info(s, "Mites knocked off", str(Game.S.mites), true); _info(s, "Time on the road", Words.t("%d h %02d min") % [int(Game.S.played) / 3600, (int(Game.S.played) / 60) % 60], true)
 	elif tab == 1:
 		for i in Story.STONES.size():
-			var on: bool = ("stone%d" % i) in Game.S.stones; _info(s, Story.STONES[i][2].replace("\n", " ") if on else "A stone you have not read yet", "", on)
+			var on: bool = ("stone%d" % i) in Game.S.stones; _info(s, Words.t(Story.STONES[i][2]).replace("\n", " ") if on else Words.t("A stone you have not read yet"), "", on)
 	else:
 		for i in Story.RUNS.size():
-			var k: String = "run%d" % i; var t: float = Game.S.times.get(k, 0.0); _info(s, Story.RUNS[i][0], _time(t, main.runs.held(i), main.runs.held_par(i), "not yet run"), t > 0.0)
-		for id in Game.ORDER: if Game.is_awake(id): var t2: float = Game.S.times.get("climb_" + id, 0.0); _info(s, "Up " + id.capitalize() + ", ground to heart", _time(t2, main.runs.climb_medal(id), Runs.CLIMBS[id], "not yet timed"), t2 > 0.0)
+			var k: String = "run%d" % i; var t: float = Game.S.times.get(k, 0.0); _info(s, Story.RUNS[i][0], _time(t, main.runs.held(i), main.runs.held_par(i), Words.t("not yet run")), t > 0.0)
+		for id in Game.ORDER: if Game.is_awake(id): var t2: float = Game.S.times.get("climb_" + id, 0.0); _info(s, Words.t("Up %s, ground to heart") % id.capitalize(), _time(t2, main.runs.climb_medal(id), Runs.CLIMBS[id], Words.t("not yet timed")), t2 > 0.0)
 		s.add_child(Ui.gap(16)); _say(_b(s, "Friends' rides", open.bind("rivals"), 28), "Race against a friend's best rides, and send them yours.")
 
 func _p_rivals() -> void:
 	var rv: Rivals = main.runs.rivals; rv.read(); var v := _col(110, 100, 900); _head(v, "Friends' rides")
 	var l := Ui.label("Your best rides go into one small file. Send it to a friend by hand, and put theirs in the same folder: it then rides with you as an amber ghost. Give each file your friend's name.", 25, Color(Ui.PALE, .85)); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 900; v.add_child(l); v.add_child(Ui.gap(18))
-	_say(_b(v, "Write my file and open the folder", func(): main.hud.note("Written: " + Rivals.MINE if rv.write() else "No rides yet: finish a run first"); rv.folder(), 32), "The file is called “%s”. Nothing is ever sent by itself." % Rivals.MINE)
+	_say(_b(v, "Write my file and open the folder", func(): main.hud.note(Words.t("Written: ") + Rivals.MINE if rv.write() else Words.t("No rides yet: finish a run first")); rv.folder(), 32), Words.t("The file is called “%s”. Nothing is ever sent by itself.") % Rivals.MINE)
 	_b(v, "Look for new files", _again, 28); _b(v, "Back", back, 28); v.add_child(Ui.gap(14)); var s := _scroll(v, _hh() - 640)
 	for f in rv.friends:
 		var won := 0; for i in f.runs: var tm: float = Game.S.times.get("run%d" % i, 0.0); won += int(tm > 0.0 and tm < f.runs[i][0])
-		_info(s, f.name, "%d rides, you are ahead in %d" % [f.runs.size(), won], true)
-	for n in rv.refused: _info(s, Rivals._clean(n), "not a file of rides", false)
+		_info(s, f.name, Words.t("%d rides, you are ahead in %d") % [f.runs.size(), won], true)
+	for n in rv.refused: _info(s, Rivals._clean(n), Words.t("not a file of rides"), false)
 	if rv.friends.is_empty() and rv.refused.is_empty(): s.add_child(Ui.label("No friends' files yet.", 24, Ui.DIM))
 
 ## a time, its medal, and what the next one needs
 func _time(t: float, m: int, p: Array, none: String) -> String:
-	return (Ui.clock(t) + "   " + ["finished", "bronze", "silver", "gold"][m] if t > 0.0 else none) + ("      %s %s" % [["bronze", "silver", "gold"][m], Ui.clock(p[2 - m])] if m < 3 else "")
+	return (Ui.clock(t) + "   " + Words.t(["finished", "bronze", "silver", "gold"][m]) if t > 0.0 else none) + ("      %s %s" % [Words.t(["bronze", "silver", "gold"][m]), Ui.clock(p[2 - m])] if m < 3 else "")
 
 func _info(v: Container, a: String, b: String, on: bool) -> void:
-	var r := Button.new(); r.set_meta("n", n_); n_ += 1; r.custom_minimum_size.y = Ui.size(44); r.focus_mode = Control.FOCUS_ALL; r.alignment = HORIZONTAL_ALIGNMENT_LEFT; r.text = a; r.add_theme_font_size_override("font_size", Ui.size(24)); r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if b == "" else TextServer.AUTOWRAP_OFF
+	var r := Button.new(); r.set_meta("n", n_); n_ += 1; r.custom_minimum_size.y = Ui.size(44); r.focus_mode = Control.FOCUS_ALL; r.alignment = HORIZONTAL_ALIGNMENT_LEFT; r.text = Words.t(a); r.add_theme_font_size_override("font_size", Ui.size(24)); r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if b == "" else TextServer.AUTOWRAP_OFF
 	if not on: r.add_theme_color_override("font_color", Color(Ui.PALE, .35)); r.add_theme_color_override("font_focus_color", Color(Ui.PALE, .5))
 	r.mouse_entered.connect(r.grab_focus); v.add_child(r)
 	if b != "": var l := Ui.label(b, 24, Color(Ui.AMBER if on else Ui.PALE, .9 if on else .4)); l.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE); l.offset_right = -24; l.grow_horizontal = Control.GROW_DIRECTION_BEGIN; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; r.add_child(l)
@@ -285,7 +286,7 @@ func _pick(v: Container, name_: String, k: String, vals: Array, names: Array, do
 func _slide(v: Container, name_: String, k: String, lo: float, hi: float, st: float, done := Callable(), say := "%") -> void:
 	keys_.append(k); _row(v, name_, func(): return [clampf((Game.set_[k] - lo) / (hi - lo), 0, 1), ("%d" % roundi(Game.set_[k] * (100.0 if say == "%" else 1.0))) + say], func(d): Game.set_[k] = clampf(snappedf(Game.set_[k] + d * st, st), lo, hi); if done.is_valid(): done.call())
 func _row(v: Container, name_: String, show_: Callable, ch: Callable) -> void: var r := Ui.Row.new(name_, show_, ch); r.set_meta("n", n_); n_ += 1; r.custom_minimum_size.y = Ui.size(48); v.add_child(r); _say(r, Story.TIPS.get(keys_.back() if keys_.size() else "", ""))
-func _say(b: Control, t: String) -> void: b.focus_entered.connect(func(): tip.text = t)
+func _say(b: Control, t: String) -> void: b.focus_entered.connect(func(): tip.text = Words.t(t))
 func _apply_all() -> void: root.theme = Ui.theme(); main.gfx.set_quality(Game.set_.quality); main.apply_play(); Sound.volumes()
 
 func _p_options() -> void:
@@ -298,7 +299,7 @@ func _p_options() -> void:
 			_slide(s, "Field of view", "fov", 56, 110, 2, main.apply_play, "°"); _slide(s, "Brightness", "bright", .7, 1.4, .05, main.apply_play); _pick(s, "Show the frame rate", "timer", on, yn)
 			_say(_b(s, "Speed report", main.gauge.show_folder, 26), "Opens the folder with speed.txt: how smoothly the game ran here, and where it did not. It is never sent anywhere.")
 			var bt := _b(s, "Speed test", open.bind("bench"), 26); bt.disabled = main.phase != "title"; _say(bt, "Two minutes of the same views for everybody, in every quality. It shows what this computer can do.")
-			if bt.disabled: bt.text = "Speed test (from the first screen)"
+			if bt.disabled: bt.text = Words.t("Speed test (from the first screen)")
 		1:
 			for k in [["Everything", "master"], ["Music", "music"], ["Effects", "effects"], ["Giants", "voices"]]: _slide(s, k[0], k[1], 0, 1, .05, Sound.volumes)
 			_pick(s, "Sound when the game is behind another window", "back_sound", on, yn)
@@ -306,6 +307,7 @@ func _p_options() -> void:
 			_slide(s, "Mouse speed", "sens", .2, 3, .1, main.apply_play); _slide(s, "Stick speed", "pad_sens", .3, 2.5, .1, main.apply_play); _pick(s, "Invert camera up and down", "invert", on, yn, main.apply_play); _pick(s, "Invert camera left and right", "invert_x", on, yn, main.apply_play)
 			_slide(s, "Wheel steering", "steer", .5, 2, .1, main.apply_play); _slide(s, "Speed on the giants", "road_speed", .6, 1.4, .1, main.apply_play); _slide(s, "Keeps to the middle", "keep", 0, 1.5, .25, main.apply_play); _slide(s, "Camera follows the wheel", "assist", 0, 1.5, .25, main.apply_play); _pick(s, "Wheel button", "roll_toggle", [false, true], ["Hold", "Press once"]); _pick(s, "Tether and glide", "taps", [false, true], ["Hold", "Press once"]); _pick(s, "New versions", "updates", ["ask", "auto", "off"], ["Tell me", "Update by itself", "Do not look"]); _pick(s, "Hints and marks", "hints", on, yn)
 		3:
+			_pick(s, "Language", "lang", [""] + Words.CODES, ["Automatic"] + Words.NAMES, func(): Words.use(Game.set_.lang); main.hud.reword(); _keep(); _build.call_deferred())
 			_pick(s, "Size of the letters", "text", [.85, 1.0, 1.2, 1.4], ["Small", "Normal", "Large", "Very large"], func(): root.theme = Ui.theme(); _keep(); _build.call_deferred()); _pick(s, "Dark panel behind words", "contrast", on, yn)
 			_slide(s, "Camera shake", "shake", 0, 1, .1, main.apply_play); _pick(s, "Colour of the marks", "mark", [0, 1, 2, 3, 4], ["Amber", "White", "Blue", "Green", "Pink"]); _pick(s, "View leans on magnet roads", "tilt", [1.0, .5, 0.0], ["Full", "Half", "Level"], main.apply_play); _slide(s, "Speed widens the view", "rush", 0, 1, .1, main.apply_play); _slide(s, "Lightning flashes", "flashes", 0, 1, .1); _slide(s, "Rumble", "rumble", 0, 1, .1, func(): ctl.rumble(.6, .6, .15))
 		4:
@@ -314,8 +316,8 @@ func _p_options() -> void:
 			for a in ctl.LABELS:
 				var p := ctl.pad
 				if p and ctl.code(a, 2) < 0: continue
-				var b := _b(s, ctl.LABELS[a], func(): pass, 26); _say(b, how); var c: int = ctl.code(a, 2 if p else 0); var k2: int = 0 if p else ctl.code(a, 1); var l := Ui.label(ctl.pad_name(c) + (" press" if c in [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK] and ctl.kind != "ps" else "") if p else ctl.key_name(c) + ("  or  " + ctl.key_name(k2) if k2 else ""), 24, Ui.AMBER); l.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE); l.offset_right = -24; l.grow_horizontal = Control.GROW_DIRECTION_BEGIN; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; b.add_child(l)
-				b.pressed.connect(func(): l.text = ("press a button   (%s: leave it)" % ctl.pad_name(JOY_BUTTON_START)) if p else "press a key   (Esc: leave it)"; _wait_catch(a, p))
+				var b := _b(s, ctl.LABELS[a], func(): pass, 26); _say(b, how); var c: int = ctl.code(a, 2 if p else 0); var k2: int = 0 if p else ctl.code(a, 1); var l := Ui.label(ctl.pad_name(c) + (Words.t(" press") if c in [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK] and ctl.kind != "ps" else "") if p else ctl.key_name(c) + (Words.t("  or  ") + ctl.key_name(k2) if k2 else ""), 24, Ui.AMBER); l.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE); l.offset_right = -24; l.grow_horizontal = Control.GROW_DIRECTION_BEGIN; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; b.add_child(l)
+				b.pressed.connect(func(): l.text = (Words.t("press a button   (%s: leave it)") % ctl.pad_name(JOY_BUTTON_START)) if p else Words.t("press a key   (Esc: leave it)"); _wait_catch(a, p))
 			_b(s, "Reset all keys and buttons", func(): ctl.reset_binds(); _build(), 26)
 	if tab < 4: _say(_b(s, "Reset this page", _reset.bind(keys_.duplicate()), 26), "")
 

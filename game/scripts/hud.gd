@@ -38,7 +38,7 @@ func _ready() -> void:
 	root = Control.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.theme = Ui.theme(); add_child(root)
 	marks = Marks.new(); marks.hud = self; marks.set_anchors_preset(Control.PRESET_FULL_RECT); marks.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(marks)
 	for i in 2: var b := ColorRect.new(); b.color = Color.BLACK; b.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.set_anchors_preset(Control.PRESET_TOP_WIDE if i == 0 else Control.PRESET_BOTTOM_WIDE); root.add_child(b); bars.append(b)
-	pr = _row(root, .5, .80); hint = _row(root, .5, .90); skip_l = _row(root, .5, .955); _fill(skip_l, "{jump} hold to skip", 20); skip_l.modulate.a = 0
+	pr = _row(root, .5, .80); hint = _row(root, .5, .90); skip_l = _row(root, .5, .955); reword(); skip_l.modulate.a = 0
 	note_box = VBoxContainer.new(); note_box.position = Vector2(84, 74); note_box.modulate.a = 0; root.add_child(note_box)
 	big = VBoxContainer.new(); big.set_anchors_preset(Control.PRESET_FULL_RECT); big.anchor_bottom = .44; big.alignment = BoxContainer.ALIGNMENT_CENTER; big.mouse_filter = Control.MOUSE_FILTER_IGNORE; big.modulate.a = 0; root.add_child(big)
 	words = VBoxContainer.new(); words.set_anchors_preset(Control.PRESET_FULL_RECT); words.alignment = BoxContainer.ALIGNMENT_CENTER; words.mouse_filter = Control.MOUSE_FILTER_IGNORE; words.modulate.a = 0; root.add_child(words); _panel(words); _panel(note_box)
@@ -59,10 +59,13 @@ func _panel(c: Container) -> void: c.draw.connect(func():
 	var r := Rect2(); for q in c.get_children(): if q is Control and q.size.x > 1.0 and not (q is Label and q.text == ""): var w: float = minf(q.size.x, q.get_minimum_size().x) if q is Label else q.size.x; var x: float = q.position.x + (q.size.x - w) * (.5 if q is Label and q.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else 0.0); var b := Rect2(x, q.position.y, w, q.size.y); r = b if r.size == Vector2.ZERO else r.merge(b)
 	c.draw_style_box(Ui.box(Color(.02, .025, .03, .78), 0, 6), r.grow_individual(20, 10, 20, 10)))
 
+## after another language was chosen: what is written once and stays
+func reword() -> void: _fill(skip_l, "{jump} hold to skip", 20); pr_a = ""; if hint_id != "": _show_hint(hint_id)
+
 ## "{jump} jump" becomes a button picture and a word
 func _fill(h: Container, text: String, px := 28.0) -> void:
 	for c in h.get_children(): h.remove_child(c); c.queue_free()
-	for part in text.split("{"):
+	for part in Words.t(text).split("{"):
 		if "}" in part:
 			var s := part.split("}"); h.add_child(Ui.Glyph.new(s[0], ctl, px * 1.42))
 			if s[1].strip_edges() != "": h.add_child(Ui.label(s[1].strip_edges(), px))
@@ -70,7 +73,7 @@ func _fill(h: Container, text: String, px := 28.0) -> void:
 
 func prompt(act: String, text: String) -> void:
 	pr_seen = .15; if hint_id == "heart": hint_age = 99.0; hint_t = minf(hint_t, 0.0)      # it is right here
-	if act != pr_a or text != pr_t: pr_a = act; pr_t = text; _fill(pr, "{%s} %s" % [act, text], 32)
+	if act != pr_a or text != pr_t: pr_a = act; pr_t = text; _fill(pr, "{%s} %s" % [act, Words.t(text)], 32)
 
 ## a lesson stays until it has been tried (or 25 seconds); others wait their turn, but what is right in front of Burr goes first
 const DO := {"move": "fwd", "jump": "jump", "roll": "roll", "climb": "roll", "kick": "kick", "pull": "tether", "drive": "roll", "toll": "kick", "force": "kick", "hook": "tether", "map": "map"}
@@ -93,7 +96,7 @@ func _show_hint(id: String) -> void: var t: String = Story.HINTS[id] if not (Gam
 func note(title: String, sub := "") -> void:
 	for c in note_box.get_children(): note_box.remove_child(c); c.queue_free()
 	note_box.add_child(Ui.label(title, 40, Ui.PALE, 1)); note_box.add_child(Ui.line(64))
-	if sub != "": note_box.add_child(Ui.label(sub, 26, Color(Ui.PALE, .88)))
+	if sub != "": var sl := Ui.label(sub, 26, Color(Ui.PALE, .88)); note_box.add_child(sl); Ui.fit(sl, root.size.x * .5)
 	if hint_id in ["kick", "pull", "drive", "toll", "force"]: hint_age = 99.0
 	if note_tw: note_tw.kill()
 	note_tw = create_tween(); if titled(): note_box.modulate.a = 0.0; note_tw.tween_interval(maxf(.05, big_till - clock))
@@ -102,7 +105,7 @@ func note(title: String, sub := "") -> void:
 ## a name across the middle of the screen
 func title(text: String, sub := "", secs := 4.0, act_text := "") -> void:
 	for c in big.get_children(): c.queue_free()
-	var l := Ui.label(_wide(text.to_upper()), 92, Ui.PALE, 1); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; big.add_child(l)
+	var l := Ui.label(_wide(Words.t(text).to_upper()), 92, Ui.PALE, 1); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; big.add_child(l)
 	var ln := CenterContainer.new(); ln.add_child(Ui.line(120)); big.add_child(ln)
 	if sub != "": var s := Ui.label(sub, 34, Color(Ui.PALE, .9)); s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; big.add_child(s)
 	if act_text != "": big.add_child(Ui.gap(16)); var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 12); big.add_child(h); _fill(h, act_text, 30)
@@ -118,7 +121,7 @@ static func _wide(t: String) -> String: return " ".join(t.split("")) if t.length
 func speak(text: String, by := "", secs := 0.0) -> void:
 	for c in words.get_children(): words.remove_child(c); c.queue_free()
 	words.alignment = BoxContainer.ALIGNMENT_END; words.offset_bottom = -root.size.y * (.125 if cine else .2)   # low down, clear of what it speaks of
-	for ln in text.split("\n"): var l := Ui.label(ln, 40, Ui.PALE, 1); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; words.add_child(l)
+	for ln in Words.t(text).split("\n"): var l := Ui.label(ln, 40, Ui.PALE, 1); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; words.add_child(l); Ui.fit(l, root.size.x * .86)
 	if by != "": words.add_child(Ui.gap(12)); var b := Ui.label(by, 28, Ui.AMBER); b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; words.add_child(b)
 	_words().tween_property(words, "modulate:a", 1.0, .5)
 	if secs > 0.0: words_tw.tween_interval(secs - .5); words_tw.tween_property(words, "modulate:a", 0.0, .8)
@@ -154,7 +157,7 @@ func _process(dt: float) -> void:
 	skip_l.modulate.a = move_toward(skip_l.modulate.a, .6 if cine and main.can_skip() else 0.0, dt)
 	root.visible = not (main.menu and main.menu.is_open()) or main.phase == "title"
 	marks.visible = not cine and not hidden; marks.queue_redraw()
-	fps_l.visible = Game.set_.timer; if fps_l.visible: fps_l.text = "%d fps   %.1f ms graphics card   %s" % [Engine.get_frames_per_second(), main.gfx.gpu, Gfx.NAMES[main.gfx.level]]
+	fps_l.visible = Game.set_.timer; if fps_l.visible: fps_l.text = Words.t("%d fps   %.1f ms graphics card   %s") % [Engine.get_frames_per_second(), main.gfx.gpu, Words.t(Gfx.NAMES[main.gfx.level])]
 
 class Star extends Control:
 	func _draw() -> void:

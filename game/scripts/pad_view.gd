@@ -31,15 +31,16 @@ func _draw() -> void:
 	var l := []; var rt := []
 	for k in [104, 9, 4]: l.append([at[k], ctl.pad_name(k), does(k)])
 	l.append([at.L, ctl.name_of("move"), "Walk, steer"])
-	if does(7) != "": l.append([at.L, ctl.pad_name(7) + (" press" if ctl.kind != "ps" else ""), does(7)])
+	if does(7) != "": l.append([at.L, ctl.pad_name(7) + (Words.t(" press") if ctl.kind != "ps" else ""), does(7)])
 	for q in [[11, 0, -1], [13, -1, 0], [14, 1, 0], [12, 0, 1]]: if does(q[0]) != "": l.append([d0 + Vector2(q[1], q[2]) * u * 2.0, ctl.pad_name(q[0]), does(q[0])])
 	for k in [105, 10, 6, 3, 1, 2, 0]: rt.append([at[k], ctl.pad_name(k), does(k)])
-	rt.append([at.R, ctl.name_of("look"), "Look"]); if does(8) != "": rt.append([at.R, ctl.pad_name(8) + (" press" if ctl.kind != "ps" else ""), does(8)])
+	rt.append([at.R, ctl.name_of("look"), "Look"]); if does(8) != "": rt.append([at.R, ctl.pad_name(8) + (Words.t(" press") if ctl.kind != "ps" else ""), does(8)])
 	_words(l.filter(func(q): return q[2] != ""), 0.0, o.x - 10.0, false, h + o.y); _words(rt.filter(func(q): return q[2] != ""), size.x, o.x + w + 10.0, true, h + o.y)
 
 func _words(q: Array, edge: float, inner: float, right: bool, bottom: float) -> void:
 	var fs := mini(Ui.size(22), 26); var gap := maxf(fs * 2.35, bottom / maxf(q.size(), 1) * .98); var y := fs * 1.2
 	for e in q:
+		e[2] = Words.t(e[2])
 		var wd := Ui.f_ui.get_string_size(e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; var wn := Ui.f_bold.get_string_size(e[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; var x := edge - wd if right else edge; var xn := edge - wn if right else edge
 		draw_string(Ui.f_bold, Vector2(xn, y), e[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Ui.AMBER); draw_string(Ui.f_ui, Vector2(x, y + fs * 1.05), e[2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Ui.PALE)
 		var a := Vector2(xn - 10.0 if right else edge + wn + 10.0, y - fs * .34); var k := Vector2(maxf(inner, a.x + 6.0) if not right else minf(inner, a.x - 6.0), a.y); draw_polyline([a, k, e[0]], Color(Ui.AMBER, .42), 1.5, true); draw_circle(e[0], 3.0, Color(Ui.AMBER, .8)); y += gap

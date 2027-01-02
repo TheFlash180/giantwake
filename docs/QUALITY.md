@@ -2,7 +2,7 @@
 Nothing of `ONLINE.md` is built until every **gate** here is passed. A gate is passed by a measurement or by people playing, never by an opinion.
 What this can't be: a game with a big studio's cast, film scenes and hundred hours. What it can be: a short game where nothing that is there feels cheaper than in one.
 
-## Where it stands (2 January 2027, version 1.8.9)
+## Where it stands (2 January 2027, version 1.9.0)
 | Area | Known | Not known, or not good enough |
 |---|---|---|
 | Speed | On an RTX 4070 Ti SUPER at 2560x1440 (1.8.0, four views, all at 100% 3D resolution): Low 301 to 328 pictures a second, Medium 215 to 240, High 147 to 183, Ultra 93 to 139. Slowest 1 in 100: 8.1 ms on High, 12.4 on Ultra. Against 1.3.1 the forest is faster (High 134 to 147, Ultra 80 to 93) though more is drawn; Low and Medium can't be compared, 1.3.1 ran them at 50 and 58%. Dearest on Ultra by a giant: sun shadows 2.5 ms, dark corners 1.5, ground 1.4, giants 1.1 | One very fast card only. The woods and ferns of 1.8.1 are not measured |
@@ -11,7 +11,7 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
 | Gameplay | The owner finished it and called it fun overall. Five giants, each freed its own way; 10 runs, 80 sparks; a friend's best runs can ride along | No new player has been watched. Unknown: where they get lost, what bores them, how long it lasts, whether the five feel different enough |
 | Looks | Mountains, weather, Burr, giants redone | Burr's movement is all computed. It now has gestures: dizzy, wet, proud, cold, in awe, tired of waiting |
 | Sound | Effects from real recordings, own music | Never heard on real speakers by the maker of the changes; the music was called "ok", which is not enough |
-| Comfort | Every key can change, large letters, colour choice, no-shake, level view, no flashes | English only. |
+| Comfort | Every key can change, large letters, colour choice, no-shake, level view, no flashes; six languages | No native speaker has read the translations yet. |
 | Getting it | Installer, own updates | Windows warns about an unknown maker (a certificate costs money, so this stays) |
 
 ## The work, in this order
@@ -43,13 +43,13 @@ What this can't be: a game with a big studio's cast, film scenes and hundred hou
    - Done in 1.8.8: the lake (`water.gdshader`): waves too small for a dot make it duller instead of gritty, calm lanes between gusts, and from Medium up the shore, mountains and giants mirrored in it (`mirror`; 12, 20 or 28 looks along the ray for each dot of water). Its cost on a card is not known: the speed test's "Water" line tells.
    - Done in 1.8.8: snow on giants in drifts (`drift` in `hull.gdshader`), the Widow's deck of boards (`fan`), her buried hook `anchor_rim` moved, and `check_pieces.py` now finds buried hooks (none on the others).
    - Done in 1.8.9: the Wether's horns are horn, not masonry (rings, threads, dark tip: `horn` in `hull.gdshader`); the Thresher's planters hold knee-high reeds instead of big spikes in front of the camera.
-   - Built, for 1.9.0: every lamp of every giant looked at close up (48); hanging vines with real leaves and side shoots on the Thresher and the Heron (`vine`, `ivy` in `tools/extras.py`).
+   - Done in 1.9.0: every lamp of every giant looked at close up (48); hanging vines with real leaves and side shoots on the Thresher and the Heron (`vine`, `ivy` in `tools/extras.py`).
    - **Gate:** side by side with three admired games of its size, in stills and moving, no area is clearly the weak one.
 7. **Sound and music.** Mix on real speakers and headphones; music that follows what happens; each giant recognised with eyes closed.
    - **Gate:** testers score both 4 of 5 or better.
 8. **Steadiness.** Done: after a crash the next start offers a report file to send by hand. Long runs on real machines.
    - **Gate:** 20 hours of play by testers with no crash and no lost journey.
-9. **Comfort and language.** Done: hold or press for the wheel, the tether and the glide. All words in one table, so languages can be added.
+9. **Comfort and language.** Done: hold or press for the wheel, the tether and the glide. The words in Afrikaans, German, French, Spanish and Portuguese besides English (1.9.0); next, whatever readers of those languages say sounds wrong.
    - **Gate:** the whole game with one hand's fewest buttons, and with sound off, without losing anything.
 
 ## What testers are asked

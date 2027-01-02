@@ -52,4 +52,4 @@ func _process(_dt: float) -> void:
 	var q: Variant = l[0]; var there: bool = main.pl.ride != null and main.pl.ride.giant == main.giants.get(q) if q is String else false
 	if there or Vector2(at(q).x - o.x, at(q).z - o.z).length() < (30.0 if q is String else 11.0):
 		l.pop_front(); Game.dirty = true; Sound.play("spark", Vector3.INF, -4, .85); main.ctl.rumble(.15, .3, .12)
-		main.hud.note("You are there", "%d more on your way" % l.size() if l.size() else "")
+		main.hud.note("You are there", Words.t("%d more on your way") % l.size() if l.size() else "")

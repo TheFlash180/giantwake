@@ -54,8 +54,25 @@ vec3 bloom_c(vec2 p, float one) {
 	float k = fract(noise2(p * .0085 + 77.0) * 2.6 + (one - .5) * .34);
 	return k < .30 ? vec3(.74, .72, .64) : k < .55 ? vec3(.66, .36, .012) : k < .80 ? vec3(.20, .105, .52) : vec3(.50, .07, .30);
 }
+// the keepers' village (life.gd, VILLAGE): ways trodden from the well to every door, and out where the fence is open
+float lane(vec2 q, vec2 a, vec2 b, float w) { vec2 e = b - a; float t = clamp(dot(q - a, e) / dot(e, e), 0.0, 1.0); return (1.0 - smoothstep(w * .55, w * 1.7, distance(q, a + e * t))) * (1.0 - smoothstep(.55, 1.0, t) * step(30.0, length(b))); }
+float trodden(vec2 p) {
+	vec2 q = p - vec2(-240.0, 888.0); if (dot(q, q) > 2704.0) return 0.0;
+	q += (vec2(noise2(q * .17 + 3.0), noise2(q * .17 + 31.0)) - .5) * 2.6 * smoothstep(2.0, 7.0, length(q)); float r = 1.0 - smoothstep(2.4, 4.4, length(q));
+	r = max(r, lane(q, vec2(-1.4, -0.5), vec2(-10.5, -3.6), 1.05));
+	r = max(r, lane(q, vec2(0.2, -1.5), vec2(1.5, -11.8), 1.05));
+	r = max(r, lane(q, vec2(1.5, -0.3), vec2(10.4, -2.1), 1.05));
+	r = max(r, lane(q, vec2(0.8, 1.3), vec2(6.3, 10.4), 1.05));
+	r = max(r, lane(q, vec2(-1.0, 1.1), vec2(-8.2, 9.3), 1.05));
+	r = max(r, lane(q, vec2(2.0, 0.2), vec2(49.8, 4.4), 0.85));
+	r = max(r, lane(q, vec2(-0.4, 2.0), vec2(-8.8, 45.2), 0.85));
+	r = max(r, lane(q, vec2(-1.9, -0.6), vec2(-45.9, -14.0), 0.85));
+	r = max(r, lane(q, vec2(0.7, -1.9), vec2(15.8, -41.1), 0.85));
+	return r;
+}
 // how bare the ground is where giants and wheels go (r from the control map): grass holds on in islands, more of it once the land is green
 float worn(vec2 p, float r) {
+	r = max(r, trodden(p) * .86);
 	if (r < .04) return r;
 	float i = fbm2(p * .061 + 11.0) * .72 + noise2(p * .31 + 4.0) * .28;
 	return r * (1.0 - smoothstep(.53, .69, i + (noise2(p * 1.3) - .5) * .12 + (noise2(p * 3.7 + 9.0) - .5) * .09 + (1.0 - r) * .12 + green_at(p) * .05) * .97);

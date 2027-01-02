@@ -17,6 +17,8 @@ vec3 slope_at(vec2 p, float dot_w) {
 	float gust = smoothstep(.25, .75, noise2(p * vec2(.011, .027) + t * .02 * (.5 + g_wind)) * .65 + noise2(p * vec2(.05, .09) - t * .03) * .35);      // lanes of calm between the gusts
 	return s * (.35 + g_wind * 1.1) * mix(.35, 1.25, gust);
 }
+// beside the picture it goes on as its own mirror: wrong, but mountains beside mountains, where the bare sky made a pale strip
+float inside(float x) { return 1.0 - abs(1.0 - abs(x)); }
 vec2 drops(vec2 p) {
 	vec2 s = vec2(0.0);
 	for (int i = 0; i < 2; i++) { vec2 q = p * 1.7 + float(i) * 13.7; vec2 id = floor(q); float h = hash12(id); float t = fract(TIME * .9 + h * 7.0); vec2 c = fract(q) - vec2(.3 + .4 * h, .3 + .4 * fract(h * 17.0)); float l = length(c); float w = sin((l - t * .45) * 60.0) * smoothstep(.09, .0, abs(l - t * .45)) * (1.0 - t); s += c / max(l, .01) * w; }
@@ -49,12 +51,12 @@ void fragment() {
 		float far = 3200.0, grow = pow(far / .8, 1.0 / float(mirror)), t0 = 0.0, t1 = .8 * mix(1.0, grow, fract(52.9829 * fract(dot(floor(FRAGCOORD.xy), vec2(.06711, .00584))))); float hit = 0.0; vec2 at = vec2(0.0);
 		for (int i = 0; i < mirror; i++) {
 			vec3 v = VERTEX + r * t1; vec4 c = PROJECTION_MATRIX * vec4(v, 1.0); if (c.w <= 0.0) break;
-			vec2 u = c.xy / c.w * .5 + .5; if (any(lessThan(u, vec2(0.0))) || any(greaterThan(u, vec2(1.0)))) break;
+			vec2 u = c.xy / c.w * .5 + .5; if (u.y < 0.0 || u.y > 1.0 || abs(u.x - .5) > .95) break; u.x = inside(u.x);
 			vec4 k = INV_PROJECTION_MATRIX * vec4(u * 2.0 - 1.0, textureLod(depth, u, 0.0).r, 1.0); float over = k.z / k.w - v.z;
 			if (over > 0.0 && over < (t1 - t0) * 1.5 + 2.0) {
-				float lo = t0, hi = t1; for (int j = 0; j < 5; j++) { float m = (lo + hi) * .5; vec3 v2 = VERTEX + r * m; vec4 c2 = PROJECTION_MATRIX * vec4(v2, 1.0); vec2 u2 = c2.xy / c2.w * .5 + .5; vec4 k2 = INV_PROJECTION_MATRIX * vec4(u2 * 2.0 - 1.0, textureLod(depth, u2, 0.0).r, 1.0); if (k2.z / k2.w > v2.z) { hi = m; at = u2; } else lo = m; }
+				float lo = t0, hi = t1; for (int j = 0; j < 5; j++) { float m = (lo + hi) * .5; vec3 v2 = VERTEX + r * m; vec4 c2 = PROJECTION_MATRIX * vec4(v2, 1.0); vec2 u2 = c2.xy / c2.w * .5 + .5; u2.x = inside(u2.x); vec4 k2 = INV_PROJECTION_MATRIX * vec4(u2 * 2.0 - 1.0, textureLod(depth, u2, 0.0).r, 1.0); if (k2.z / k2.w > v2.z) { hi = m; at = u2; } else lo = m; }
 				if (at == vec2(0.0)) at = u;
-				vec2 b = smoothstep(vec2(0.0), vec2(.22, .08), min(at, 1.0 - at)); hit = b.x * b.y; break;
+				hit = smoothstep(0.0, .08, min(at.y, 1.0 - at.y)); break;
 			}
 			t0 = t1; t1 *= grow;
 		}

@@ -101,10 +101,18 @@ def tuft(p,c,r=1.,h=1.6,n=22,seed=0,tint=1,layer=1,spread=.7,box=None):
     for i in range(n):
         an=g.random()*6.283; q=g.random()**.6*r; b=c+A([math.cos(an)*q,-.04,math.sin(an)*q]); b=b if box is None else A([np.clip(b[0],box[0],box[1]),b[1],np.clip(b[2],box[2],box[3])]); d=A([math.cos(an)*spread*g.uniform(.3,1),1.,math.sin(an)*spread*g.uniform(.3,1)]); leaf(p,b,d,h*g.uniform(.6,1.15),h*.13,n=(math.cos(an+1.6),0,math.sin(an+1.6)),tint=tint,layer=layer,bend=.12)
 def sheaf(p,c,h=3.4,r=.9,seed=0,tint=2,lean=(0,0,0)):
-    """a tied sheaf of straw"""
-    g=np.random.default_rng(seed); c=A(c,float); a=unit(Y+A(lean,float)); R=look(a)
-    p.lathe(c,a,[(r*1.05,0),(r*.62,h*.45),(r*.62,h*.52),(r*.95,h*.8),(0,h*.86)],seg=22,layer=0,tint=tint,solid=False); p.lathe(c+a*h*.46,a,[(r*.70,-.16),(r*.76,-.09),(r*.76,.09),(r*.70,.16)],seg=22,layer=2,solid=False)
-    for i in range(16): an=g.random()*6.283; q=g.random()*r*.8; b=c+R@A([math.cos(an)*q,math.sin(an)*q,h*.72]); leaf(p,b,a+R@A([math.cos(an),math.sin(an),0])*.55,h*.42*g.uniform(.8,1.2),.16,n=R@A([-math.sin(an),math.cos(an),0]),layer=0,tint=tint,bend=.1)
+    """a tied sheaf of straw: stalk by stalk, drawn in at the band, with ears that hang over"""
+    g=np.random.default_rng(seed); c=A(c,float); a=unit(Y+A(lean,float)); R=look(a); W=lambda q,d,z: c+R@A([math.cos(q)*d,math.sin(q)*d,z])
+    p.lathe(c,a,[(r*.86,.02),(r*.52,h*.46),(r*.52,h*.52),(r*.66,h*.74),(0,h*.76)],seg=14,layer=2,solid=False)      # the dark between the stalks
+    n=max(18,int(r*34))
+    for k in range(n):
+        q=k/n*math.tau+g.uniform(-.06,.06); tw=g.uniform(-.12,.12); e=g.uniform(.94,1.05); o=g.uniform(0,.05)*r
+        P=[W(q-tw,r*(1.0+g.uniform(-.07,.05)),.0),W(q-tw*.4,r*.76+o,h*.24),W(q,r*.60+o,h*.48),W(q+tw*.4,r*.72+o,h*.66*e),W(q+tw,r*g.uniform(.84,1.06),h*.82*e)]
+        p.tube(P,r*math.pi/n*.74,seg=5,layer=0,tint=tint)
+        if k%2==0:      # an ear
+            d=unit(P[-1]-P[-2]+R@A([math.cos(q),math.sin(q),0])*.12*r); p.lathe(P[-1]-d*.03,d,[(0,0),(r*.085,h*.04),(r*.10,h*.09),(r*.06,h*.15),(0,h*.20)],seg=6,layer=0,tint=tint,solid=False)
+    for i in range(14): an=g.random()*math.tau; u=g.random()*r*.6; leaf(p,c+R@A([math.cos(an)*u,math.sin(an)*u,h*.72]),a+R@A([math.cos(an),math.sin(an),0])*.5,h*.36*g.uniform(.8,1.2),.12,n=R@A([-math.sin(an),math.cos(an),0]),layer=0,tint=tint,bend=.1)
+    for z in (-.10,.10): p.ring(c+a*(h*.49+z*r),a,r*.74,.14*r,.15*r,bevel=.03,layer=2,seg=22,solid=False)      # the band, twice round
 def rail(p,pts,h=1.1,layer=2,r=.07,every=None,**k): p.railing(pts,h,every,r,layer,post=2,**k)
 def bowl(p,c,axis,r,layer=6,tint=0,glow=0,seg=24,depth=.6):
     """a lamp in its brass bowl"""

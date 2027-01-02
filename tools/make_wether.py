@@ -361,7 +361,7 @@ print('fleece: %d cut, %d left out of %d'%(cut,left,len(FLEECE)))
 for i,h in enumerate(HIPS): M(f'hip{i}',h,(np.sign(h[0]),0,0))
 lx=HE[-1]; M('clamp_a',(lx[0]-.4,lx[1]-.08,lx[2]+5.6),(0,0,1)); M('clamp_b',(0,F2+.1,TZ-1.5),(0,0,-1)); M('clamp_c',P3+A([-2.2,.02,.6]),(-1,0,0))
 M('gate',(0,F0+.0,-4.35),(0,0,1)); M('heart',(0,F0+1.85,TZ),(0,0,-1)); M('drip',(0,-6.4,-3)); M('ears',(0,12,-48)); M('sun',SUN,(0,0,-1))
-M('perch_left',(-18.1,2.2,-3.4),(0,0,-1)); M('perch_right',(18.1,2.2,-3.4),(1,0,0)); M('perch_brow',(0,HT+.02,-42.0),(0,0,-1)); M('perch_nave',(0,F0+.02,-7.2),(0,0,1)); M('perch_west',(-13.6,F0+.02,.2),(0,0,1)); M('perch_bells',(-6.6,F1+.02,TZ-4.4),(0,0,1)); M('perch_nest',(3.6,MT-.28,MZ+3.2),(0,0,-1)); M('perch_rump',(0,RC+.02,28.6),(0,0,-1)); M('perch_belly',P1+A([.4,.02,0]),(-.3,0,-1)); M('perch_front',(0,FC+.1,-20.1),(0,0,1))
+M('perch_left',(-18.1,2.2,-3.4),(0,0,-1)); M('perch_right',(18.1,2.2,-3.4),(1,0,0)); M('perch_brow',(0,HT+.02,-42.0),(0,0,-1)); M('perch_nave',(0,F0+.02,-7.2),(0,0,1)); M('perch_west',(-13.6,F0+.02,.2),(0,0,1)); M('perch_bells',(-6.6,F1+.02,TZ-4.4),(0,0,1)); M('perch_nest',(3.6,MT-.28,MZ+3.2),(0,0,1)); M('perch_rump',(0,RC+.02,28.6),(0,0,-1)); M('perch_belly',P1+A([.4,.02,0]),(-.3,0,-1)); M('perch_front',(0,FC+.1,-20.1),(0,0,1))
 rx=HE[1]
 for i,p_ in enumerate([(0,HT+.6,-54.8),(0,F0+.6,TZ+4.6),(rx[0]+.4,rx[1]+.5,rx[2]+6.4),(0,MT+.35,MZ+7.6),(3.6,RC+.6,30.8),(P2[0],P2[1]+.62,P2[2]),(10.8,F0+.6,9.2),(-18.1,2.8,16.2)]): M(f'spark_{i}',p_)
 def onroad(name,road,f):

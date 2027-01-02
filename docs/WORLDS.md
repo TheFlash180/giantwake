@@ -77,7 +77,7 @@ The owner wants the **whole story** to be playable together. `ONLINE.md` already
 | | Step | Done when |
 |---|---|---|
 | 1 | **Hearts**, in the valley (built, for 1.10: `scripts/hearts.gd`) | A robot and a person lose and win them back; off means exactly today's game; all tests pass |
-| 2 | **Room for more worlds** (begun: height, water, falling out, light and leaving are done; map, music and saving wait for step 4): what the game asks of the valley (ground height, water, start, light, map, music) becomes something any world can answer | The valley plays as before; an empty second world can be entered and left, saved and loaded |
+| 2 | **Room for more worlds** (begun: height, water, falling out, light, leaving and remembering are done; map and music wait for step 4): what the game asks of the valley (ground height, water, start, light, map, music) becomes something any world can answer | The valley plays as before; an empty second world can be entered and left, saved and loaded |
 | 3 | **Three rooms in plain grey** (built, a robot solves them; waiting for people to say whether they are fun): a hub, a crate with water, both together | They are fun without any looks. **If not, the idea changes here, before any art is made** | 
 | 4 | **The Sluices**, finished, with the portal and the rocket hall | One whole wing at the quality of the valley; released for people to play |
 | 5 | The other three wings, one release each | The same bar, each with something the others don't have |
@@ -89,6 +89,7 @@ The owner wants the **whole story** to be playable together. `ONLINE.md` already
 - A room is hard because of **one thought to have**, not because of more things to do. Walking back and forth is not difficulty.
 - No timing where a thought was meant: doors on plates drop at once. Where speed *is* the answer (the falling gate), it says so.
 - Help for whoever is stuck is built: after two minutes in a room Burr looks at what matters, which shines; after four one line says it, and it stays in the pause menu (`_help` in `works.gd`, off with the hints).
+- The rooms remember how they stand (`state`, `restore` in `works.gd`, kept in `user://works.json`): one small list, the same that the bell, saving and later a friend's game need. Raise `ROOMS_V` whenever a room changes. It belongs to no journey yet; step 4 moves it into one.
 - Two rooms of that kind were added (`_harder` in `works.gd`): one hub for two gates that are never both open, and a balance that Burr and two crates share. **Waiting for what the owner says of them.**
 
 Step 3 decides the most. The loose ends of `QUALITY.md` go on beside all this: speed on ordinary computers and what players report come first when they come in.

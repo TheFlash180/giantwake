@@ -1,3 +1,9 @@
+**Giantwake 1.10.5**
+
+New in 1.10.5:
+
+- **The test rooms remember you:** leave the second world and come back at your last lamp, with doors, crates and water as you left them. The pause menu there can begin the rooms again.
+
 **Giantwake 1.10.4**
 
 New in 1.10.4:

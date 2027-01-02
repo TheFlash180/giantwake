@@ -177,7 +177,8 @@ func _p_sure() -> void:
 func _p_pause() -> void:
 	var v := _col(110, _hh() * (.13 if Updates.state in [Updates.NONE, Updates.LOOKING] or Game.set_.text < 1.1 else .03)); _head(v, "Resting"); v.add_child(Ui.label(main.goal_text(), 26, Ui.AMBER)); v.add_child(Ui.gap(14)); _b(v, "Carry on", close, 38); if Game.place == "valley": _b(v, "Map", open.bind("map")); _b(v, "Journal", open.bind("journal"))
 	_b(v, "Paint", open.bind("paint")); _b(v, "Take a photo", main.photo.bind(true))
-	_b(v, "Options", open.bind("options")); _b(v, "Leave to title", func(): Game.save_game(); main.restart()); _b(v, "Quit the game", main.quit); _update_line(v)
+	_b(v, "Options", open.bind("options")); if Game.place == "works": _b(v, "Begin the rooms again", main.afresh)
+	_b(v, "Leave to title", func(): Game.save_game(); main.restart()); _b(v, "Quit the game", main.quit); _update_line(v)
 
 ## one more line under the others, only while there is something new
 func _update_line(v: Container) -> void:
@@ -307,7 +308,7 @@ func _p_options() -> void:
 		2:
 			_slide(s, "Mouse speed", "sens", .2, 3, .1, main.apply_play); _slide(s, "Stick speed", "pad_sens", .3, 2.5, .1, main.apply_play); _pick(s, "Invert camera up and down", "invert", on, yn, main.apply_play); _pick(s, "Invert camera left and right", "invert_x", on, yn, main.apply_play)
 			_slide(s, "Wheel steering", "steer", .5, 2, .1, main.apply_play); _slide(s, "Speed on the giants", "road_speed", .6, 1.4, .1, main.apply_play); _slide(s, "Keeps to the middle", "keep", 0, 1.5, .25, main.apply_play); _slide(s, "Camera follows the wheel", "assist", 0, 1.5, .25, main.apply_play); _pick(s, "Wheel button", "roll_toggle", [false, true], ["Hold", "Press once"]); _pick(s, "Tether and glide", "taps", [false, true], ["Hold", "Press once"]); _pick(s, "New versions", "updates", ["ask", "auto", "off"], ["Tell me", "Update by itself", "Do not look"]); _pick(s, "Hints and marks", "hints", on, yn); _pick(s, "Hearts", "hearts", on, yn, func(): main.pl.hearts.fill())
-			if main.phase == "title": _say(_b(s, "Second world: a first try", main.to_works, 26), "Three plain rooms to try out the idea of the next world. Nothing is kept there, and your journey stays as it is. Pause, then Leave to title, comes back.")
+			if main.phase == "title": _say(_b(s, "Second world: a first try", main.to_works, 26), "Five plain rooms to try out the idea of the next world. They remember how far you got, and your journey stays as it is. Pause, then Leave to title, comes back.")
 		3:
 			_pick(s, "Language", "lang", [""] + Words.CODES, ["Automatic"] + Words.NAMES, func(): Words.use(Game.set_.lang); main.hud.reword(); _keep(); _build.call_deferred())
 			_pick(s, "Size of the letters", "text", [.85, 1.0, 1.2, 1.4], ["Small", "Normal", "Large", "Very large"], func(): root.theme = Ui.theme(); _keep(); _build.call_deferred()); _pick(s, "Dark panel behind words", "contrast", on, yn)

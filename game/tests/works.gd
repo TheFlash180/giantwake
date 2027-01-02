@@ -81,4 +81,11 @@ func harder(w: Works) -> void:
 	await go(Vector3(0, 18.5, -189), .8); await go(Vector3(6.6, 18.5, -190), .5); check(await push(c2, Vector3.LEFT, func(): return c2.now.origin.x < -6.0), "the second across %.1v" % c2.now.origin); await go(Vector3(-4, 18.5, -189.5), .5); await go(Vector3(-6.2, 18.5, -189.4), .3); check(await push(c2, Vector3.FORWARD, func(): return c2.now.origin.z < -199.0), "and in line %.1v" % c2.now.origin)
 	await go(Vector3(0, 18.5, -195), .6); await go(Vector3(2.2, 18.6, -201.5), .4)
 	check(await hook(c1), "takes the first"); check(await tow(c1, Vector3(2.2, 18, -201.5), func(): return c1.now.origin.x > -3.4), "onto the left floor %.1v" % c1.now.origin); await secs(1.0); check(sc.u < .05, "one is not enough")
-	await go(Vector3(2.2, 18.6, -199.5), .3); check(await hook(c2), "takes the second %s" % [w.crates.find_custom(func(q): return p.aim == q.ring or p.rope == q.ring)]); await tow(c2, Vector3(2.2, 18, -199.5), func(): return c2.now.origin.x > -4.0 or sc.u > .05); await secs(3.5); check(sc.u > .95 and p.global_position.y > 25.0, "up it goes with Burr (%.2f, %.1v)" % [sc.u, p.global_position]); check(await go(Vector3(0, 26.5, -216), 1.0), "out on top")
+	await go(Vector3(2.2, 18.6, -199.5), .3); check(await hook(c2), "takes the second %s" % [w.crates.find_custom(func(q): return p.aim == q.ring or p.rope == q.ring)]); await tow(c2, Vector3(2.2, 18, -199.5), func(): return c2.now.origin.x > -4.0 or sc.u > .05); await secs(3.5); check(sc.u > .95 and p.global_position.y > 25.0, "up it goes with Burr (%.2f, %.1v)" % [sc.u, p.global_position]); check(await go(Vector3(0, 26.5, -216), 1.0), "out on top"); await secs(1.5)
+	# what is remembered: everything stands as it stood
+	var s: Dictionary = JSON.parse_string(JSON.stringify(w.state())); for q in w.crates: q.put_back()
+	for q in w.hubs: q.k = 0.0 if q.k > .5 else 1.0
+	w.solved.clear(); p.put(Vector3(0, 1, 2)); await secs(1.5); w.restore(s); await secs(2.0); var n: Dictionary = JSON.parse_string(JSON.stringify(w.state())); var off := 0.0
+	for i in w.crates.size(): for e in 3: off = maxf(off, absf(n.crates[i][e] - s.crates[i][e]))
+	for i in w.hubs.size(): off = maxf(off, absf(n.hubs[i] - s.hubs[i]))
+	print("    ", s, "\n    ", n); check(n.solved == s.solved and p.global_position.distance_to(w.lamps[w.at_lamp][0].origin) < 2.5, "back at the last lamp, what was solved is solved"); check(off < .1, "and every crate and hub where it was (%.2f)" % off)

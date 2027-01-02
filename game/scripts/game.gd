@@ -64,7 +64,7 @@ func choose(i: int) -> void:
 func started() -> bool: return S.played > 5.0
 
 func save_game() -> void:
-	if testing or not dirty or place != "valley": return      # the other worlds keep nothing yet, and must never write over the valley
+	if testing or not dirty or place != "valley": return      # another world keeps its own file, and must never write over the valley
 	dirty = false
 	var f := FileAccess.open(path(set_.slot) + ".new", FileAccess.WRITE)
 	if f == null: dirty = true; return     # not written: try again

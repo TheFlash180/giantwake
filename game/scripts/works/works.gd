@@ -8,6 +8,7 @@ var crates: Array[Crate] = []
 var hubs: Array[Hub] = []
 var lamps := []                 # [place, its light]
 var bells := []                 # [place, what it puts back]
+var slabs: Array[Slab] = []
 var gates := {}                 # name -> Slab
 var solved := {}
 var mats_ := {}
@@ -22,6 +23,7 @@ func _ready() -> void:
 	_first(w)
 	gfx = Gfx.new(); gfx.main = self; add_child(gfx); gauge = Gauge.new(self); guide = Guide.new(self); apply_play(); _gifts(); apply_paint(); boot.to(.95); await get_tree().process_frame
 	pl.put(Vector3(0, 1, 2), Vector3.FORWARD); pl.set_perch(pl.global_transform, null)
+	if not Game.testing and not Game.has("film"): restore(_kept())
 	pl.hearts.changed.connect(func(by: int): _heart(by)); pl.hearts.out.connect(_spent); pl.recalled.connect(func(): pl.hearts.fill()); pl.kicked.connect(func(): for c in crates: if c.kicked(pl): break)
 	phase = "play"
 	if Game.has("test"): boot.queue_free(); add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return
@@ -33,10 +35,41 @@ func _exit_tree() -> void: for n: Node in [weather, runs, finale, gauge, guide]:
 func _gifts() -> void: apply_gifts(); pl.can_tether = true; pl.strong = true; pl.can_glide = true
 func apply_gifts() -> void: super(); if pl: pl.can_tether = true; pl.strong = true; pl.can_glide = true
 func busy() -> bool: return going
+
+# --- what is remembered: one small list, which is also all a friend's game would have to be told
+const KEPT := "user://works.json"      # of no journey in particular, as long as these are only rooms to try things in
+const ROOMS_V := 1                     # another number whenever a room changes: what was kept of the old ones is then left alone
+var at_lamp := -1
+func state() -> Dictionary: return {v = ROOMS_V, lamp = at_lamp, solved = solved.keys(), hubs = hubs.map(func(h: Hub): return h.k), slabs = slabs.map(func(s: Slab): return [s.k, s.goal]), crates = crates.map(func(c: Crate): return [c.now.origin.x, c.now.origin.y, c.now.origin.z])}
+func restore(s: Dictionary) -> void:
+	if int(s.get("v", 0)) != ROOMS_V or not (s.get("hubs") is Array and s.get("slabs") is Array and s.get("crates") is Array and s.get("solved") is Array): return
+	if s.hubs.size() != hubs.size() or s.slabs.size() != slabs.size() or s.crates.size() != crates.size(): return
+	solved.clear(); for k: String in s.solved: if gates.has(k): solved[k] = true
+	for i in hubs.size(): hubs[i].k = clampf(s.hubs[i], 0.0, 1.0); hubs[i].turned.emit(hubs[i].k)
+	for i in slabs.size(): var q := slabs[i]; q.k = clampf(s.slabs[i][0], 0.0, 1.0); q.goal = s.slabs[i][1]; q.fresh = true; q.move_to(q.from * (q.way.call(q.k) as Transform3D))
+	for w: Pool in (Game.world as WorksWorld).pools: w.y = w.goal; w._show()
+	for i in crates.size(): var c := crates[i]; c.v = Vector3.ZERO; c.fresh = true; c.move_to(Transform3D(c.home.basis, Vector3(s.crates[i][0], s.crates[i][1], s.crates[i][2])))
+	at_lamp = clampi(int(s.get("lamp", -1)), -1, lamps.size() - 1)
+	if at_lamp >= 0:
+		var t: Transform3D = lamps[at_lamp][0]; pl.perch_key = str(t.origin); pl.set_perch(t, null); pl.put(t.origin + Vector3.UP, Vector3.FORWARD)
+		for q in lamps: q[1].set_shader_parameter("power", 1.3 if q == lamps[at_lamp] else .1)
+func _kept() -> Dictionary:
+	if not FileAccess.file_exists(KEPT): return {}
+	var j := JSON.new(); return j.data if j.parse(FileAccess.get_file_as_string(KEPT)) == OK and j.data is Dictionary else {}
+func keep() -> void:
+	if Game.testing or phase != "play" or Game.has("film"): return
+	var f := FileAccess.open(KEPT + ".new", FileAccess.WRITE); if f == null: return
+	var ok := f.store_string(JSON.stringify(state())); f.close(); if ok: DirAccess.rename_absolute(KEPT + ".new", KEPT)
+func afresh() -> void:
+	if phase == "leave": return
+	phase = "leave"; menu.close(); get_tree().paused = false; await hud.fade(1.0, .5).finished; Sound.cut(); if FileAccess.file_exists(KEPT): DirAccess.remove_absolute(KEPT)
+	get_tree().reload_current_scene()
+func quit() -> void: keep(); super()
+
 ## back to the valley, as it was left
 func restart() -> void:
 	if phase == "leave": return
-	phase = "leave"; menu.close(); get_tree().paused = false; await hud.fade(1.0, .5).finished; Sound.cut(); Game.S = Game.FRESH.duplicate(true); Game.load_game(); Game.dirty = false; Game.place = "valley"; get_tree().change_scene_to_file("res://scenes/main.tscn")
+	keep(); phase = "leave"; menu.close(); get_tree().paused = false; await hud.fade(1.0, .5).finished; Sound.cut(); Game.S = Game.FRESH.duplicate(true); Game.load_game(); Game.dirty = false; Game.place = "valley"; get_tree().change_scene_to_file("res://scenes/main.tscn")
 func can_skip() -> bool: return false
 func travel_spots() -> Array: return []
 func goal_text() -> String: return ROOMS[room][1] if told else "Find what wants turning"
@@ -76,7 +109,7 @@ func _physics_process(_dt: float) -> void:
 		for l in lamps: if o.distance_squared_to(l[0].origin) < 5.0 and p.grounded and not p.frozen:
 			p.hearts.fill()
 			if p.perch_key != str(l[0].origin):
-				p.perch_key = str(l[0].origin); p.set_perch(l[0], null); Sound.play("perch")
+				p.perch_key = str(l[0].origin); p.set_perch(l[0], null); Sound.play("perch"); at_lamp = lamps.find(l); keep()
 				for q in lamps: q[1].set_shader_parameter("power", 1.3 if q == l else .1)
 		for b in bells: if o.distance_squared_to(b[0]) < 6.0:
 			prompt("use", "Put everything back")
@@ -101,7 +134,7 @@ func block(a: Vector3, b: Vector3, c := WALL) -> void:
 func hub(at: Vector3, look: Vector3, rate := .3, slip := 0.0) -> Hub: var h := Hub.new(Transform3D(Basis.looking_at(look, Vector3.UP), at), mat(MOVES), rate, slip); h.by = crew; add_child(h); hubs.append(h); return h
 func crate(at: Vector3, size := 1.5) -> Crate: var c := Crate.new(Transform3D(Basis.IDENTITY, at), mat(LOOSE), size); c.by = crew; add_child(c); crates.append(c); return c
 func plate(at: Vector3, s := 2.4) -> Plate: var p := Plate.new(at, s); p.things = crates; p.by = crew; add_child(p); return p
-func slab(at: Transform3D, size: Vector3, off: Vector3, w: Callable, speed := 1.0) -> Slab: var s := Slab.new(at, size, off, mat(MOVES), w); s.speed = speed; add_child(s); return s
+func slab(at: Transform3D, size: Vector3, off: Vector3, w: Callable, speed := 1.0) -> Slab: var s := Slab.new(at, size, off, mat(MOVES), w); s.speed = speed; add_child(s); slabs.append(s); return s
 func pool(a: Vector3, b: Vector3, y: float) -> Pool: var p := Pool.new(AABB(a, b - a), y); add_child(p); (Game.world as WorksWorld).pools.append(p); return p
 func lamp(at: Vector3) -> void:
 	var g := Props.glow(Color(1.0, .7, .3), .1); var n := Props.make("perch", g); n.position = at; add_child(n); lamps.append([Transform3D(Basis.IDENTITY, at), g])
@@ -117,7 +150,7 @@ func door(key: String, y: float, z: float, seen := false) -> Slab:
 	var s := slab(Transform3D(Basis.IDENTITY, Vector3(0, y + 2.2, z)), Vector3(4.9, 4.3, .5), Vector3.ZERO, func(k: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3.UP * 4.3 * k), .8); gates[key] = s; return s
 func solve(key: String) -> void:
 	if solved.has(key): return
-	solved[key] = true; gates[key].goal = 1.0; Sound.play("clamp_break", gates[key].global_position, 2); Fx.burst("shine", gates[key].global_position, Vector3.UP, 2.0); pl.ctl.rumble(.5, .6, .3); burr.mood = 1.0
+	solved[key] = true; gates[key].goal = 1.0; Sound.play("clamp_break", gates[key].global_position, 2); Fx.burst("shine", gates[key].global_position, Vector3.UP, 2.0); pl.ctl.rumble(.5, .6, .3); burr.mood = 1.0; keep()
 
 ## a door held open by a plate: it falls shut when Burr steps off, and stays open once something lies there
 func held_by(on: bool, stays: bool, key: String) -> void:
@@ -165,7 +198,7 @@ func _harder() -> void:
 	lamp(Vector3(-3, 18, -185)); block(Vector3(-8, 9, -204.5), Vector3(-4.5, 18, -197.2), FLOOR); block(Vector3(-.5, 9, -204.5), Vector3(8, 18, -197.2), FLOOR); block(Vector3(-4.5, 9, -204.5), Vector3(-.5, 9.6, -197.2), FLOOR); block(Vector3(-8, 9, -236), Vector3(8, 26, -204.5), FLOOR)
 	road([[Vector3(-4.5, 9.6, -197.504), Vector3(-.5, 18.004, -197.2)], [Vector3(-4.5, 17.8, -197.504), Vector3(-.5, 18.004, -195.7)]])
 	var c1 := crate(Vector3(-6.3, 18.76, -189)); var c2 := crate(Vector3(4, 18.76, -192))
-	var sc := Balance.new(Vector3(-2.5, 17.9, -201.0), Vector3(3.3, 18.05, -201.0), Vector3(3.9, .3, 6.9), 8.0, mat(MOVES)); sc.things = [c1, c2]; sc.by = crew; add_child(sc); gates["five"] = sc.right
+	var sc := Balance.new(Vector3(-2.5, 17.9, -201.0), Vector3(3.3, 18.05, -201.0), Vector3(3.9, .3, 6.9), 8.0, mat(MOVES)); sc.things = [c1, c2]; sc.by = crew; add_child(sc); gates["five"] = sc.right; slabs.append(sc.left); slabs.append(sc.right)
 	bell(Vector3(6.5, 18, -185), func(): c1.put_back(); c2.put_back())
 	lamp(Vector3(0, 26, -216))
 

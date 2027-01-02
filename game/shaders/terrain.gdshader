@@ -102,8 +102,8 @@ void fragment() {
 			t.c *= mix(1.0, .55 + .5 * lg + .28 * br + .22 * sm, fm); N = normalize(N + vec3(br - .5, (lg - .5) * 1.5 + (sm - .5) * .5, br - .5) * .62 * fm * cliff);
 			// steps a man high, dark under each edge, and cracks that run down between them
 			float bend = noise2(vec2(al * .05, 9.0)) * 5.0 + noise2(vec2(al * .21, 4.0)) * 1.3, fl = (wp.y + bend) * .30, st = fract(fl), id = floor(fl), on = smoothstep(.35, .6, noise2(vec2(al * .045 + id * 7.3, id * 1.7)));
-			float w = fwidth(fl), edge2 = smoothstep(.0, .10 + w, st) * smoothstep(1.0, .82 - w, st), ck = noise2(vec2(al * .42 + id * 3.1, wp.y * .07)), line = smoothstep(.055 + w * .2, .0, abs(ck - .5));
-			float keep = smoothstep(.9, .25, w) * (1.0 - far * .6);
+			float w = fwidth(fl), edge2 = smoothstep(.0, .10 + w, st) * smoothstep(1.0, .82 - w, st), ck = noise2(vec2(al * .30 + id * 3.1, wp.y * .07)), line = smoothstep(.055 + w * .2, .0, abs(ck - .5));
+			float keep = smoothstep(.9, .25, w) * (1.0 - far * .6) * smoothstep(24.0, 75.0, dist);      // from close by the grain of the stone does this, and lines would look scratched in
 			t.c *= mix(1.0, mix(.50, 1.08, edge2), on * keep) * mix(1.0, .62, line * keep * .8);
 			N = normalize(N + vec3(0.0, (st - .55) * .9 * on * keep * cliff, 0.0));
 			cliff *= 1.0 - .9 * smoothstep(.72, .9, st + (noise2(p * .9) - .5) * .35) * on * keep * smoothstep(.50, .66, up) * step(.01, 1.0 - far);      // turf holds on where a step is broad enough

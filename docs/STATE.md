@@ -17,6 +17,7 @@ All tests: `tools/test.sh <name> [--giants=heron,...] [--bare]`; `tools/check.sh
 - Friends' rides (`scripts/rivals.gd`, Journal, Runs): `rivals` writes, reads and races them, and feeds it broken and harmful files. Files lie in `user://rides/`; nothing goes over a network. In a film: `friend:Name`, then `run:0`.
 - The player's own marks on the map and in the valley: `scripts/way.gd`, tested in `pad`.
 - Young firs along the woods and low bushes on the meadow (`_young` in `flora.gd`), not solid, with their own dice so that no stone moves; `tools/film.sh x skipintro bush:20 warm:3 snap:a` (or `young:60`) goes to one. The ground casts shadows from 1600 m off (`ground_detail` in `world.gd`), or trees behind a mountain glow.
+- Hearts (`scripts/hearts.gd`, one for each Burr; test `hearts`): mites take one, lamps, waystones and beaten mites give them back, none left means the last lamp; not counted in runs and on the last road; Options, Play turns them off. In a film: `bite:1`.
 - Pictures of any moment: `tools/film.sh` (`ARGS=--quality=2` for the High preset).
 
 ## Release

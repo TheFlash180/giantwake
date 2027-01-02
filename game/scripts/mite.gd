@@ -69,9 +69,9 @@ func step(dt: float, p: Player) -> void:
 	var kicks := p.kick_t > .1 and not p.wheel
 	if d.length() < (1.95 if kicks else 1.45) and not p.frozen:
 		if p.kick_t > 0.0 or (p.wheel and p.rushing()): die(p); return
-		if hurt > 0.0: return
+		if hurt > 0.0 or p.hearts.safe > 0.0: return
 		hurt = 1.2; var up := g.hull.now.basis * node.transform.basis.y
-		p.knock(d.normalized() * 6.0 + up * 6.5); Sound.play("mite_hit", o, 3); Fx.burst("sparks", o + d * .5, up)
+		p.knock(d.normalized() * 6.0 + up * 6.5); p.hearts.take(); Sound.play("mite_hit", o, 3); Fx.burst("sparks", o + d * .5, up)
 
 ## off it goes: away from the boot, turning over and over, off one or two surfaces, and to pieces
 var air := 0.0
@@ -79,7 +79,7 @@ var fly := Vector3.ZERO
 var turn := Vector3.RIGHT
 var hits := 0
 func die(p: Player) -> void:
-	alive = false; back = 40.0; Game.S.mites += 1; Game.dirty = true; var o := at(); var up := (g.hull.now.basis * node.transform.basis.y).normalized()
+	p.hearts.give(); alive = false; back = 40.0; Game.S.mites += 1; Game.dirty = true; var o := at(); var up := (g.hull.now.basis * node.transform.basis.y).normalized()
 	var away := o - p.global_position; away = (away - up * away.dot(up)).normalized() if away.length() > .05 else p.face
 	var fc := p.face.slide(up); away = (away + (fc.normalized() * 1.2 if fc.length() > .3 else Vector3.ZERO)).normalized(); if away.length() < .5: away = up      # along the road, never into it
 	var side := up.cross(away).normalized() if absf(up.dot(away)) < .9 else node.global_basis.x.normalized()

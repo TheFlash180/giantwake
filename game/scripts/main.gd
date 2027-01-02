@@ -62,7 +62,7 @@ func _ready() -> void:
 	yard.lifts.build()
 	gfx = Gfx.new(); gfx.main = self; add_child(gfx); gauge = Gauge.new(self); add_child(gauge); guide = Guide.new(self); add_child(guide); apply_play(); apply_gifts(); apply_paint(); boot.to(.87); await get_tree().process_frame
 	pl.put(ground(w.start.x, w.start.y, 1.0), WAY); pl.set_perch(pl.global_transform, null)
-	Game.changed.connect(_changed); pl.recalled.connect(func(): _was_on = pl.ride != null; if not runs.fair: runs.drop_climb())
+	Game.changed.connect(_changed); pl.hearts.changed.connect(func(by: int): _heart(by)); pl.hearts.out.connect(_spent); pl.recalled.connect(func(): pl.hearts.fill(); _was_on = pl.ride != null; if not runs.fair: runs.drop_climb())
 	if Game.has("test"): boot.queue_free(); phase = "play"; add_child(load("res://tests/%s.gd" % Game.opt("test")).new()); return
 	if Game.has("bake"): boot.queue_free(); _bake(); return
 	if Game.has("shot"): boot.queue_free(); phase = "play"; hud.visible = Game.has("hud"); _shot(); return
@@ -361,6 +361,17 @@ func travel(q: Dictionary) -> void:
 	elif q.has("run"): var r: Dictionary = runs.list[q.run]; var b: Vector3 = r.pts[0] - r.dirs[0] * 3.5; pl.put(ground(b.x, b.z, 1.0), r.dirs[0])      # right before its arch
 	else: var l: Level = levels[q.giant]; var t: Transform3D = l.world_at(l.gate.g, l.gate.t); pl.put(t.origin + t.basis.z * 3.5 + Vector3.UP, -t.basis.z, l.gate.g.hull); _was_on = true
 	pl.set_perch(pl.global_transform, pl.ride); weather.fast = true; pl.frozen = false; going = false; await get_tree().create_timer(.2).timeout; hud.fade(0.0, .5)
+
+func _heart(by: int) -> void:
+	hud.hearts.show_t = 4.0; hud.hearts.beat = 1.0
+	if by < 0: hint("hurt", 7.0)
+	else: Sound.play("spark", Vector3.INF, -7, .72); Fx.burst("shine", pl.global_position, pl.up, .7)
+
+## no heart left: a moment of dark, and Burr wakes at the last lamp
+func _spent() -> void:
+	if going: return
+	going = true; pl.frozen = true; burr.mood = -1.0; await hud.fade(1.0, .7).finished
+	pl.go_perch(); pl.frozen = false; going = false; await wait(.25); hud.fade(0.0, .7)
 
 func known_sparks() -> Array: return valley.known()
 

@@ -22,4 +22,4 @@ Beside the main road: lost sparks (upgrades), runs against the clock, old waysto
 Rules: our own names, shapes, story and music. Costs nothing to make or play. Every screen works with a controller alone and with keyboard and mouse.
 
 ## What comes after the valley
-A portal at the end of the last road, a second world of puzzles (the Works), a rocket, the Moon, hearts, and the story with friends: planned in `WORLDS.md`, nothing of it built yet.
+A portal at the end of the last road, a second world of puzzles (the Works), a rocket, the Moon, hearts, and the story with friends: planned in `WORLDS.md`, built so far: the hearts.

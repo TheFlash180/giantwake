@@ -144,8 +144,9 @@ func _physics_process(dt: float) -> void:
 		if call_in < 0.0: call_in = randf_range(28, 70); Sound.play("voice/" + id, first.hull.global_position, 0, 1.0, VOICE_SIZE)
 
 func _touch(q: Dictionary, p: Player) -> void:
-	if p.frozen or p.perch_key == q.key: return
-	if not p.grounded: return
+	if p.frozen: return
+	if p.grounded: p.hearts.fill()
+	if p.perch_key == q.key or not p.grounded: return
 	p.perch_key = q.key; p.set_perch(world_at(q.g, q.t), q.g.hull)
 	for r in perches: r.m.set_shader_parameter("power", .05 if r != q else 1.3)
 	Sound.play("perch"); Game.S.at = [id, q.key]; Game.dirty = true; p.ctl.rumble(.15, 0, .1); main.touched_perch()

@@ -16,6 +16,7 @@ const TRY := {
 }
 ## what an option does, said at the foot of the page
 const TIPS := {
+	"hearts": "Burr has three, and a mite takes one. With none left it goes back to the last lamp. Off: it is only thrown about.",
 	"updates": "Asks the download page if there is a newer version. Nothing about you is sent. By itself: it goes in when you close the game.",
 	"quality": "Automatic measures this computer and keeps the game smooth.", "scale": "How finely the world is drawn. Lower is faster and softer. Words stay sharp.", "window": "Borderless makes it easy to change to another window. Exclusive can be a little faster.", "vsync": "Stops the picture tearing. Turn it off for the quickest answer to your hands.", "fps": "A limit keeps a laptop or handheld cool and quiet.", "fov": "How much you see to the sides. More can feel better close to the screen.", "bright": "Turn it up if the shaded sides of the giants are hard to make out.", "timer": "A small line in the corner.",
 	"voices": "How loudly the giants call.", "steer": "How quickly the wheel turns to where you point. Lower is calmer, higher is sharper.", "road_speed": "How fast the wheel can go on the roads up the giants, with the trigger all the way in.", "keep": "How strongly the wheel finds the middle of those roads while you leave the stick alone. 0% leaves it all to you.", "assist": "How strongly the camera swings in behind a rolling wheel. 0% leaves it all to you.", "taps": "Hold the button, or press once to begin and once more to stop.", "roll_toggle": "Hold the button to stay a wheel, or press once to fold and once to stand.", "hints": "The words that teach a move, and the marks that show the way.",
@@ -27,6 +28,7 @@ const TAPS := {
 	"pull": "{tether} hook a ring, then pull away until the pin comes out", "draught": "Warm air rises beside Heron. {jump} jump into it, and once more to open the sail", "bellrope": "{tether} take the bell rope: it pulls you up", "vent": "{jump} jump, and once more: the warm air lifts the sail",
 }
 const HINTS := {
+	"hurt": "That cost a heart. A lamp fills them all, and a beaten mite gives one back",
 	"gap": "The road is broken ahead. {jump} jump at the edge", "swing": "A wide gap ahead. {jump} jump, and hold {tether} to swing from the hook",
 	"move": "{move} walk    {look} look", "jump": "{jump} jump, and once more in the air", "sprint": "{sprint} while walking: run faster", "roll": "Hold {roll} to fold into a wheel", "speed": "The further you press {roll}, the faster it rolls. {brake} brake", "speed_keys": "{brake} brake",
 	"climb": "Hold {roll} and drive straight up the road on its leg. The wheel sticks.", "mag": "Keep {roll} held: on these roads the wheel holds to walls and ceilings too", "clamps": "Three rusted clamps keep it asleep. The marks show where.", "kick": "{kick} kick the clamp until its lamps go out", "pull": "Hold {tether} at a ring, then pull away until the pin comes out", "drive": "Hold {roll} and push into the roller. It winds the clamp open.", "toll": "The jaws open when the bell rings. {kick} kick it then.", "force": "{kick} kick it loose. It is slow without the right tool.",

@@ -1,5 +1,5 @@
 # Beyond the valley: the second world, space, hearts, and friends
-The owner's wish of 2 January 2027, worked out. **A plan: nothing of it is built yet.** What the owner asked for is marked (owner); the rest is a proposal and can change.
+The owner's wish of 2 January 2027, worked out. **A plan; built so far: step 1, the hearts.** What the owner asked for is marked (owner); the rest is a proposal and can change.
 
 ## The whole story in five lines
 1. Burr wakes five giants in the valley. (built)
@@ -60,7 +60,7 @@ Then **the launch**: all four wings power the tower at once, a last climb up the
 - **Three hearts.** A mite or another enemy takes one (owner). Then Burr blinks and can't be hurt for a second and a half.
 - The three lights on Burr's back *are* the hearts, so it can be read without looking away. The hearts also stand on the screen, but only while one is missing or just lost.
 - **A fall costs no heart.** In the valley a fall is punishment enough, and "never lose progress" stays the first rule.
-- At none: back to the last lamp with all three, and nothing else lost. Lamps fill them up, and beaten enemies sometimes leave one.
+- At none: back to the last lamp with all three, and nothing else lost. Lamps and waystones fill them up, and every beaten enemy gives one back.
 - Two more can be found, one in each new world. Never needed.
 - In the options: hearts on, or off (knocked about as now). Runs against the clock in the valley stay comparable: a hit there costs time, not hearts.
 - In the valley it comes as an update for everybody, with old journeys untouched.
@@ -76,7 +76,7 @@ The owner wants the **whole story** to be playable together. `ONLINE.md` already
 ## The order of work
 | | Step | Done when |
 |---|---|---|
-| 1 | **Hearts**, in the valley | A robot and a person lose and win them back; off means exactly today's game; all tests pass |
+| 1 | **Hearts**, in the valley (built, for 1.10: `scripts/hearts.gd`) | A robot and a person lose and win them back; off means exactly today's game; all tests pass |
 | 2 | **Room for more worlds**: what the game asks of the valley (ground height, water, start, light, map, music) becomes something any world can answer | The valley plays as before; an empty second world can be entered and left, saved and loaded |
 | 3 | **Three rooms in plain grey**: a hub, a crate with water, both together | They are fun without any looks. **If not, the idea changes here, before any art is made** |
 | 4 | **The Sluices**, finished, with the portal and the rocket hall | One whole wing at the quality of the valley; released for people to play |

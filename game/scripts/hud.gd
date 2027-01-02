@@ -31,12 +31,14 @@ var words: VBoxContainer
 var skip_l: HBoxContainer
 var fps_l: Label
 var hidden := false
+var hearts: Beats
 
 func _init(m: Node) -> void: main = m; ctl = m.ctl; layer = 5
 
 func _ready() -> void:
 	root = Control.new(); root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.theme = Ui.theme(); add_child(root)
 	marks = Marks.new(); marks.hud = self; marks.set_anchors_preset(Control.PRESET_FULL_RECT); marks.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(marks)
+	hearts = Beats.new(); hearts.hud = self; hearts.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); hearts.position = Vector2(84, -112); hearts.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(hearts)
 	for i in 2: var b := ColorRect.new(); b.color = Color.BLACK; b.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.set_anchors_preset(Control.PRESET_TOP_WIDE if i == 0 else Control.PRESET_BOTTOM_WIDE); root.add_child(b); bars.append(b)
 	pr = _row(root, .5, .80); hint = _row(root, .5, .90); skip_l = _row(root, .5, .955); reword(); skip_l.modulate.a = 0
 	note_box = VBoxContainer.new(); note_box.position = Vector2(84, 74); note_box.modulate.a = 0; root.add_child(note_box)
@@ -77,7 +79,7 @@ func prompt(act: String, text: String) -> void:
 
 ## a lesson stays until it has been tried (or 25 seconds); others wait their turn, but what is right in front of Burr goes first
 const DO := {"move": "fwd", "jump": "jump", "roll": "roll", "climb": "roll", "kick": "kick", "pull": "tether", "drive": "roll", "toll": "kick", "force": "kick", "hook": "tether", "map": "map"}
-const NOW := ["climb", "mag", "clamps", "mite", "kick", "pull", "drive", "toll", "force", "hook", "heart"]
+const NOW := ["hurt", "climb", "mag", "clamps", "mite", "kick", "pull", "drive", "toll", "force", "hook", "heart"]
 var hint_age := 0.0
 func say_hint(id: String, secs := 7.0) -> void:
 	if not Game.set_.hints or id == hint_id or not Story.HINTS.has(id): return
@@ -158,6 +160,28 @@ func _process(dt: float) -> void:
 	root.visible = not (main.menu and main.menu.is_open()) or main.phase == "title"
 	marks.visible = not cine and not hidden; marks.queue_redraw()
 	fps_l.visible = Game.set_.timer; if fps_l.visible: fps_l.text = Words.t("%d fps   %.1f ms graphics card   %s") % [Engine.get_frames_per_second(), main.gfx.gpu, Words.t(Gfx.NAMES[main.gfx.level])]
+
+## the hearts: seen only while one is missing, and for a moment after
+class Beats extends Control:
+	var hud: Hud
+	var show_t := 0.0
+	var beat := 0.0
+	var n := 3.0
+	func _process(dt: float) -> void:
+		var h: Hearts = hud.main.pl.hearts; if h.n < h.most: show_t = maxf(show_t, 1.5)
+		show_t -= dt; beat = maxf(0.0, beat - dt * 2.5); n = move_toward(n, h.n, dt * 4.0)
+		modulate.a = move_toward(modulate.a, 1.0 if show_t > 0.0 and Hearts.count() and not hud.cine and not hud.hidden else 0.0, dt * 4.0); visible = modulate.a > .01
+		if visible: queue_redraw()
+	func _shape(at: Vector2, r: float) -> PackedVector2Array:
+		var out := PackedVector2Array()
+		for i in 32: var a := TAU * i / 32.0; out.append(at + Vector2(16.0 * pow(sin(a), 3.0), -(13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a))) * r / 16.0)
+		return out
+	func _draw() -> void:
+		var k := Ui.size(100) / 100.0
+		for i in (hud.main.pl.hearts as Hearts).most:
+			var at := Vector2(18 + i * 46, 0) * k; var on := clampf(n - i, 0.0, 1.0); var r := 17.0 * k * (1.0 + beat * .18 * (1.0 if on > 0.0 else 0.0))
+			draw_colored_polygon(_shape(at, r + 3.5 * k), Color(.03, .03, .04, .62)); draw_polyline(_shape(at, r) + PackedVector2Array([_shape(at, r)[0]]), Color(Ui.PALE, .55), 1.6 * k, true)
+			if on > .02: draw_colored_polygon(_shape(at, r * on), Color(1.0, .42, .22))
 
 class Star extends Control:
 	func _draw() -> void:

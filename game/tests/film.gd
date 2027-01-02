@@ -159,6 +159,7 @@ func _do(k: String, v: String) -> void:
 		"rain": m.weather.rain_t = float(v); m.weather.fast = true
 		"where": print("WHERE burr ", p.global_position, " ground ", Game.world.height(p.global_position.x, p.global_position.z), " cam ", m.cam.cam.global_position, " dist ", m.cam.dist, " near ", m.cam._near, " held ", m.cam.held.is_valid(), " state ", p.state if "state" in p else "")
 		"pour": m.weather.force = {"mood": World.MOODS.rain, "rain": float(v), "snow": 0.0}; m.weather.force_k = 1.0; m.weather.fast = true      # rain wherever Burr is: pour:1
+		"bite": for i in int(v): p.hearts.safe = 0.0; p.hearts.take()
 		"settled": for id in m.life.alive: if Game.is_awake(id): m.life.alive[id] = 1.0; m.life._come(id); m.life.shown_night = -1.0      # all the small life has come, and the village is lit
 		"day": m.weather.day = float(v); m.weather.fast = true
 		"probe":

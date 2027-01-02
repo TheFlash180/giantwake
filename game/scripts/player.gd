@@ -55,6 +55,7 @@ var aim: Node3D = null         # the anchor a tether would take now
 var perch := Transform3D.IDENTITY  # where a fall brings you back, in the space of perch_on
 var perch_on: MovingPart = null
 var frozen := false
+var hearts := Hearts.new(self)
 var air_t := 0.0
 var spin := 0.0                # how far the wheel has turned
 var lost_mag := 0.0
@@ -104,7 +105,7 @@ func _init() -> void:
 	run_shape = CollisionShape3D.new(); var c := CapsuleShape3D.new(); c.radius = .42; c.height = 1.36; run_shape.shape = c; run_shape.position.y = .13; add_child(run_shape)
 	wheel_shape = CollisionShape3D.new(); var s := SphereShape3D.new(); s.radius = R - .03; wheel_shape.shape = s; wheel_shape.disabled = true; add_child(wheel_shape)
 
-func _ready() -> void: Game.player = self
+func _ready() -> void: add_child(hearts); Game.player = self
 
 func put(p: Vector3, look := Vector3.ZERO, on: MovingPart = null) -> void:
 	global_position = p; vel = Vector3.ZERO; ride = on; up = Vector3.UP; mag = false; lost_mag = 0.0; grounded = false; let_go(); air_t = 0.0; safe_t = 0.0

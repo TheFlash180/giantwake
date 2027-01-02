@@ -13,6 +13,7 @@ var mat: ShaderMaterial
 var shell: ShaderMaterial
 var glow_eye: ShaderMaterial
 var glow_back: ShaderMaterial
+var glow_core: ShaderMaterial      # the three lights on its back: how many hearts it has
 var glow_rim: ShaderMaterial
 var fold := 0.0            # 0 on legs, 1 a wheel
 var fold_v := 0.0
@@ -41,11 +42,11 @@ func _ready() -> void:
 	mat.set_shader_parameter("scale", .8); mat.set_shader_parameter("moss", 0.0); mat.set_shader_parameter("clean", .72)
 	shell = mat.duplicate(); shell.set_shader_parameter("clean", .97); thin.append(shell)      # the face is kept clean
 	set_paint(paint)
-	glow_eye = _glow(Color(1.0, .72, .34), .9); glow_back = _glow(Color(1.0, .5, .12), .8); glow_rim = _glow(Color(1.0, .5, .12), .5)
+	glow_eye = _glow(Color(1.0, .72, .34), .9); glow_back = _glow(Color(1.0, .5, .12), .8); glow_core = _glow(Color(1.0, .5, .12), .8); glow_rim = _glow(Color(1.0, .5, .12), .5)
 	var sc: Node = load("res://assets/models/burr.glb").instantiate(); var ms := {}
 	for m in sc.find_children("*", "MeshInstance3D", true, false): ms[String(m.name)] = m.mesh
 	sc.queue_free()
-	core = _mesh(ms.core, self, glow_back); eye = _mesh(ms.eye, core, glow_eye)
+	core = _mesh(ms.core, self, glow_core); eye = _mesh(ms.eye, core, glow_eye)
 	for i in ms.eye.get_surface_count(): if eye.get_surface_override_material(i) == mat: eye.set_surface_override_material(i, shell)
 	face = ShaderMaterial.new(); face.shader = _thin("res://shaders/face.gdshader"); thin.append(face); _mesh(ms.visor, eye, face)
 	for i in 2:
@@ -121,6 +122,8 @@ func _process(dt: float) -> void:
 	_act(dt, f, sp)
 	_eye(dt, f); _legs(dt, f, lv, run); _mast(dt, acc)
 	glow_back.set_shader_parameter("power", (.12 + 1.5 * clampf(p.charge / p.charge_max, 0, 1)) * (1.0 if p.charge >= .98 else .45))
+	var hh := p.hearts; var full := (.5 + 1.1 * clampf(p.charge / p.charge_max, 0, 1)) * (1.0 if p.charge >= .98 else .6)
+	glow_core.set_shader_parameter("power", full if hh.safe <= 0.0 else full * (.65 + .35 * sin(hh.safe * 14.0))); glow_core.set_shader_parameter("bars", float(ceili(3.0 * hh.n / hh.most)))
 	glow_rim.set_shader_parameter("power", .2 + f * clampf(sp / 25.0, 0, 1.6) + p.kick_t * 5.0 + (1.0 if p.mag else 0.0))
 	RenderingServer.global_shader_parameter_set("g_player", Vector4(t.origin.x, t.origin.y - .5 * up.y, t.origin.z, .75))
 

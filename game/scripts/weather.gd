@@ -28,6 +28,8 @@ var bow_now := 0.0
 const DUSK := {elev = 7.0, azim = 238.0, energy = .55, color = Color(.75, .72, .95), zenith = Color(.10, .13, .24), horizon = Color(.42, .38, .46), glow = Color(.55, .36, .42), lit = Color(.46, .44, .54), dark = Color(.17, .18, .26), cover = .5, fog = .0009, fogc = Color(.28, .29, .38), vol = .002, stars = .45, aurora = .12, amb = 2.0, exp = 1.55, sat = .95, bright = 1.0}
 
 ## the morning a new journey begins in: what stands in it is only a shape
+## rain by night: dark, low clouds with a little of the moon behind them. (The rain of the day brought its daylight along, and put every lamp and window out)
+const WET_NIGHT := {elev = 38.0, azim = 160.0, energy = .30, color = Color(.60, .74, 1.0), zenith = Color(.022, .032, .055), horizon = Color(.060, .085, .120), glow = Color(.09, .12, .18), lit = Color(.12, .155, .20), dark = Color(.03, .04, .06), cover = .88, fog = .0011, fogc = Color(.050, .072, .10), vol = .0026, stars = .8, aurora = .12, amb = 1.9, exp = 1.9, sat = .95, bright = 1.0}
 const MIST := {elev = 13.0, azim = 60.0, energy = 1.25, color = Color(1.0, .80, .58), zenith = Color(.30, .40, .56), horizon = Color(.96, .76, .55), glow = Color(1.0, .60, .28), lit = Color(1.0, .82, .64), dark = Color(.56, .48, .50), cover = .60, fog = .0055, fogc = Color(.80, .62, .46), vol = .003, stars = 0.0, aurora = 0.0, amb = .9, exp = 1.15, sat = 1.02, bright = 1.0}
 func mist(on: bool) -> void: take({"mood": MIST} if on else {}); force_k = 1.0 if on else 0.0; fast = true; tick = 0.0
 
@@ -85,7 +87,7 @@ func _process(dt: float) -> void:
 		if k > best: best = k; here = id
 		if Game.is_awake(id):
 			match id:
-				"marrow": bow = k * dry * (1.0 - force_k) * (1.0 - clampf(float(m.stars), 0.0, 1.0)); m = World.mix_mood(m, World.MOODS.rain, k * .92 * (1.0 - .82 * dry)); rainy = k * (1.0 - .93 * dry)
+				"marrow": bow = k * dry * (1.0 - force_k) * (1.0 - clampf(float(m.stars), 0.0, 1.0)); m = World.mix_mood(m, World.mix_mood(World.MOODS.rain, WET_NIGHT, clampf(float(m.stars), 0.0, 1.0)), k * .92 * (1.0 - .82 * dry)); rainy = k * (1.0 - .93 * dry)
 				"heron": windy += k * .4
 				"wether": m = World.mix_mood(m, World.MOODS.gold, k * .9)
 				"widow": m = World.mix_mood(m, World.MOODS.night, k); snowy = k * .8

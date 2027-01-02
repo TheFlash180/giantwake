@@ -11,7 +11,7 @@ func run() -> void:
 	for g in ["marrow", "thresher", "heron", "wether"]: check(seen(g) > 0 and l.alive[g] == 1.0, "%s: life has come (%d groups)" % [g, seen(g)])
 	check(had.size() > 0 or (part > .05 and part < .3), "it comes little by little"); check(l.smoke[0].emitting, "the chimneys smoke")
 	for q in Game.world.routes.values(): for a in q: if Vector2(a[0], a[2]).distance_to(Life.VILLAGE) < 60.0: check(false, "a giant walks through the village"); break
-	await sheep(); await climb("mill"); await climb("house_b"); await out(); cost()
+	await sheep(); await climb("mill"); await climb("house_b"); await out(); await wet_night(); cost()
 
 func sheep() -> void:
 	var f: Dictionary = l.flocks[0]; p.put(m.ground(f.o.x, f.o.z + 24.0, .8), Vector3.FORWARD); await secs(1.0); var a: Array = f.l.map(func(b): return b.at); var close := 99.0
@@ -41,6 +41,13 @@ func climb(what: String) -> void:
 			await tick(); tm += 1.0 / 60
 		if tm >= 5.0: p.ctl.fake = {}; check(false, "%s: stuck before step %d, at %s" % [what, i, t.affine_inverse() * p.global_position]); return
 	p.ctl.fake = {}; await secs(.6); check(Game.S.sparks.size() == n + 1, "%s: up it, and the spark is found" % what)
+
+## a rainy night is a night: lamps and windows are lit (the rain once brought its daylight along)
+func wet_night() -> void:
+	var g: Giant = m.giants.marrow; var w: Node = m.weather; w.set_process(true); w.day = .82; w.rain_t = 20.0; p.put(m.ground(g.pos.x + 60.0, g.pos.z + 60.0, 1.5), Vector3.FORWARD)
+	for i in 30: w.fast = true; await tick()
+	check(w.here == "marrow" and Fx.it.rain_want > .8, "it rains by Marrow"); check(l.lamps[0].visible and l.lamps[0].light_energy > 2.0, "the village lamps burn in it (%.1f)" % l.lamps[0].light_energy); check(w.shown.energy < .8, "and it is dark (sun %.2f, stars %.2f)" % [w.shown.energy, w.shown.stars])
+	w.set_process(false)
 
 ## from anywhere in the village a player who holds one way and hops gets out
 func out() -> void:

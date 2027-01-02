@@ -221,7 +221,7 @@ func _built() -> void:
 func is_built(x: float, z: float, more := 0.0) -> bool:
 	for q in built: var dx := q.x - x; var dz := q.y - z; var r := q.z + more; if dx * dx + dz * dz < r * r: return true
 	return false
-## trees that would stand in a giant's way, asleep or walking: found by tests/trees.gd --fell
+## trees and big stones that would stand in a giant's way, asleep or walking: found by tests/trees.gd --fell
 var felled: PackedVector2Array = []
 var stood: PackedVector3Array = []      # and where they were: a sleeping giant still lies the way it did round them
 func _felled() -> void:
@@ -405,7 +405,7 @@ func _stones() -> void:
 				if not cells.has(key): cells[key] = {}
 				if not cells[key].has(v): cells[key][v] = []
 				var tf := Transform3D(b, Vector3(x, y, z) - up * s * k[10] * 1.5); var low: bool = not k[5] and not fern      # small stones and fallen trunks: solid too, all but the smallest, and none where giants and runs go
-				if low and is_open(x, z) or not fern and is_built(x, z, s): continue
+				if low and is_open(x, z) or not fern and (is_built(x, z, s) or is_felled(x, z)): continue
 				cells[key][v].append(tf); if not low or s > .85: solid.append([v, tf])
 				if fern: for n in int(smoothstep(-.1, .45, beds_of.get_noise_2d(x, z)) * 3.9):      # where they like it they stand in beds
 					var a := rng.randf() * TAU; var q := Vector3(cos(a), 0, sin(a)) * rng.randf_range(.9, 2.6); var cv := rng.randi() % ms.size(); q += Vector3(x, 0, z); if w.control(q.x, q.z).r > .06: continue

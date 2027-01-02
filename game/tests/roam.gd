@@ -21,12 +21,13 @@ func legs() -> void:
 func drive() -> void:
 	seed(int(Game.opt("seed", "7"))); var stuck := 0; var under := 0; var jerks := 0; var inside := 0; var air := 0; var n := 0; var close := 0; var lost := 0; var hits := {}; var knocks := [0]; var ln := 0.0
 	p.landed.connect(func(s): if s > 9.0 and p.wheel: knocks[0] += 1)
+	var moved := ["no"]; p.pulled_free.connect(func(): moved[0] = "pulled free"); p.recalled.connect(func(): moved[0] = "set back")
 	for r in int(Game.opt("runs", "40")):
 		var a := Vector3.ZERO
 		for q in 200:
 			a = Vector3(randf_range(-1250, 1250), 0, randf_range(-1250, 1250))
 			if dry(a.x, a.z) and Game.world.normal(a.x, a.z).y > .9: break
-		var d := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU); go(0.0); p.put(m.ground(a.x, a.z, 1.0), d); await secs(.3); var slow := 0.0; var w := randf() * 9.0; var was: Vector3 = m.cam.cam.global_position; last_v = m.cam.cam.global_basis; var dv := Vector3.ZERO
+		var d := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU); moved[0] = "no"; go(0.0); p.put(m.ground(a.x, a.z, 1.0), d); await secs(.3); var slow := 0.0; var w := randf() * 9.0; var was: Vector3 = m.cam.cam.global_position; last_v = m.cam.cam.global_basis; var dv := Vector3.ZERO
 		for i in 60 * 12:
 			go(1.0, sin(i / 60.0 * .9 + w) * .45); var f0 := p.face; var v0 := p.vel; var g0 := p.grounded; await get_tree().process_frame; await tick(); n += 1
 			if Game.has("say") and rad_to_deg(f0.angle_to(p.face)) > 40.0: print("    FLIP %.0f deg at %s, %s -> %s, grounded %s -> %s" % [rad_to_deg(f0.angle_to(p.face)), p.global_position, v0, p.vel, g0, p.grounded])
@@ -37,7 +38,7 @@ func drive() -> void:
 			var c: Camera3D = m.cam.cam; if c.global_position.y < Game.world.height(c.global_position.x, c.global_position.z) + .1: inside += 1
 			var ang := rad_to_deg(last_v.get_rotation_quaternion().angle_to(c.global_basis.get_rotation_quaternion())); last_v = c.global_basis
 			var jump := (c.global_position - was - dv).length(); dv = c.global_position - was; was = c.global_position
-			if i > 20 and (ang > 5.0 or jump > 1.1): jerks += 1; if Game.has("say"): print("    jerk %.1f deg %.2f m at %s near %.2f spd %.0f" % [ang, jump, o, m.cam._near, p.vel.length()])
+			if i > 20 and (ang > 5.0 or jump > 1.1): jerks += 1; print("    jerk %.1f deg %.2f m at %s near %.2f spd %.0f, drive %d step %d, moved by the game: %s" % [ang, jump, o, m.cam._near, p.vel.length(), r, i, moved[0]])
 			if m.cam._near < .3: close += 1
 			if slow > 1.2:
 				# out of hill is not stuck: a player steers away, and must then roll off

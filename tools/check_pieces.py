@@ -47,7 +47,8 @@ for n in ids:
         kind=k.split('_')[0]
         if kind not in ('perch','clamp','gate'): continue
         p,f,u=A(m['p']),A(m['f']),A(m['u']); r=np.cross(f,u); w=dict(perch=(1.2,1.2),clamp=(1.4,1.0),gate=(3.2,.6))[kind]; pts=[(0,0)]+[(np.cos(a)*w[0],np.sin(a)*w[1]) for a in np.arange(0,6.2,.785)]+([(1.35,0)] if kind=='perch' else []); g=[]
-        for x,z in pts: h=seen.ray_cast(Vector(p+r*x+f*z+u*.6),Vector(-u),3); g.append(round(h[3]-.6,2) if h[0] is not None else 9.)
+        down=lambda x,z: (lambda h: round(h[3]-.6,2) if h[0] is not None else 9.)(seen.ray_cast(Vector(p+r*x+f*z+u*.6),Vector(-u),3))
+        for x,z in pts: q=down(x,z); g.append(q if q<=.22 else min(q,max(down(x-.12,z),down(x+.12,z)),max(down(x,z-.12),down(x,z+.12))))      # a gap between two boards is no hole: there is floor on both sides of it
         s='' if max(g)<=.22 and min(g)>-.12 else '  !!'; bad+=bool(s); print(f'    {k}: floor {min(g):+.2f} to {max(g):+.2f} m below its foot{s}')
     for part in J['parts']:
         W=get(part,'rail')

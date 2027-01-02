@@ -13,7 +13,7 @@ void fragment() {
 	vec2 back = at + go * 1.5, mid = at + go * .55;      // the far wall, and what stands before it
 	float lamp = smoothstep(.30, .72, noise2(back * vec2(1.0, .8) + 3.0)), thing = smoothstep(.50, .60, noise2(mid * vec2(2.3, 1.5) + 21.0)), cloth = noise2(vec2(at.x * 17.0, at.y * .7));
 	float light = (.62 + .62 * lamp) * (1.0 - .42 * thing) * (.82 + .3 * cloth);
-	vec3 c = mix(colour * colour * vec3(1.0, .72, .5), mix(colour, vec3(1.0, .74, .40), .5 * lamp), clamp(light, 0.0, 1.0));
+	vec3 c = mix(colour * colour * vec3(1.0, .72, .5), colour * mix(vec3(1.0), vec3(1.0, 1.28, 1.7), lamp), clamp(light, 0.0, 1.0));
 	ALBEDO = vec3(.02, .025, .03); ROUGHNESS = .1; SPECULAR = .6; EMISSION = c * light * power * 1.15;
 	vec4 q9 = air((MODEL_MATRIX * vec4(op, 1.0)).xyz); ALBEDO *= 1.0 - q9.a; SPECULAR *= 1.0 - q9.a; EMISSION = EMISSION * (1.0 - q9.a) + q9.rgb * q9.a;
 }

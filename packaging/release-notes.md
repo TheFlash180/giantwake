@@ -1,3 +1,12 @@
+**Giantwake 1.8.7**
+
+New in 1.8.7:
+
+- **Rainy nights are nights:** rain after dark brought its grey daylight along and put every lamp out. Now it stays dark under low clouds, and you can still see where you ride.
+- **The village by night:** lamps shine further, and behind each window there is a lit room instead of a yellow plate.
+- **Footpaths in the village,** trodden from the well to every door and out through the gaps in the fence.
+- **The round hut** is no longer black towards the ground, and the tall house has no doubled walls that could flicker.
+
 **Giantwake 1.8.6**
 
 New in 1.8.6:

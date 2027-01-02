@@ -276,7 +276,7 @@ func _slow() -> void:
 	var night := clampf(float(main.weather.shown.get("stars", 0.0)), 0.0, 1.0)
 	if absf(night - shown_night) > .008 or (alive.widow < 1.0 and alive.widow > 0.0):
 		shown_night = night; for n in mats: for m in mats[n]: m.set_shader_parameter("night", night)
-		var on: float = alive.widow * smoothstep(.15, .7, night); fly_mat.set_shader_parameter("on", on); window_mat.set_shader_parameter("colour", Color(.10, .13, .16).lerp(Color(1.0, .66, .30), smoothstep(0.0, .4, alive.widow))); window_mat.set_shader_parameter("power", .02 + alive.widow * .16 + on * 2.3)
+		var on: float = alive.widow * smoothstep(.15, .7, night); fly_mat.set_shader_parameter("on", on); window_mat.set_shader_parameter("colour", Color(.10, .13, .16).lerp(Color(1.0, .66, .30), smoothstep(0.0, .4, alive.widow))); window_mat.set_shader_parameter("power", .02 + alive.widow * .16 + on * 1.15)
 		for l in lamps: l.visible = on > .01; l.light_energy = on * 5.0
 		for c in cells: if c.has_meta("night"): c.visible = on > .01
 	if Game.player == null or alive.marrow <= 0.0: return
